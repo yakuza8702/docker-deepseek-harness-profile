@@ -56,8 +56,8 @@ post-build check proves the markers are absent, and the entrypoint logs
 Consequence for this repository's automation: to keep `:latest` carrying the fix,
 build with `channel=github-tag` — the workflow input, or the repository variable
 `DSH_CHANNEL=github-tag` so the cron does it too. The tag must be
-`dsh-v0.2.3-alpha.2` (commit `4b399c39`) or newer; on a newer tag the applier warns
-that the patch was verified on `4b399c39` only, and still refuses to continue if a
+`dsh-v0.2.3-alpha.3` (commit `841f76d3`) or newer; on a newer tag the applier warns
+that the patch was verified on `841f76d3` only, and still refuses to continue if a
 hunk does not apply. Base commit, scope and the update procedure:
 [patches/README.md](../patches/README.md).
 

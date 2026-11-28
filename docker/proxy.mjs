@@ -816,7 +816,7 @@ function looksLikeNavigation(req) {
 // ---------------------------------------------------------------------
 // Sign-in callback passthrough.
 //
-// 0.2.3-alpha.2 admits the account callback through a `webserver/request`
+// Since 0.2.3-alpha.2 the account admits the callback through a `webserver/request`
 // listener that only accepts a request whose received Host equals the origin the
 // attempt registered (the browser-facing one); the older release registered an
 // exact anonymous route and compared nothing. Rewriting Host to the loopback

@@ -14,7 +14,7 @@ them.
 
 | Patch | Base commit | Tag | Files |
 |---|---|---|---|
-| [`auth-fix.patch`](auth-fix.patch) | `4b399c39a6d1479cd84ca591b4d7c88e24d38a96` | `dsh-v0.2.3-alpha.2` | 46 files, +2549 / −190 |
+| [`auth-fix.patch`](auth-fix.patch) | `841f76d3c51966375ebed9b25512ebce4ac02079` | `dsh-v0.2.3-alpha.3` | 47 files, +2551 / −190 |
 
 ## `auth-fix.patch` — what it fixes
 
@@ -54,7 +54,7 @@ relay — are Host-side and need this patch:
    failed carrier), offers "Can't reach DeepSeek right now / Try again", and the
    retry shares the grant handle so a revoked grant starts no read and publishes
    nothing.
-6. **A localhost sign-in through the bundled proxy silently did nothing.** In
+6. **A localhost sign-in through the bundled proxy silently did nothing.** Since
    `0.2.3-alpha.2` the account admits its callback through a
    `webserver/request` listener that accepts the request only when the received
    `Host` equals the origin the browser registered; the older release had an
@@ -99,7 +99,7 @@ verify (a sign-out, a re-authorization, another process's edit still invalidates
 keeps the identity fingerprint across failed writes, and switches the expiry /
 boot clocks to `performance.now()`.
 
-Base upstream commit: **`4b399c39`** = tag **`dsh-v0.2.3-alpha.2`**. The patch
+Base upstream commit: **`841f76d3`** = tag **`dsh-v0.2.3-alpha.3`**. The patch
 applies cleanly to that tree and fails the build loudly if it stops applying;
 when the source ref is a *newer* tag the applier warns (the patch is then applied
 against a tree it was not verified on) and still refuses to continue if any hunk
@@ -110,7 +110,7 @@ does not apply.
 ```dockerfile
 # dsh-fetch stage, source channel only; DSH_AUTH_FIX defaults to 1
 git clone --depth 1 --branch "${DSH_SOURCE_REF}" … /src
-node /tmp/apply-dsh-source-patches.mjs /src --patch /tmp/auth-fix.patch --expect-base 4b399c39 --auth-fix 1
+node /tmp/apply-dsh-source-patches.mjs /src --patch /tmp/auth-fix.patch --expect-base 841f76d3 --auth-fix 1
 pnpm install && pnpm run build
 node /tmp/apply-dsh-source-patches.mjs /src --verify-built --patch /tmp/auth-fix.patch --auth-fix "${DSH_AUTH_FIX}"
 ```
@@ -135,7 +135,7 @@ image cannot silently ship a half-applied tree.
   patch; `0` ships **stock upstream** — the applier refuses to patch, writes
   provenance `status: "off"`, and the post-build check proves the compiled artifact
   carries none of the patch's markers. `docker build --build-arg DSH_AUTH_FIX=0`
-  is therefore a supported way to publish an unpatched 0.2.3-alpha.2 image; the
+  is therefore a supported way to publish an unpatched 0.2.3-alpha.3 image; the
   entrypoint then logs `auth fix: off` instead of the active-fix line.
 * The patch is shipped read-only at `/opt/seek-harness/patches/auth-fix.patch`,
   and the build records provenance in `/src/.dsh-profile-patches.json`; the
@@ -154,14 +154,14 @@ an image **with** the Host-side fix:
 
 ```bash
 # local
-docker build --build-arg DSH_SOURCE_REF=dsh-v0.2.3-alpha.2 -t seek-harness:auth-fix .
+docker build --build-arg DSH_SOURCE_REF=dsh-v0.2.3-alpha.3 -t seek-harness:auth-fix .
 
 # GitHub Actions
 #   Actions → docker-build → Run workflow → channel = github-tag
 #   (or set the repository variable DSH_CHANNEL=github-tag)
 ```
 
-The tag must be `dsh-v0.2.3-alpha.2` or newer; a newer tag is applied with the
+The tag must be `dsh-v0.2.3-alpha.3` or newer; a newer tag is applied with the
 warning described above.
 
 ## Verifying without a build
@@ -169,7 +169,7 @@ warning described above.
 ```bash
 # the same check the build runs, against any checkout of the monorepo
 node tools/apply-dsh-source-patches.mjs /path/to/deepseek-harness --dry-run \
-  --patch patches/auth-fix.patch --expect-base 4b399c39
+  --patch patches/auth-fix.patch --expect-base 841f76d3
 
 # idempotency: a second run is a no-op
 node tools/apply-dsh-source-patches.mjs /path/to/deepseek-harness --patch patches/auth-fix.patch

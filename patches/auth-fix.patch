@@ -1,8 +1,8 @@
 diff --git a/docs/config-catalog.md b/docs/config-catalog.md
-index eb81a3b5..18d93ac9 100644
+index 432bb70d..70433d79 100644
 --- a/docs/config-catalog.md
 +++ b/docs/config-catalog.md
-@@ -1086,7 +1086,7 @@ export interface Config extends CuaConfig {
+@@ -1145,7 +1145,7 @@ export interface Config extends CuaConfig {
  ## `@deepseek-ai/dsh-deepseek-account`
  
  - `inject`: `credentials` · `authorization`
@@ -12,10 +12,10 @@ index eb81a3b5..18d93ac9 100644
  ```ts config-catalog
  /** Deployment-specific platform and request deadlines. */
 diff --git a/docs/config-catalog.zh.md b/docs/config-catalog.zh.md
-index 1ee70cf8..c201df8e 100644
+index f6ee5d57..ec654a44 100644
 --- a/docs/config-catalog.zh.md
 +++ b/docs/config-catalog.zh.md
-@@ -1088,7 +1088,7 @@ export interface Config extends CuaConfig {
+@@ -1147,7 +1147,7 @@ export interface Config extends CuaConfig {
  ## `@deepseek-ai/dsh-deepseek-account`
  
  - `inject`: `credentials` · `authorization`
@@ -25,35 +25,35 @@ index 1ee70cf8..c201df8e 100644
  ```ts config-catalog
  /** Deployment-specific platform and request deadlines. */
 diff --git a/docs/event-producer-consumer.md b/docs/event-producer-consumer.md
-index 89b6c354..af111903 100644
+index 1dbb757f..c990e9cb 100644
 --- a/docs/event-producer-consumer.md
 +++ b/docs/event-producer-consumer.md
 @@ -42,8 +42,8 @@ Application listeners are outside this package matrix. Desktop Host subscribes t
  | `cordis/request-run-resolved` | `emit` | [`packages/extensions/cordis-host-runner/src/types.ts:377`](../packages/extensions/cordis-host-runner/src/types.ts) | [`cordis-host-runner`](../packages/extensions/cordis-host-runner) (`emit`) | `remotes` |
- | `credentials/record-updated` | `emit` | [`packages/credentials/credentials/src/types.ts:100`](../packages/credentials/credentials/src/types.ts) | [`credentials`](../packages/credentials/credentials) (`events.dispatch`) | [`authorization`](../packages/credentials/authorization), [`deepseek-account`](../packages/account/deepseek-account), [`mcp-client`](../packages/mcp/mcp-client), `remotes` |
- | `credentials/reference-updated` | `emit` | [`packages/credentials/credentials/src/types.ts:88`](../packages/credentials/credentials/src/types.ts) | [`credentials`](../packages/credentials/credentials) (`events.dispatch`) | [`mcp-client`](../packages/mcp/mcp-client), `remotes` |
+ | `credentials/record-updated` | `emit` | [`packages/credentials/credentials/src/types.ts:100`](../packages/credentials/credentials/src/types.ts) | [`credentials`](../packages/credentials/credentials) (`events.dispatch`) | [`authorization`](../packages/credentials/authorization), [`deepseek-account`](../packages/account/deepseek-account), [`mcp-client`](../packages/mcp/mcp-client), `remotes`, [`speech-to-text-deepseek`](../packages/experimental/speech-to-text-deepseek), [`text-to-speech-deepseek`](../packages/experimental/text-to-speech-deepseek), [`tool-web`](../packages/web/tool-web) |
+ | `credentials/reference-updated` | `emit` | [`packages/credentials/credentials/src/types.ts:88`](../packages/credentials/credentials/src/types.ts) | [`credentials`](../packages/credentials/credentials) (`events.dispatch`) | [`mcp-client`](../packages/mcp/mcp-client), `remotes`, [`speech-to-text-deepseek`](../packages/experimental/speech-to-text-deepseek), [`text-to-speech-deepseek`](../packages/experimental/text-to-speech-deepseek), [`tool-web`](../packages/web/tool-web) |
 -| `deepseek-account/model-sign-in-required` | `emit` | [`packages/account/deepseek-account/src/types.ts:110`](../packages/account/deepseek-account/src/types.ts) | [`llm-deepseek-account`](../packages/llm/llm-deepseek-account) (`emit`) | `remotes` |
 -| `deepseek-account/session-expired` | `emit` | [`packages/account/deepseek-account/src/types.ts:106`](../packages/account/deepseek-account/src/types.ts) | [`deepseek-account`](../packages/account/deepseek-account) (`emit`) | [`deepseek-account`](../packages/account/deepseek-account), `remotes` |
 +| `deepseek-account/model-sign-in-required` | `emit` | [`packages/account/deepseek-account/src/types.ts:130`](../packages/account/deepseek-account/src/types.ts) | [`llm-deepseek-account`](../packages/llm/llm-deepseek-account) (`emit`) | `remotes` |
 +| `deepseek-account/session-expired` | `emit` | [`packages/account/deepseek-account/src/types.ts:126`](../packages/account/deepseek-account/src/types.ts) | [`deepseek-account`](../packages/account/deepseek-account) (`emit`) | [`deepseek-account`](../packages/account/deepseek-account), `remotes` |
  | `deepseek-account/signed-out` | `emit` | [`packages/account/deepseek-account/src/index.ts:28`](../packages/account/deepseek-account/src/index.ts) | [`deepseek-account`](../packages/account/deepseek-account) (`emit`) | [`llm-deepseek-account`](../packages/llm/llm-deepseek-account) |
  | `domain/changed` | `emit` | [`packages/storage/storage-domain/src/events.ts:46`](../packages/storage/storage-domain/src/events.ts) | [`storage-domain`](../packages/storage/storage-domain) (`emit`) | `workspace-controller` |
- | `feedback/committed` | `parallel` | [`packages/feedback/message-feedback/src/index.ts:58`](../packages/feedback/message-feedback/src/index.ts) | [`message-feedback`](../packages/feedback/message-feedback) (`parallel`) | [`session-telemetry-otel`](../packages/session/session-telemetry-otel) |
+ | `environments/change` | `emit` | [`packages/experimental/environment/src/index.ts:162`](../packages/experimental/environment/src/index.ts) | [`environment`](../packages/experimental/environment) (`events.dispatch`) | - |
 diff --git a/docs/event-producer-consumer.zh.md b/docs/event-producer-consumer.zh.md
-index 60fc5a0e..82d6c81b 100644
+index 1ad66b3f..9a98d82f 100644
 --- a/docs/event-producer-consumer.zh.md
 +++ b/docs/event-producer-consumer.zh.md
 @@ -44,8 +44,8 @@
  | `cordis/request-run-resolved` | `emit` | [`packages/extensions/cordis-host-runner/src/types.ts:377`](../packages/extensions/cordis-host-runner/src/types.ts) | [`cordis-host-runner`](../packages/extensions/cordis-host-runner) (`emit`) | `remotes` |
- | `credentials/record-updated` | `emit` | [`packages/credentials/credentials/src/types.ts:100`](../packages/credentials/credentials/src/types.ts) | [`credentials`](../packages/credentials/credentials) (`events.dispatch`) | [`authorization`](../packages/credentials/authorization), [`deepseek-account`](../packages/account/deepseek-account), [`mcp-client`](../packages/mcp/mcp-client), `remotes` |
- | `credentials/reference-updated` | `emit` | [`packages/credentials/credentials/src/types.ts:88`](../packages/credentials/credentials/src/types.ts) | [`credentials`](../packages/credentials/credentials) (`events.dispatch`) | [`mcp-client`](../packages/mcp/mcp-client), `remotes` |
+ | `credentials/record-updated` | `emit` | [`packages/credentials/credentials/src/types.ts:100`](../packages/credentials/credentials/src/types.ts) | [`credentials`](../packages/credentials/credentials) (`events.dispatch`) | [`authorization`](../packages/credentials/authorization), [`deepseek-account`](../packages/account/deepseek-account), [`mcp-client`](../packages/mcp/mcp-client), `remotes`, [`speech-to-text-deepseek`](../packages/experimental/speech-to-text-deepseek), [`text-to-speech-deepseek`](../packages/experimental/text-to-speech-deepseek), [`tool-web`](../packages/web/tool-web) |
+ | `credentials/reference-updated` | `emit` | [`packages/credentials/credentials/src/types.ts:88`](../packages/credentials/credentials/src/types.ts) | [`credentials`](../packages/credentials/credentials) (`events.dispatch`) | [`mcp-client`](../packages/mcp/mcp-client), `remotes`, [`speech-to-text-deepseek`](../packages/experimental/speech-to-text-deepseek), [`text-to-speech-deepseek`](../packages/experimental/text-to-speech-deepseek), [`tool-web`](../packages/web/tool-web) |
 -| `deepseek-account/model-sign-in-required` | `emit` | [`packages/account/deepseek-account/src/types.ts:110`](../packages/account/deepseek-account/src/types.ts) | [`llm-deepseek-account`](../packages/llm/llm-deepseek-account) (`emit`) | `remotes` |
 -| `deepseek-account/session-expired` | `emit` | [`packages/account/deepseek-account/src/types.ts:106`](../packages/account/deepseek-account/src/types.ts) | [`deepseek-account`](../packages/account/deepseek-account) (`emit`) | [`deepseek-account`](../packages/account/deepseek-account), `remotes` |
 +| `deepseek-account/model-sign-in-required` | `emit` | [`packages/account/deepseek-account/src/types.ts:130`](../packages/account/deepseek-account/src/types.ts) | [`llm-deepseek-account`](../packages/llm/llm-deepseek-account) (`emit`) | `remotes` |
 +| `deepseek-account/session-expired` | `emit` | [`packages/account/deepseek-account/src/types.ts:126`](../packages/account/deepseek-account/src/types.ts) | [`deepseek-account`](../packages/account/deepseek-account) (`emit`) | [`deepseek-account`](../packages/account/deepseek-account), `remotes` |
  | `deepseek-account/signed-out` | `emit` | [`packages/account/deepseek-account/src/index.ts:28`](../packages/account/deepseek-account/src/index.ts) | [`deepseek-account`](../packages/account/deepseek-account) (`emit`) | [`llm-deepseek-account`](../packages/llm/llm-deepseek-account) |
  | `domain/changed` | `emit` | [`packages/storage/storage-domain/src/events.ts:46`](../packages/storage/storage-domain/src/events.ts) | [`storage-domain`](../packages/storage/storage-domain) (`emit`) | `workspace-controller` |
- | `feedback/committed` | `parallel` | [`packages/feedback/message-feedback/src/index.ts:58`](../packages/feedback/message-feedback/src/index.ts) | [`message-feedback`](../packages/feedback/message-feedback) (`parallel`) | [`session-telemetry-otel`](../packages/session/session-telemetry-otel) |
+ | `environments/change` | `emit` | [`packages/experimental/environment/src/index.ts:162`](../packages/experimental/environment/src/index.ts) | [`environment`](../packages/experimental/environment) (`events.dispatch`) | - |
 diff --git a/docs/subsystems/account.i18n.yaml b/docs/subsystems/account.i18n.yaml
 index 92f8f08f..2b41bba4 100644
 --- a/docs/subsystems/account.i18n.yaml
@@ -2568,7 +2568,7 @@ index 7e1e1620..5e887b31 100644
    expect(remoteMethods(account).filter(method => method.mode === 'stream').map(method => method.exportName ?? method.method).sort())
      .toEqual(['watch', 'watchExpiry'])
 diff --git a/packages/account/deepseek-auth/README.i18n.yaml b/packages/account/deepseek-auth/README.i18n.yaml
-index 298add1e..d7d164c9 100644
+index 325eebbc..396fc429 100644
 --- a/packages/account/deepseek-auth/README.i18n.yaml
 +++ b/packages/account/deepseek-auth/README.i18n.yaml
 @@ -21,8 +21,8 @@
@@ -2583,7 +2583,7 @@ index 298add1e..d7d164c9 100644
    en: b909920465406991
    zh: babec6024f3741a0
 diff --git a/packages/account/deepseek-auth/README.md b/packages/account/deepseek-auth/README.md
-index 47351cb2..823267b2 100644
+index 0905b0c6..4ed611b2 100644
 --- a/packages/account/deepseek-auth/README.md
 +++ b/packages/account/deepseek-auth/README.md
 @@ -66,7 +66,7 @@ A route belongs to the first two `auto` rows only while the plugin that register
@@ -2596,7 +2596,7 @@ index 47351cb2..823267b2 100644
  `candidates(request)` returns the same kinds in the same order without reading a credential. Each candidate answers `configured()` for readiness checks and `resolve(signal)` for the credential, and names its `endpoint` and, for an API key, its `reference` for diagnostics. `routeKind(route)` names the kind a mounted model route plugin connected under that route id, and `undefined` for every other route.
  
 diff --git a/packages/account/deepseek-auth/README.zh.md b/packages/account/deepseek-auth/README.zh.md
-index 46b601da..da7e2617 100644
+index 569bae52..7325b6bc 100644
 --- a/packages/account/deepseek-auth/README.zh.md
 +++ b/packages/account/deepseek-auth/README.zh.md
 @@ -66,7 +66,7 @@ await fetch(authorization.endpoint, { method: 'POST', headers: authorization.hea
@@ -2609,7 +2609,7 @@ index 46b601da..da7e2617 100644
  `candidates(request)` 以相同顺序返回相同的种类，但不读取凭据。每个候选用 `configured()` 回答就绪检查，用 `resolve(signal)` 给出凭据，并给出 `endpoint`，API 密钥还给出供诊断使用的 `reference`。`routeKind(route)` 给出已挂载的模型路由插件在该路由 id 下登记的种类，其他路由一律为 `undefined`。
  
 diff --git a/packages/boot/app-boot/src/index.ts b/packages/boot/app-boot/src/index.ts
-index 99dc0570..24b0f331 100644
+index ba2a3342..7b56d836 100644
 --- a/packages/boot/app-boot/src/index.ts
 +++ b/packages/boot/app-boot/src/index.ts
 @@ -8,7 +8,7 @@
@@ -2621,7 +2621,7 @@ index 99dc0570..24b0f331 100644
  import { captureStartupComposition, type StartupCompositionDiagnostic } from './startup-diagnostics.ts'
  export type { StartupCompositionDiagnostic, StartupPluginState, StartupServiceState } from './startup-diagnostics.ts'
  import { basename, dirname, isAbsolute, resolve } from 'node:path'
-@@ -858,11 +858,29 @@ async function observeLoaderRejectionCheckpoint(reasons: readonly unknown[]): Pr
+@@ -860,11 +860,29 @@ async function observeLoaderRejectionCheckpoint(reasons: readonly unknown[]): Pr
   */
  export const FAIL_LOUD_RELEASE_TIMEOUT_MS = 2_000
  
@@ -2652,7 +2652,7 @@ index 99dc0570..24b0f331 100644
   * uncaught exception remains fatal. Control never returns to the failed
   * operation after either: only the throw site knows which state is intact, and
   * a listener that threw mid-update (a stream `'data'` handler, a half-applied
-@@ -936,6 +954,13 @@ export function installFailLoud(
+@@ -938,6 +956,13 @@ export function installFailLoud(
    }
    const onRejection = (err: unknown): void => {
      if (assembledActivationRejections.has(err)) return
@@ -2667,7 +2667,7 @@ index 99dc0570..24b0f331 100644
      report(err, 'fatal load failure')
    }
 diff --git a/packages/boot/app-boot/tests/app-boot.spec.ts b/packages/boot/app-boot/tests/app-boot.spec.ts
-index dc4764ae..ce78660d 100644
+index 1d1bec10..79274dab 100644
 --- a/packages/boot/app-boot/tests/app-boot.spec.ts
 +++ b/packages/boot/app-boot/tests/app-boot.spec.ts
 @@ -451,6 +451,23 @@ describe('installFailLoud', () => {
@@ -2953,17 +2953,17 @@ index e612a060..67b024bb 100644
      const request = Readable.from([]) as IncomingMessage
      Object.assign(request, { url: '/api/workspaceFiles/readBytes', method: 'GET', headers: {} })
 diff --git a/packages/client/ui-settings-account/README.i18n.yaml b/packages/client/ui-settings-account/README.i18n.yaml
-index 217a3754..c731cbb7 100644
+index 6d3a984c..02eaa5ed 100644
 --- a/packages/client/ui-settings-account/README.i18n.yaml
 +++ b/packages/client/ui-settings-account/README.i18n.yaml
 @@ -24,8 +24,8 @@
    en: 916a0c6e3d735da9
    zh: 0310dca3463e2201
  /deepseek-ai-dsh-client-ui-settings-account/further-exploration:
--  en: f5ca95916ef486dc
--  zh: 1e238d8299e0d838
-+  en: 7dd7705455c2bbf8
-+  zh: bafcaf041798f246
+-  en: d3e41d03404197ca
+-  zh: ea116e6290398017
++  en: 8c4d78bb3047347f
++  zh: ad074463599c09ba
  /deepseek-ai-dsh-client-ui-settings-account/model-experience:
    en: ee1df7ca3467ee3f
    zh: 84904a5148da3862
@@ -2979,10 +2979,10 @@ index 217a3754..c731cbb7 100644
    en: ebc93259d9f494e2
    zh: dcc679e43cdbd594
 diff --git a/packages/client/ui-settings-account/README.md b/packages/client/ui-settings-account/README.md
-index 5c212e17..69466831 100644
+index 8adb7342..2b7847e5 100644
 --- a/packages/client/ui-settings-account/README.md
 +++ b/packages/client/ui-settings-account/README.md
-@@ -77,9 +77,9 @@ The desktop controller writes progress to `ui-settings-account` through Host set
+@@ -79,9 +79,9 @@ The desktop controller writes progress to `ui-settings-account` through Host set
  
  The [credentials subsystem](../../../docs/subsystems/credentials.md) owns storage APIs; the [architecture](../../../docs/architecture.md) explains application composition.
  
@@ -2994,7 +2994,7 @@ index 5c212e17..69466831 100644
  
  The balance card shows recharge funds and bonus credit in separate rows. While signed in, the bonus row appears during loading, after a failed wallet read, and when a wallet holds positive bonus credit; a successful read without positive bonus credit omits the row. A failed wallet read shows the existing unavailable copy as a link to Platform — the same destination and behavior as the Usage action, so the embedded page opens on Desktop and a new tab elsewhere — while the loading state stays plain text. Currencies retain their own amounts, and a notice date is rendered only inside the server’s own message.
  
-@@ -102,7 +102,7 @@ No model request prefix changes.
+@@ -104,7 +104,7 @@ No model request prefix changes.
  - Completed installations do not reapply defaults or overwrite later user preferences. Completion does not synchronize across devices or create a per-account history.
  - Onboarding follows the interface locale and theme, with four Figma illustration sets covering Chinese and English in light and dark appearance. Export canvases include the full illustration geometry; Finder artwork uses the same vertical fade in both themes.
  
@@ -3004,10 +3004,10 @@ index 5c212e17..69466831 100644
  - The Platform view’s dialog marks every other document child inert, including the Desktop-owned caption menu host, so the Application and Edit menu stays visible but cannot be operated until the view closes. Exempting that host needs an inertness contract owned by the Desktop.
  
 diff --git a/packages/client/ui-settings-account/README.zh.md b/packages/client/ui-settings-account/README.zh.md
-index 7ea45f50..b7163a46 100644
+index 37904849..af22e101 100644
 --- a/packages/client/ui-settings-account/README.zh.md
 +++ b/packages/client/ui-settings-account/README.zh.md
-@@ -77,9 +77,9 @@ Desktop preload 标记在账号凭证已存储后启用引导。进度属于本
+@@ -79,9 +79,9 @@ Desktop preload 标记在账号凭证已存储后启用引导。进度属于本
  
  [凭证子系统](../../../docs/subsystems/credentials.zh.md)定义存储接口；[架构](../../../docs/architecture.zh.md)说明应用组合。
  
@@ -3019,7 +3019,7 @@ index 7ea45f50..b7163a46 100644
  
  余额卡片分行展示充值余额与赠金余额。登录态下，赠金行在加载中、余额读取失败以及存在正额赠金时显示；读取成功但没有正额赠金时不显示该行。余额或赠金读取失败时，沿用既有的不可用文案并改为指向 Platform 的链接，目标与行为同“查询用量”一致：Desktop 打开内嵌页面，其它环境新开标签页；加载中仍为纯文本。不同币种分别显示；日期只在服务端自己的消息中出现。
  
-@@ -102,7 +102,7 @@ Desktop preload 标记在账号凭证已存储后启用引导。进度属于本
+@@ -104,7 +104,7 @@ Desktop preload 标记在账号凭证已存储后启用引导。进度属于本
  - 已完成引导的安装不会重新应用默认值或覆盖用户后续调整的偏好。完成状态不跨设备同步，也不创建逐账号历史。
  - 引导跟随界面语言和主题，使用中文、英文分别搭配浅色、深色外观的四套 Figma 插图。导出画布包含完整插图范围，Finder 插图在两种主题下使用一致的纵向渐变。
  
@@ -3029,7 +3029,7 @@ index 7ea45f50..b7163a46 100644
  - Platform 视图的弹窗会把文档内其它子节点设为 inert，其中包括 Desktop 拥有的顶栏菜单 host，因此 Application 和 Edit 菜单保持可见，但在视图关闭前无法操作。放行该 host 需要 Desktop 侧提供 inert 契约。
  
 diff --git a/packages/client/ui-settings-account/src/client/AccountMenu.tsx b/packages/client/ui-settings-account/src/client/AccountMenu.tsx
-index 1972e80b..f416bf42 100644
+index 0842aa89..01a45fc4 100644
 --- a/packages/client/ui-settings-account/src/client/AccountMenu.tsx
 +++ b/packages/client/ui-settings-account/src/client/AccountMenu.tsx
 @@ -22,7 +22,7 @@ export type AccountMenuProps = PropsRuntime<'settings.launcher'> & PropsLocale<'
@@ -3051,7 +3051,7 @@ index 1972e80b..f416bf42 100644
      {signedIn && signOutImpact !== undefined && <SignOutDialog running={signOutImpact} signOut={signOut}
        close={() => { setSignOutImpact(undefined) }} t={t} />}
 diff --git a/packages/client/ui-settings-account/src/client/AccountOnboarding.tsx b/packages/client/ui-settings-account/src/client/AccountOnboarding.tsx
-index e07c81c6..fdff9589 100644
+index 69d862c8..674c363a 100644
 --- a/packages/client/ui-settings-account/src/client/AccountOnboarding.tsx
 +++ b/packages/client/ui-settings-account/src/client/AccountOnboarding.tsx
 @@ -6,13 +6,15 @@ import type { AccountSectionInjected } from './AccountSection.tsx'
@@ -3074,19 +3074,19 @@ index e07c81c6..fdff9589 100644
      close={() => { showLogin(false); complete() }} useApiKey={() => { showLogin(false); useApiKey() }} />
  }
 diff --git a/packages/client/ui-settings-account/src/client/AccountSection.tsx b/packages/client/ui-settings-account/src/client/AccountSection.tsx
-index d2a4674e..bc3fca89 100644
+index 1d4a7144..42fe86f1 100644
 --- a/packages/client/ui-settings-account/src/client/AccountSection.tsx
 +++ b/packages/client/ui-settings-account/src/client/AccountSection.tsx
 @@ -2,7 +2,7 @@
  import { Big } from 'big.js'
  import { useEffect, useRef, useState, type MouseEvent } from 'react'
- import { Button, IconRightUpOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+ import { Button, IconRightUpOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 -import type { AccountDetails, AccountView, SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account/types'
 +import type { AccountDetails, AccountView, SignInAttemptId, SignInRelayOutcome } from '@deepseek-ai/dsh-deepseek-account/types'
- import type { PropsRuntime, PropsLocale, InjectFace, HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
- import type { ThemeSnapshot } from '@deepseek-ai/dsh-client-ui-theme/client'
+ import type { PropsRuntime, PropsLocale, InjectFace, HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
  import type { PlatformPage, PlatformPages } from './platform-pages.ts'
-@@ -63,6 +63,10 @@ export interface AccountSectionInjected {
+ import { formatBalance } from './formatBalance.ts'
+@@ -60,6 +60,10 @@ export interface AccountSectionInjected {
     * @returns after the account queries settle; image loading completes independently.
     */
    refreshAccount: () => Promise<void>
@@ -3097,7 +3097,7 @@ index d2a4674e..bc3fca89 100644
    /** Open the external support questionnaire with the account, build and environment sampled by this click. */
    contactUs: () => void
    /** Open or dismiss the login dialog. */
-@@ -73,6 +77,14 @@ export interface AccountSectionInjected {
+@@ -70,6 +74,14 @@ export interface AccountSectionInjected {
    start: () => Promise<void>
    /** @param id - attempt to cancel. @returns after cancellation or an already-admitted commit. */
    cancel: (id: SignInAttemptId) => Promise<void>
@@ -3112,7 +3112,7 @@ index d2a4674e..bc3fca89 100644
    /** @returns whether a running task currently uses the account token. */
    hasRunningAccountTasks: () => Promise<boolean>
    /** @returns after local account credentials are removed. */
-@@ -82,7 +94,9 @@ export interface AccountSectionInjected {
+@@ -79,7 +91,9 @@ export interface AccountSectionInjected {
  export type AccountSectionProps =
    PropsRuntime<'settings.section'> & PropsLocale<'settings.account'> & InjectFace<AccountSectionInjected>
  /** @param props - localized actions, account subscription, and the shared Platform page channel. @returns account settings UI. */
@@ -3123,7 +3123,7 @@ index d2a4674e..bc3fca89 100644
    const { view: state, details, avatar, failed: streamFailed } = useAccount(value => value)
    const colorScheme = useTheme(snapshot => snapshot.active.colorScheme)
    // The shared host owns the native view; this page holds only its own request,
-@@ -138,6 +152,22 @@ export function AccountSection({ t, useAccount, useTheme, start, cancel, openPla
+@@ -135,6 +149,22 @@ export function AccountSection({ t, useAccount, useTheme, start, cancel, openPla
      : attempt?.phase === 'expired' ? t('expired')
        : active ? t(attempt.phase === 'initializing' ? 'initializing' : attempt.phase === 'waiting-browser' ? 'waiting' : 'completing')
          : signedIn ? profile?.contact ?? t(details?.profile === undefined ? 'loading' : 'profileUnavailable') : t('signInDescription')
@@ -3146,7 +3146,7 @@ index d2a4674e..bc3fca89 100644
    if (!signedIn && !active) return (
      <section className={css.signedOut} aria-label={t('nav')}>
        <div className={css.signedOutContent}>
-@@ -147,7 +177,7 @@ export function AccountSection({ t, useAccount, useTheme, start, cancel, openPla
+@@ -144,7 +174,7 @@ export function AccountSection({ t, useAccount, useTheme, start, cancel, openPla
              {failed || streamFailed ? t('failed') : t('settingsSignedOutDescription')}
            </span>
          </div>
@@ -3155,7 +3155,7 @@ index d2a4674e..bc3fca89 100644
            onClick={() => { void run(start) }}>{t('signIn')}</Button>
        </div>
      </section>
-@@ -207,7 +237,7 @@ export function AccountSection({ t, useAccount, useTheme, start, cancel, openPla
+@@ -204,7 +234,7 @@ export function AccountSection({ t, useAccount, useTheme, start, cancel, openPla
            <span className={css.secondary}>{t('more')}</span>
            <div className={css.links}>
              {platformLink(t('usage'), css.linkButton)}
@@ -3183,14 +3183,14 @@ index f9e5a031..d8b709f8 100644
 +.relayHint { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary); }
 +.relayError { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-state-error-primary); }
 diff --git a/packages/client/ui-settings-account/src/client/SignInDialog.tsx b/packages/client/ui-settings-account/src/client/SignInDialog.tsx
-index 77441cae..d1110a90 100644
+index 6c8207f0..0b5c0b70 100644
 --- a/packages/client/ui-settings-account/src/client/SignInDialog.tsx
 +++ b/packages/client/ui-settings-account/src/client/SignInDialog.tsx
 @@ -1,19 +1,35 @@
  /** Account authorization dialog; errors allow retry after cancelling any active attempt. */
 -import { useEffect, useState } from 'react'
-+import { useEffect, useState, type FormEvent } from 'react'
- import { Button, IconCloseOutlineRegular, IconLoadingOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
++import { useEffect, useState, type SyntheticEvent } from 'react'
+ import { Button, IconCloseOutlineRegular, IconLoadingOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
  import type { AccountSnapshot } from './AccountSection.tsx'
 -import type { SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account/types'
 +import type { SignInAttemptId, SignInRelayOutcome } from '@deepseek-ai/dsh-deepseek-account/types'
@@ -3267,7 +3267,7 @@ index 77441cae..d1110a90 100644
        setCopyResult({ messageKey: 'copiedLink' })
      } catch { setCopyResult({ messageKey: 'copyFailed' }) }
    }
-+  const submitRelay = (event: FormEvent<HTMLFormElement>): void => {
++  const submitRelay = (event: SyntheticEvent<HTMLFormElement>): void => {
 +    event.preventDefault()
 +    if (attempt == null || relay === undefined || relaySending) return
 +    const value = relayUrl.trim()
@@ -3317,7 +3317,7 @@ index 77441cae..d1110a90 100644
      <div className={css.actions}>
        <Button variant="outline" className={css.secondaryButton} disabled={committing || busy}
 diff --git a/packages/client/ui-settings-account/src/client/index.ts b/packages/client/ui-settings-account/src/client/index.ts
-index e680e1cb..dd3e1f42 100644
+index 60ccca80..7cba05f6 100644
 --- a/packages/client/ui-settings-account/src/client/index.ts
 +++ b/packages/client/ui-settings-account/src/client/index.ts
 @@ -10,7 +10,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
@@ -3329,7 +3329,7 @@ index e680e1cb..dd3e1f42 100644
  import type { OnboardingChange } from './onboarding-contract.ts'
  import type { PlatformBridge } from './PlatformOverlay.tsx'
  import { ContactConfig, CONTACT_CONFIG_GLOBAL } from '../contact-config.ts'
-@@ -96,8 +96,13 @@ export function apply(ctx: Context): void {
+@@ -108,8 +108,13 @@ export function apply(ctx: Context): void {
      return request
    }
    ctx.effect(() => () => { revision++ }, 'account: details request lifetime')
@@ -3343,7 +3343,7 @@ index e680e1cb..dd3e1f42 100644
      const stream = ctx.remote.$stream<AccountUpdate>({
        name: 'account', open: signal => ctx.remote.account.watch(signal), ended: () => new Error('account stream ended'),
        carrierFailed: () => {
-@@ -106,8 +111,6 @@ export function apply(ctx: Context): void {
+@@ -118,8 +123,6 @@ export function apply(ctx: Context): void {
        },
      })
      let accountGeneration = 0
@@ -3352,7 +3352,7 @@ index e680e1cb..dd3e1f42 100644
      // Revocation clears shared account state before another access grant can start.
      yield () => {
        grant.ended = true
-@@ -166,6 +169,20 @@ export function apply(ctx: Context): void {
+@@ -178,6 +181,20 @@ export function apply(ctx: Context): void {
      avatar.retry()
      await Promise.all([refresh(), ctx.parallel('account-ui/refresh')])
    }
@@ -3373,7 +3373,7 @@ index e680e1cb..dd3e1f42 100644
    /**
     * Narrow the shared channel to one surface's post-return read: only a viewer
     * returning from top-up re-reads, so a superseded page or a plugin teardown
-@@ -179,11 +196,14 @@ export function apply(ctx: Context): void {
+@@ -191,11 +208,14 @@ export function apply(ctx: Context): void {
        if (reason === 'returned' && page === 'top-up') void refreshAfterReturn(refreshing, reRead)
      })
    const operations: AccountSectionInjected = {
@@ -3388,7 +3388,7 @@ index e680e1cb..dd3e1f42 100644
      contactUs() {
        // Sample the account, build and environment before awaiting native information, so
        // a profile the read outlasts cannot replace the UID this click reported.
-@@ -246,6 +266,18 @@ export function apply(ctx: Context): void {
+@@ -254,6 +274,18 @@ export function apply(ctx: Context): void {
        }
      },
      async cancel(id) { const result = await ctx.remote.account.cancelSignIn(id); if (!result.ok) throw new Error('account cancel failed') },
@@ -3407,7 +3407,7 @@ index e680e1cb..dd3e1f42 100644
      async hasRunningAccountTasks() {
        const result = await ctx.remote.account.hasRunningAccountTasks()
        if (!result.ok) throw new Error('account task query failed')
-@@ -322,7 +354,9 @@ export function apply(ctx: Context): void {
+@@ -336,7 +368,9 @@ export function apply(ctx: Context): void {
    ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('settings.section', () => {
      let unregister: (() => void) | undefined
      const update = () => {
@@ -3586,10 +3586,10 @@ index 1e5efc5b..984e4ce2 100644
    accountInfo: 'Mais informações da conta', more: 'Mais', usage: 'Ver uso', topUp: 'Recarregar',
    quotaTitle: 'Nenhum saldo disponível',
 diff --git a/packages/client/ui-settings-account/tests/access-revocation.client.spec.ts b/packages/client/ui-settings-account/tests/access-revocation.client.spec.ts
-index 01a599b9..60f398c6 100644
+index aa002f3e..a45473e1 100644
 --- a/packages/client/ui-settings-account/tests/access-revocation.client.spec.ts
 +++ b/packages/client/ui-settings-account/tests/access-revocation.client.spec.ts
-@@ -114,7 +114,7 @@ it('withdraws every account surface and the account stream on revocation, and re
+@@ -120,7 +120,7 @@ it('withdraws every account surface and the account stream on revocation, and re
    }
  })
  
@@ -3598,7 +3598,7 @@ index 01a599b9..60f398c6 100644
    vi.stubEnv('DSH_CLIENT_VERSION', '0.0.0-test')
    const links = { usageUrl: 'https://example.test/usage', topUpUrl: 'https://example.test/top_up' }
    const signedIn: AccountView = { status: 'credential-stored', links, attempt: null }
-@@ -188,7 +188,8 @@ it('drops reads a revoked grant started, and the next grant shows no account sec
+@@ -200,7 +200,8 @@ it('drops reads a revoked grant started, and the next grant shows no account sec
      expect(operations!.hooks.account.getSnapshot().details).toBeUndefined()
  
      grant(guards)
@@ -3610,16 +3610,16 @@ index 01a599b9..60f398c6 100644
      expect(registered.get('settings.section')).toBe(1)
 diff --git a/packages/client/ui-settings-account/tests/account-unreachable.client.spec.tsx b/packages/client/ui-settings-account/tests/account-unreachable.client.spec.tsx
 new file mode 100644
-index 00000000..6a386fdd
+index 00000000..a131b5ae
 --- /dev/null
 +++ b/packages/client/ui-settings-account/tests/account-unreachable.client.spec.tsx
-@@ -0,0 +1,176 @@
+@@ -0,0 +1,177 @@
 +// @vitest-environment jsdom
 +/** The registered settings surface reports an unreachable account and recovers through its retry action. */
 +import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 +import { afterEach, expect, it, vi } from 'vitest'
 +import type { AccountView } from '@deepseek-ai/dsh-deepseek-account/types'
-+import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
++import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
 +import type { ThemeSnapshot } from '@deepseek-ai/dsh-client-ui-theme/client'
 +import { AccountSection, type AccountSectionInjected, type AccountSnapshot } from '../src/client/AccountSection.tsx'
 +import { apply } from '../src/client/index.ts'
@@ -3677,6 +3677,7 @@ index 00000000..6a386fdd
 +  let registered: unknown
 +  const ctx = {
 +    on: () => () => {}, provide: () => {}, emit: () => {}, parallel: async () => [],
++    reflect: { provide: () => () => {} },
 +    effect: (install: () => (() => void) | undefined) => { const dispose = install(); if (dispose) lifetime.push(dispose) },
 +    locale: { register: () => () => {}, bind: () => (key: string) => key, getSnapshot: () => ({ active: 'en' }) },
 +    configForms: {
@@ -3791,10 +3792,10 @@ index 00000000..6a386fdd
 +  } finally { h.dispose() }
 +})
 diff --git a/packages/client/ui-settings-account/tests/account.client.spec.tsx b/packages/client/ui-settings-account/tests/account.client.spec.tsx
-index dd93b8fa..64e9639e 100644
+index 3f59a9e1..8619ac35 100644
 --- a/packages/client/ui-settings-account/tests/account.client.spec.tsx
 +++ b/packages/client/ui-settings-account/tests/account.client.spec.tsx
-@@ -39,8 +39,10 @@ function operationsOf(state: Omit<AccountView, 'links'>, details?: Partial<Accou
+@@ -42,8 +42,10 @@ function operationsOf(state: Omit<AccountView, 'links'>, details?: Partial<Accou
      hasRunningAccountTasks: vi.fn(async () => false),
      contactUs: vi.fn(), showLogin: vi.fn(), setOnboarding: vi.fn(),
      refreshAccount: vi.fn(() => Promise.resolve()),
@@ -3806,7 +3807,7 @@ index dd93b8fa..64e9639e 100644
    }
  }
  
-@@ -63,6 +65,17 @@ function mount(state: Omit<AccountView, 'links'>, copy: typeof en | typeof zh =
+@@ -66,6 +68,17 @@ function mount(state: Omit<AccountView, 'links'>, copy: typeof en | typeof zh =
    return operations
  }
  
@@ -3815,7 +3816,7 @@ index dd93b8fa..64e9639e 100644
 +  const operations = operationsOf({ status: 'signed-out', attempt: null })
 +  const props = { ...({} as GlobalStandardProps), ...operations,
 +    useAccount: <T,>(select: (value: AccountSnapshot) => T) => select(snapshot),
-+    useTheme: <T,>(select: (value: ThemeSnapshot) => T) => select(operations.hooks.theme.getSnapshot()), close: () => {},
++    useTheme: <T,>(select: (value: ThemeSnapshot) => T) => select(themeOf('light')), close: () => {},
 +    t: (key: string) => key in copy ? copy[key as AccountKey] : key,
 +  }
 +  return { operations, props, view: render(<AccountSection {...props} />) }
@@ -3824,7 +3825,7 @@ index dd93b8fa..64e9639e 100644
  /** Test scaffold for the shell's host: real page subscription plus the opener's return read. */
  function SharedPlatformHost({ Globals, pages, platform, copy, refreshAccount }: {
    Globals: GlobalStandardProps
-@@ -583,23 +596,31 @@ it('opens the embedded Platform page from a failed balance row on Desktop', asyn
+@@ -586,23 +599,31 @@ it('opens the embedded Platform page from a failed balance row on Desktop', asyn
    expect(screen.queryByRole('button', { name: en.backToHarness })).toBeNull()
  })
  
@@ -3835,7 +3836,7 @@ index dd93b8fa..64e9639e 100644
 -  const props = { ...({} as GlobalStandardProps), ...operations,
 -    start: vi.fn(async () => { throw new Error('unavailable') }),
 -    useAccount: <T,>(select: (value: AccountSnapshot) => T) => select(snapshot),
--    useTheme: <T,>(select: (value: ThemeSnapshot) => T) => select(operations.hooks.theme.getSnapshot()), close: () => {},
+-    useTheme: <T,>(select: (value: ThemeSnapshot) => T) => select(themeOf('light')), close: () => {},
 -    t: (key: string) => en[key as AccountKey],
 -  }
 -  const view = render(<AccountSection {...props} />)
@@ -3888,10 +3889,10 @@ index 00000000..0a41d9fb
 @@ -0,0 +1 @@
 +等待登录没有自动打开新页面？复制登录链接，手动打开登录页完成登录。回调链接完成登录当前浏览器无法接收登录回调。登录后新标签页会打不开一个 127.0.0.1 地址，请复制该地址并粘贴到这里。取消
 diff --git a/packages/client/ui-settings-account/tests/onboarding.client.spec.tsx b/packages/client/ui-settings-account/tests/onboarding.client.spec.tsx
-index 21523784..58acd376 100644
+index 83589940..fa303067 100644
 --- a/packages/client/ui-settings-account/tests/onboarding.client.spec.tsx
 +++ b/packages/client/ui-settings-account/tests/onboarding.client.spec.tsx
-@@ -34,8 +34,9 @@ it('claims onboarding while loading, offers API key fallback, and completes afte
+@@ -35,8 +35,9 @@ it('claims onboarding while loading, offers API key fallback, and completes afte
      useTheme: <T,>(select: (snapshot: ThemeSnapshot) => T) => select(theme),
      start: vi.fn(async () => {}), cancel: vi.fn(async () => {}), signOut: vi.fn(async () => {}),
      contactUs: vi.fn(), t: makeTranslate(en),
@@ -3904,11 +3905,11 @@ index 21523784..58acd376 100644
    const view = render(<AccountOnboarding {...props} />)
    expect(props.setOnboarding).toHaveBeenCalledExactlyOnceWith(true)
 diff --git a/packages/client/ui-settings-account/tests/quota-notice-hold.client.spec.tsx b/packages/client/ui-settings-account/tests/quota-notice-hold.client.spec.tsx
-index d00a17cf..93436fef 100644
+index 53237b09..702a1937 100644
 --- a/packages/client/ui-settings-account/tests/quota-notice-hold.client.spec.tsx
 +++ b/packages/client/ui-settings-account/tests/quota-notice-hold.client.spec.tsx
-@@ -65,8 +65,9 @@ function sectionOperations(account: AccountSnapshot, pages: PlatformPages): Acco
-       theme: { getSnapshot: () => theme, subscribe: () => () => {} },
+@@ -60,8 +60,9 @@ function sectionOperations(account: AccountSnapshot, pages: PlatformPages): Acco
+       account: { getSnapshot: () => account, subscribe: () => () => {} },
      },
      openPlatformPage: pages.open,
 -    refreshAccount: async () => {},
@@ -4081,11 +4082,23 @@ index 47e25c4d..babb4106 100644
 +  expect(props.completeRelay).toHaveBeenLastCalledWith(attemptB.id,
 +    'http://127.0.0.1:3079/oauth/callback?code=second&state=second')
 +})
-diff --git a/packages/extensions/tool-cordis/src/api-catalog.ts b/packages/extensions/tool-cordis/src/api-catalog.ts
-index 84bf8416..297da640 100644
---- a/packages/extensions/tool-cordis/src/api-catalog.ts
-+++ b/packages/extensions/tool-cordis/src/api-catalog.ts
-@@ -1137,8 +1137,8 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
+diff --git a/packages/experimental/liveshare/src/endpoint-classification.ts b/packages/experimental/liveshare/src/endpoint-classification.ts
+index fb0a0755..f7d38924 100644
+--- a/packages/experimental/liveshare/src/endpoint-classification.ts
++++ b/packages/experimental/liveshare/src/endpoint-classification.ts
+@@ -104,6 +104,7 @@ export const VIEWER_ENDPOINT_CLASSES = {
+   // decides whether one installed plugin's method reaches its viewers; this table only decides what
+   // the core share roles grant.
+   'account/cancelSignIn': 'owner-only', // owner account and sign-in; the served page never reads it
++  'account/completeRemoteSignIn': 'owner-only', // owner account and sign-in; the served page never reads it
+   'account/getBalance': 'owner-only', // owner account and sign-in; the served page never reads it
+   'account/getProfile': 'owner-only', // owner account and sign-in; the served page never reads it
+   'account/getState': 'owner-only', // owner account and sign-in; the served page never reads it
+diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/packages/extensions/cordis-host-runner/src/api-catalog.ts
+index 541dc731..47e0128f 100644
+--- a/packages/extensions/cordis-host-runner/src/api-catalog.ts
++++ b/packages/extensions/cordis-host-runner/src/api-catalog.ts
+@@ -1190,8 +1190,8 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
        {
          signature: '@Remote async startSignIn(client: AccountClientMetadata, callbackOrigin: string, loginSource: \'web\' | \'desktop\'): Promise<AccountView>',
          description: 'Join an active attempt or start browser authorization.',
@@ -4096,7 +4109,7 @@ index 84bf8416..297da640 100644
        },
        {
          signature: '@Remote async cancelSignIn(attemptId: SignInAttemptId): Promise<AccountView>',
-@@ -1146,6 +1146,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
+@@ -1199,6 +1199,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
          parameters: [{ name: 'attemptId', description: 'attempt identity from this Host.' }],
          returns: 'state after cancellation or an already-started commit.',
        },
@@ -4109,7 +4122,7 @@ index 84bf8416..297da640 100644
        {
          signature: '@Remote signOut(client: AccountClientMetadata): Promise<AccountView>',
          description: 'Remove the local grant while retaining API keys; the provider revokes it in the background.',
-@@ -10568,12 +10574,16 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -11602,12 +11608,16 @@ export const TYPE_API: readonly TypeApiEntry[] = [
    },
    {
      name: 'SignInAttemptView',
@@ -4128,10 +4141,10 @@ index 84bf8416..297da640 100644
      name: 'SkillCandidate',
      declaration: 'export interface SkillCandidate extends SkillSummary {\n    readonly rank: number;\n    readonly locator: unknown;\n    readonly metadata?: Readonly<Record<string, unknown>>;\n}',
 diff --git a/scripts/gen-cordis-catalog.ts b/scripts/gen-cordis-catalog.ts
-index e4885eec..4e642cdb 100644
+index 9b34dcfb..84fee384 100644
 --- a/scripts/gen-cordis-catalog.ts
 +++ b/scripts/gen-cordis-catalog.ts
-@@ -948,6 +948,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
+@@ -1045,6 +1045,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
    AuthorizationOutcome: 'credentials.md',
    AccountView: 'account.md',
    AccountUpdate: 'account.md',

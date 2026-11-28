@@ -70,7 +70,7 @@ record_ready_log() {
   ) &
 }
 # ---------------------------------------------------------------------
-# Auth durability fix provenance (patches/auth-fix.patch, base 4b399c39).
+# Auth durability fix provenance (patches/auth-fix.patch, base 841f76d3).
 #
 # The fix is a SOURCE patch: it is applied to the cloned monorepo while the image
 # builds (/opt/dsh-src) and compiled into the Host lib there. An image built on
@@ -78,7 +78,7 @@ record_ready_log() {
 # this function reads the status the Dockerfile wrote from what is ACTUALLY in the
 # image instead of assuming what the build intended:
 #
-#   applied=4b399c39   the built Host lib carries the two-strike expiry + durable
+#   applied=841f76d3   the built Host lib carries the two-strike expiry + durable
 #                      identity (one informational line)
 #   applied=off        STOCK upstream, requested with DSH_AUTH_FIX=0 — a notice,
 #                      not a warning: the operator asked for the unpatched tree
@@ -99,10 +99,10 @@ report_auth_fix() {
   local applied channel
   applied="$(sed -n 's/^applied=//p' "$status" 2>/dev/null | head -1)"
   channel="$(sed -n 's/^channel=//p' "$status" 2>/dev/null | head -1)"
-  if [[ "$applied" == "4b399c39" ]]; then
-    log "auth fix: active — two-strike 401 expiry, durable account identity, and the remote sign-in relay are in the built Host lib (base 4b399c39)"
+  if [[ "$applied" == "841f76d3" ]]; then
+    log "auth fix: active — two-strike 401 expiry, durable account identity, and the remote sign-in relay are in the built Host lib (base 841f76d3)"
   elif [[ "$applied" == "off" ]]; then
-    log "auth fix: off — stock upstream 0.2.3-alpha.2, requested with DSH_AUTH_FIX=0 (no relay in this image; localhost sign-in is unaffected)"
+    log "auth fix: off — stock upstream 0.2.3-alpha.3, requested with DSH_AUTH_FIX=0 (no relay in this image; localhost sign-in is unaffected)"
   elif [[ "$channel" == "source" ]]; then
     log "WARN: this source-channel image was built WITHOUT patches/auth-fix.patch (DSH_AUTH_FIX=0?):"
     log "      a sign-in can still be lost on restart, ONE HTTP 401 still removes the stored grant,"

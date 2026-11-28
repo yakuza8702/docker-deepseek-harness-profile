@@ -103,7 +103,7 @@ document per theme, so a change lands in one place:
 | [docs/cua-capability-roadmap.md](docs/cua-capability-roadmap.md) | what the Personal VM can and cannot do yet |
 | [docs/compose-hardening.md](docs/compose-hardening.md) | the compose hardening notes |
 | [plugins/dsh-cua-vm/README.md](plugins/dsh-cua-vm/README.md) | the Personal VM plugin's own architecture, tools and limits |
-| [patches/README.md](patches/README.md) | the source patches applied to the upstream monorepo — the auth fix: what it fixes, its base commit `4b399c39`, how the build applies and verifies it |
+| [patches/README.md](patches/README.md) | the source patches applied to the upstream monorepo — the auth fix: what it fixes, its base commit `841f76d3`, how the build applies and verifies it |
 
 Sections that stayed in this file:
 
@@ -200,7 +200,7 @@ Two pieces fix the sign-in path here. `docker/proxy.mjs` ships in **every** imag
 and restores the localhost callback through the bundled proxy.
 `patches/auth-fix.patch` adds the Host-side work — the remote relay, the durable
 identity, the two-strike expiry and abort survival — for the DeepSeek account code
-that upstream `0.2.3-alpha.2` (commit `4b399c39`) still gets wrong:
+that upstream `0.2.3-alpha.3` (commit `841f76d3`) still gets wrong:
 
 * an account that reads as **signed out after a restart** while the Platform is
   unreachable — the identity is now persisted beside the grant and seeded back at
@@ -224,7 +224,7 @@ that upstream `0.2.3-alpha.2` (commit `4b399c39`) still gets wrong:
   now / Try again", and the retry shares the grant handle so a revoked grant
   starts no read.
 * a **localhost sign-in that silently does nothing through the bundled proxy**:
-  0.2.3-alpha.2 admits the callback through a `webserver/request` listener that
+  since 0.2.3-alpha.2 the account admits the callback through a `webserver/request` listener that
   accepts it only when the received `Host` equals the origin the browser
   registered, and `docker/proxy.mjs` rewrote every Host to `127.0.0.1:3079`. The
   proxy now forwards the browser-facing Host for the exact `GET /oauth/callback`
@@ -263,7 +263,7 @@ unpatched, the applier records `status: "off"`, and the post-build check proves 
 markers are absent — the entrypoint logs `auth fix: off` for that image.
 
 ```bash
-docker build --build-arg DSH_SOURCE_REF=dsh-v0.2.3-alpha.2 -t seek-harness:auth-fix .
+docker build --build-arg DSH_SOURCE_REF=dsh-v0.2.3-alpha.3 -t seek-harness:auth-fix .
 # or: Actions → docker-build → Run workflow → channel = github-tag
 ```
 
