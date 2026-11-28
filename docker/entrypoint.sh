@@ -89,18 +89,24 @@ record_ready_log() {
 #                      README says so. Nothing to warn about on every boot.
 # ---------------------------------------------------------------------
 report_auth_fix() {
+  # The reverse proxy ships on EVERY channel: it forwards the browser-facing Host for
+  # the exact sign-in callback, so localhost Web sign-in works through this proxy even
+  # on an npm build or with DSH_AUTH_FIX=0. The remote-sign-in relay and the durable
+  # account work are Host-side and exist only in a patched source build.
+  log "sign-in: proxy keeps the browser-facing Host for GET /oauth/callback (all channels)"
   local status=/opt/seek-harness/patches/auth-fix.status
   [[ -f "$status" ]] || return 0
   local applied channel
   applied="$(sed -n 's/^applied=//p' "$status" 2>/dev/null | head -1)"
   channel="$(sed -n 's/^channel=//p' "$status" 2>/dev/null | head -1)"
   if [[ "$applied" == "4b399c39" ]]; then
-    log "auth fix: active — two-strike 401 expiry + durable account identity are in the built Host lib (base 4b399c39)"
+    log "auth fix: active — two-strike 401 expiry, durable account identity, and the remote sign-in relay are in the built Host lib (base 4b399c39)"
   elif [[ "$applied" == "off" ]]; then
-    log "auth fix: off — stock upstream 0.2.3-alpha.2, requested with DSH_AUTH_FIX=0 (no patch in this image)"
+    log "auth fix: off — stock upstream 0.2.3-alpha.2, requested with DSH_AUTH_FIX=0 (no relay in this image; localhost sign-in is unaffected)"
   elif [[ "$channel" == "source" ]]; then
     log "WARN: this source-channel image was built WITHOUT patches/auth-fix.patch (DSH_AUTH_FIX=0?):"
-    log "      a sign-in can still be lost on restart and ONE HTTP 401 still removes the stored grant."
+    log "      a sign-in can still be lost on restart, ONE HTTP 401 still removes the stored grant,"
+    log "      and a LAN/reverse-proxy page has no callback relay (localhost sign-in still works)."
     log "      Rebuild with DSH_AUTH_FIX=1 (default) — see patches/README.md."
   fi
 }

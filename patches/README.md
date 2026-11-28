@@ -14,12 +14,14 @@ them.
 
 | Patch | Base commit | Tag | Files |
 |---|---|---|---|
-| [`auth-fix.patch`](auth-fix.patch) | `4b399c39a6d1479cd84ca591b4d7c88e24d38a96` | `dsh-v0.2.3-alpha.2` | 26 files, +1394 / −102 |
+| [`auth-fix.patch`](auth-fix.patch) | `4b399c39a6d1479cd84ca591b4d7c88e24d38a96` | `dsh-v0.2.3-alpha.2` | 46 files, +2549 / −190 |
 
 ## `auth-fix.patch` — what it fixes
 
-Four user-visible defects in the DeepSeek account (sign-in) path, plus a
-Host-survival hardening on the same surface:
+Seven user-visible defects in the DeepSeek account (sign-in) path, plus a
+Host-survival hardening on the same surface. Defect 6 is fixed by the profile
+proxy and therefore reaches **every** image; the other six — including the remote
+relay — are Host-side and need this patch:
 
 1. **A sign-in is lost on restart.** The account rendered from the grant alone;
    the identity came from a Platform read at boot, so an unreachable Platform at
@@ -52,6 +54,35 @@ Host-survival hardening on the same surface:
    failed carrier), offers "Can't reach DeepSeek right now / Try again", and the
    retry shares the grant handle so a revoked grant starts no read and publishes
    nothing.
+6. **A localhost sign-in through the bundled proxy silently did nothing.** In
+   `0.2.3-alpha.2` the account admits its callback through a
+   `webserver/request` listener that accepts the request only when the received
+   `Host` equals the origin the browser registered; the older release had an
+   exact anonymous `/oauth/callback` route and compared nothing. `docker/proxy.mjs`
+   rewrites every `Host` to `127.0.0.1:3079`, so the browser-facing origin never
+   matched. The proxy now forwards the browser-facing `Host` for the exact
+   `GET /oauth/callback` (loopback authority only) and streams that response
+   untouched — no HTML/JS injection, no settings rewrite, no VM gate cookie, no
+   zero-auth retry — while Basic Auth still gates the route and every other
+   request keeps its old handling. `tests/proxy-callback.mjs` and
+   `tools/check-proxy-callback.mjs` pin it.
+   **This one is proxy-side, not patch-side:** it ships in `docker/proxy.mjs` on
+   every channel — npm, source, and `DSH_AUTH_FIX=0` — and is deliberately absent
+   from the diff below.
+7. **A sign-in from a LAN address or an HTTPS reverse proxy failed before any
+   browser tab opened.** Upstream only accepts a loopback callback origin
+   (`loginOrigin`), and the Platform independently rejects a public
+   `redirect_uri` (`code 50005`), so relaxing the origin check alone cannot work.
+   A Web attempt on any other origin now starts on this Host's own loopback
+   callback (`webServer.getOrigin()`, accepted only under the same loopback HTTP
+   rule) and publishes `callbackOrigin`/`callbackPath`; a client whose page origin
+   differs shows a one-time callback field and completes the attempt through
+   `completeRemoteSignIn`. The pasted URL is validated raw and parsed, then
+   offered to the **same synchronous decision point** the HTTP listener uses, so
+   an HTTP callback and a relayed one cannot both consume an attempt. State/PKCE
+   validation, `auth_exchange`, and the grant commit remain on the official
+   callback path; nothing is replayed to a caller-supplied destination, and the
+   URL is never logged, persisted, returned, or snapshotted.
 
 It also **bounds the read rate against a destination that rejects every request**
 (the 202 `stage=parse-json` storm a WAF/edge challenge produced in the field):
@@ -88,6 +119,14 @@ node /tmp/apply-dsh-source-patches.mjs /src --verify-built --patch /tmp/auth-fix
 compiled artifact carries *none* of the patch's markers, so a `DSH_AUTH_FIX=0`
 image cannot silently ship a half-applied tree.
 
+* **Compiled markers** — `BUILT_CHECKS` in
+  `tools/apply-dsh-source-patches.mjs` names what the built libs must carry:
+  `expiryConfirmed`, `ownProfileWrite`, `persistedProfile`, `acceptCallback`,
+  `completeRemoteSignIn` in the account service, and `accessEnded`,
+  `accountUnreachableTitle`, `completeRelay`, `relayInvalid` in the settings
+  client. `--verify-built --auth-fix 0` proves the same names are **absent** from
+  a stock build.
+
 * **Idempotent** — `git apply --check` first; if the patch is already applied
   (`--reverse --check` succeeds) it is skipped and the build continues.
 * **Fail-loud** — an unapplicable patch, a non-git tree, or a built artifact
@@ -107,8 +146,11 @@ image cannot silently ship a half-applied tree.
 
 `@deepseek-ai/dsh` on npm ships compiled JavaScript; a source patch cannot be
 applied to it. An image built on the default **npm** channel therefore runs
-upstream's behaviour and the entrypoint stays silent about the fix. To build an
-image **with** the fix:
+upstream's Host behaviour — no remote relay, no durable identity, no two-strike
+expiry — while the **proxy** callback fix still applies, because `docker/proxy.mjs`
+is part of this image. The boot log says exactly that (`sign-in: proxy keeps the
+browser-facing Host …` plus the absence of the `auth fix: active` line). To build
+an image **with** the Host-side fix:
 
 ```bash
 # local

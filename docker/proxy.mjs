@@ -813,11 +813,48 @@ function looksLikeNavigation(req) {
   return String(req.headers.accept || "").includes("text/html");
 }
 
+// ---------------------------------------------------------------------
+// Sign-in callback passthrough.
+//
+// 0.2.3-alpha.2 admits the account callback through a `webserver/request`
+// listener that only accepts a request whose received Host equals the origin the
+// attempt registered (the browser-facing one); the older release registered an
+// exact anonymous route and compared nothing. Rewriting Host to the loopback
+// authority therefore made a localhost sign-in through this proxy unrecognizable.
+// For the exact callback GET the browser's Host is forwarded unchanged and the
+// response is streamed untouched: the body is a redirect or a tiny failure page,
+// so nothing here may inject, rewrite, authenticate differently, or retry it.
+// Every other request — including a callback carrying a public Host — keeps the
+// normal handling, and Basic Auth is still checked before this function runs.
+// ---------------------------------------------------------------------
+const CALLBACK_PATH = "/oauth/callback";
+
+/**
+ * Whether a request is the exact sign-in callback GET addressed to a loopback
+ * authority, i.e. the one route whose Host DSH compares with the attempt origin.
+ * @param {import("node:http").IncomingMessage} req
+ * @returns {boolean}
+ */
+function isSignInCallback(req) {
+  if (req.method !== "GET") return false;
+  if (String(req.url || "/").split("?")[0] !== CALLBACK_PATH) return false;
+  let hostname;
+  try {
+    hostname = new URL(`http://${String(req.headers.host || "")}`).hostname;
+  } catch {
+    return false;
+  }
+  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
+}
+
 function forwardToUpstream(req, res, autoAuthTried) {
   const headers = { ...req.headers };
+  const callback = isSignInCallback(req);
   // Present the loopback authority to DSH so its browser-trust fence and
-  // host checks behave as if the request were local.
-  headers.host = `${DSH_HOST}:${DSH_PORT}`;
+  // host checks behave as if the request were local. The sign-in callback is the
+  // one exception: DSH compares its Host with the origin the browser will call
+  // back on, so the browser-facing authority must survive the proxy.
+  headers.host = callback ? req.headers.host || `${DSH_HOST}:${DSH_PORT}` : `${DSH_HOST}:${DSH_PORT}`;
   headers["x-forwarded-host"] = req.headers.host || "";
   headers["x-forwarded-proto"] = "http";
   // Polyfill injection needs plain-text HTML; if DSH compresses the document
@@ -856,6 +893,14 @@ function forwardToUpstream(req, res, autoAuthTried) {
   const upstream = http.request(
     { host: DSH_HOST, port: DSH_PORT, method: req.method, path: req.url, headers },
     (upRes) => {
+      // The callback response belongs to the account service: a 302, 204, or the
+      // failure page must reach the browser byte for byte, with its own CSP, and
+      // the zero-auth retry must never append a boot token to it.
+      if (callback) {
+        res.writeHead(upRes.statusCode, upRes.headers);
+        upRes.pipe(res);
+        return;
+      }
       // Zero-auth LAN mode: `dsh web` answers 401 to navigations without a
       // session. Re-request once with the boot token and relay the 303 +
       // Set-Cookie it returns — the browser gets a session without ever
@@ -1014,8 +1059,9 @@ const server = http.createServer((req, res) => {
   }
   if (isVmSurface(req) && !vmGateAllows(req)) return denyVmGate(res, false);
   // Any page served here means the visitor already passed the app's own guard,
-  // so this is where the VM gate cookie is handed out.
-  issueVmGate(req, res);
+  // so this is where the VM gate cookie is handed out. The sign-in callback is
+  // not a page this proxy serves: its response stays exactly as DSH wrote it.
+  if (!isSignInCallback(req)) issueVmGate(req, res);
   // The browser desktop is a separate loopback service. It is routed before
   // everything else because it must NOT be touched by the DSH-specific HTML/JS
   // rewriting below (noVNC is a static client and the harness recovery surface

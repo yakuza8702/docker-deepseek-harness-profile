@@ -250,6 +250,14 @@ const REPO_GATES = [
   // files only (two shell stubs and a temp store), so a push can always answer.
   { file: "scp-argv-check.mjs", args: [], label: "Windows put/get argv shape (scp -P, port never a path)" },
   { file: "check-recovery-page.mjs", args: [], label: "recovery page scripts parse" },
+  // The sign-in callback passthrough. 0.2.3-alpha.2 validates the callback against
+  // the browser-facing Host, and the proxy used to rewrite every Host to the
+  // loopback authority — a localhost sign-in through the proxy then never reached
+  // the account listener. This runs the real proxy against a local stub: Host
+  // preserved for the exact callback GET, its 302/204/200 streamed untouched (CSP
+  // included), no VM cookie and no zero-auth token on that route, Basic Auth still
+  // enforced, and every other request unchanged. Repository files only.
+  { file: "check-proxy-callback.mjs", args: [], label: "sign-in callback passthrough (Host, untouched response, auth)" },
   // SELECTIVE EGRESS. A gate for a shape, not a line: exporting one proxy address
   // to the whole container made every socket depend on it, so an address the
   // container could not resolve took the entire internet away (2026-11-28). This

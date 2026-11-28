@@ -64,13 +64,13 @@ export const BUILT_CHECKS = {
   "auth-fix.patch": [
     {
       dir: "packages/account/deepseek-account/lib",
-      reason: "the Host account service did not compile the two-strike expiry / durable identity cache",
-      markers: ["expiryConfirmed", "ownProfileWrite", "persistedProfile"],
+      reason: "the Host account service did not compile the two-strike expiry, the durable identity cache, or the shared sign-in callback decision",
+      markers: ["expiryConfirmed", "ownProfileWrite", "persistedProfile", "acceptCallback", "completeRemoteSignIn"],
     },
     {
       dir: "packages/client/ui-settings-account/lib",
-      reason: "the settings client did not compile the unknown-state card / shared retry handle",
-      markers: ["accessEnded", "accountUnreachableTitle"],
+      reason: "the settings client did not compile the unknown-state card, the shared retry handle, or the callback relay field",
+      markers: ["accessEnded", "accountUnreachableTitle", "completeRelay", "relayInvalid"],
     },
   ],
 };

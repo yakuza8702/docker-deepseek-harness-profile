@@ -1,5 +1,81 @@
+diff --git a/docs/config-catalog.md b/docs/config-catalog.md
+index eb81a3b5..18d93ac9 100644
+--- a/docs/config-catalog.md
++++ b/docs/config-catalog.md
+@@ -1086,7 +1086,7 @@ export interface Config extends CuaConfig {
+ ## `@deepseek-ai/dsh-deepseek-account`
+ 
+ - `inject`: `credentials` · `authorization`
+-- `source`: [`packages/account/deepseek-account/src/index.ts:39`](../packages/account/deepseek-account/src/index.ts)
++- `source`: [`packages/account/deepseek-account/src/index.ts:56`](../packages/account/deepseek-account/src/index.ts)
+ 
+ ```ts config-catalog
+ /** Deployment-specific platform and request deadlines. */
+diff --git a/docs/config-catalog.zh.md b/docs/config-catalog.zh.md
+index 1ee70cf8..c201df8e 100644
+--- a/docs/config-catalog.zh.md
++++ b/docs/config-catalog.zh.md
+@@ -1088,7 +1088,7 @@ export interface Config extends CuaConfig {
+ ## `@deepseek-ai/dsh-deepseek-account`
+ 
+ - `inject`: `credentials` · `authorization`
+-- `source`: [`packages/account/deepseek-account/src/index.ts:39`](../packages/account/deepseek-account/src/index.ts)
++- `source`: [`packages/account/deepseek-account/src/index.ts:56`](../packages/account/deepseek-account/src/index.ts)
+ 
+ ```ts config-catalog
+ /** Deployment-specific platform and request deadlines. */
+diff --git a/docs/event-producer-consumer.md b/docs/event-producer-consumer.md
+index 89b6c354..af111903 100644
+--- a/docs/event-producer-consumer.md
++++ b/docs/event-producer-consumer.md
+@@ -42,8 +42,8 @@ Application listeners are outside this package matrix. Desktop Host subscribes t
+ | `cordis/request-run-resolved` | `emit` | [`packages/extensions/cordis-host-runner/src/types.ts:377`](../packages/extensions/cordis-host-runner/src/types.ts) | [`cordis-host-runner`](../packages/extensions/cordis-host-runner) (`emit`) | `remotes` |
+ | `credentials/record-updated` | `emit` | [`packages/credentials/credentials/src/types.ts:100`](../packages/credentials/credentials/src/types.ts) | [`credentials`](../packages/credentials/credentials) (`events.dispatch`) | [`authorization`](../packages/credentials/authorization), [`deepseek-account`](../packages/account/deepseek-account), [`mcp-client`](../packages/mcp/mcp-client), `remotes` |
+ | `credentials/reference-updated` | `emit` | [`packages/credentials/credentials/src/types.ts:88`](../packages/credentials/credentials/src/types.ts) | [`credentials`](../packages/credentials/credentials) (`events.dispatch`) | [`mcp-client`](../packages/mcp/mcp-client), `remotes` |
+-| `deepseek-account/model-sign-in-required` | `emit` | [`packages/account/deepseek-account/src/types.ts:110`](../packages/account/deepseek-account/src/types.ts) | [`llm-deepseek-account`](../packages/llm/llm-deepseek-account) (`emit`) | `remotes` |
+-| `deepseek-account/session-expired` | `emit` | [`packages/account/deepseek-account/src/types.ts:106`](../packages/account/deepseek-account/src/types.ts) | [`deepseek-account`](../packages/account/deepseek-account) (`emit`) | [`deepseek-account`](../packages/account/deepseek-account), `remotes` |
++| `deepseek-account/model-sign-in-required` | `emit` | [`packages/account/deepseek-account/src/types.ts:130`](../packages/account/deepseek-account/src/types.ts) | [`llm-deepseek-account`](../packages/llm/llm-deepseek-account) (`emit`) | `remotes` |
++| `deepseek-account/session-expired` | `emit` | [`packages/account/deepseek-account/src/types.ts:126`](../packages/account/deepseek-account/src/types.ts) | [`deepseek-account`](../packages/account/deepseek-account) (`emit`) | [`deepseek-account`](../packages/account/deepseek-account), `remotes` |
+ | `deepseek-account/signed-out` | `emit` | [`packages/account/deepseek-account/src/index.ts:28`](../packages/account/deepseek-account/src/index.ts) | [`deepseek-account`](../packages/account/deepseek-account) (`emit`) | [`llm-deepseek-account`](../packages/llm/llm-deepseek-account) |
+ | `domain/changed` | `emit` | [`packages/storage/storage-domain/src/events.ts:46`](../packages/storage/storage-domain/src/events.ts) | [`storage-domain`](../packages/storage/storage-domain) (`emit`) | `workspace-controller` |
+ | `feedback/committed` | `parallel` | [`packages/feedback/message-feedback/src/index.ts:58`](../packages/feedback/message-feedback/src/index.ts) | [`message-feedback`](../packages/feedback/message-feedback) (`parallel`) | [`session-telemetry-otel`](../packages/session/session-telemetry-otel) |
+diff --git a/docs/event-producer-consumer.zh.md b/docs/event-producer-consumer.zh.md
+index 60fc5a0e..82d6c81b 100644
+--- a/docs/event-producer-consumer.zh.md
++++ b/docs/event-producer-consumer.zh.md
+@@ -44,8 +44,8 @@
+ | `cordis/request-run-resolved` | `emit` | [`packages/extensions/cordis-host-runner/src/types.ts:377`](../packages/extensions/cordis-host-runner/src/types.ts) | [`cordis-host-runner`](../packages/extensions/cordis-host-runner) (`emit`) | `remotes` |
+ | `credentials/record-updated` | `emit` | [`packages/credentials/credentials/src/types.ts:100`](../packages/credentials/credentials/src/types.ts) | [`credentials`](../packages/credentials/credentials) (`events.dispatch`) | [`authorization`](../packages/credentials/authorization), [`deepseek-account`](../packages/account/deepseek-account), [`mcp-client`](../packages/mcp/mcp-client), `remotes` |
+ | `credentials/reference-updated` | `emit` | [`packages/credentials/credentials/src/types.ts:88`](../packages/credentials/credentials/src/types.ts) | [`credentials`](../packages/credentials/credentials) (`events.dispatch`) | [`mcp-client`](../packages/mcp/mcp-client), `remotes` |
+-| `deepseek-account/model-sign-in-required` | `emit` | [`packages/account/deepseek-account/src/types.ts:110`](../packages/account/deepseek-account/src/types.ts) | [`llm-deepseek-account`](../packages/llm/llm-deepseek-account) (`emit`) | `remotes` |
+-| `deepseek-account/session-expired` | `emit` | [`packages/account/deepseek-account/src/types.ts:106`](../packages/account/deepseek-account/src/types.ts) | [`deepseek-account`](../packages/account/deepseek-account) (`emit`) | [`deepseek-account`](../packages/account/deepseek-account), `remotes` |
++| `deepseek-account/model-sign-in-required` | `emit` | [`packages/account/deepseek-account/src/types.ts:130`](../packages/account/deepseek-account/src/types.ts) | [`llm-deepseek-account`](../packages/llm/llm-deepseek-account) (`emit`) | `remotes` |
++| `deepseek-account/session-expired` | `emit` | [`packages/account/deepseek-account/src/types.ts:126`](../packages/account/deepseek-account/src/types.ts) | [`deepseek-account`](../packages/account/deepseek-account) (`emit`) | [`deepseek-account`](../packages/account/deepseek-account), `remotes` |
+ | `deepseek-account/signed-out` | `emit` | [`packages/account/deepseek-account/src/index.ts:28`](../packages/account/deepseek-account/src/index.ts) | [`deepseek-account`](../packages/account/deepseek-account) (`emit`) | [`llm-deepseek-account`](../packages/llm/llm-deepseek-account) |
+ | `domain/changed` | `emit` | [`packages/storage/storage-domain/src/events.ts:46`](../packages/storage/storage-domain/src/events.ts) | [`storage-domain`](../packages/storage/storage-domain) (`emit`) | `workspace-controller` |
+ | `feedback/committed` | `parallel` | [`packages/feedback/message-feedback/src/index.ts:58`](../packages/feedback/message-feedback/src/index.ts) | [`message-feedback`](../packages/feedback/message-feedback) (`parallel`) | [`session-telemetry-otel`](../packages/session/session-telemetry-otel) |
+diff --git a/docs/subsystems/account.i18n.yaml b/docs/subsystems/account.i18n.yaml
+index 92f8f08f..2b41bba4 100644
+--- a/docs/subsystems/account.i18n.yaml
++++ b/docs/subsystems/account.i18n.yaml
+@@ -6,11 +6,11 @@
+   en: 2302e2999588bac3
+   zh: 5e0ac058b50036dc
+ /deepseek-account/request-credentials:
+-  en: a5d0001547d8341f
+-  zh: 0c553f214b9ce6ea
++  en: 9e29af27e0d50e5a
++  zh: eeab27ca9eb7b65b
+ /deepseek-account/embedded-platform-credentials:
+   en: 9a651d70acbe83a6
+   zh: 4624b0299f5fdd8e
+ /deepseek-account/cordis-api/deepseek-account-events/deepseek-account-signed-out-emit:
+-  en: 3065c17cb319f756
+-  zh: e69c2692a109c38b
++  en: c34d088e43d9f1d7
++  zh: f49cb952abddc43c
 diff --git a/docs/subsystems/account.md b/docs/subsystems/account.md
-index 22073c8a..d443c142 100644
+index 22073c8a..99803d40 100644
 --- a/docs/subsystems/account.md
 +++ b/docs/subsystems/account.md
 @@ -8,7 +8,7 @@ Source: [`packages/account/deepseek-account/src/index.ts`](../../packages/accoun
@@ -11,8 +87,55 @@ index 22073c8a..d443c142 100644
  
  Model routes that bill the account register a running-task report with `registerRunningTaskReport(report)` inside `ctx.effect()`; `hasRunningAccountTasks()` answers true while any report does, so the sign-out confirmation can warn about work the sign-out interrupts. The route plugin owns cancellation of that work after `deepseek-account/signed-out`; a request that outlives the plugin ends through its credential's `revoked` signal, and the plugin's failure callback for that request cancels the work.
  
+@@ -107,9 +107,11 @@ async resolveRequestCredential(url: string): Promise<AccountRequestCredential |
+ /**
+  * Join an active attempt or start browser authorization.
+  * @param client - identity of the requesting UI; a new attempt captures it, and joining retains the original attempt's identity.
+- * @param callbackOrigin - browser-accessible loopback HTTP origin, including any SSH local port.
+- * @param loginSource - initiating UI, used to return from a failed exchange.
+- * @returns the initial snapshot without waiting for browser approval.
++ * @param callbackOrigin - browser-accessible origin of the initiating page; a loopback HTTP origin,
++ * including any SSH local port, is served directly, and any other Web origin starts the attempt on
++ * this Host's own validated loopback callback.
++ * @param loginSource - initiating UI, used to return from a failed exchange; Desktop supplies only its own loopback origin.
++ * @returns the initial snapshot without waiting for browser approval, including the callback origin a Web client compares with its own.
+  */
+ @Remote async startSignIn(client: AccountClientMetadata, callbackOrigin: string, loginSource: 'web' | 'desktop'): Promise<AccountView>
+ 
+@@ -120,6 +122,21 @@ async resolveRequestCredential(url: string): Promise<AccountRequestCredential |
+  */
+ @Remote async cancelSignIn(attemptId: SignInAttemptId): Promise<AccountView>
+ 
++/**
++ * Complete a sign-in from the callback URL its browser could not deliver. The URL
++ * is validated against this attempt's fixed loopback callback origin and then
++ * offered to the same decision point the HTTP listener uses: the official path
++ * still performs state and PKCE validation, the code exchange, and the grant
++ * commit, and the attempt is consumed at most once whichever path wins.
++ *
++ * A rejected submission changes no attempt state, so a mistyped link can be
++ * corrected while the attempt waits.
++ * @param attemptId - waiting Web attempt this Host published.
++ * @param callbackUrl - callback URL the remote browser failed to open; never logged or retained.
++ * @returns accepted once the callback was consumed, otherwise a safe rejection reason.
++ */
++@Remote // oxlint-disable-next-line typescript/require-await -- async keeps a Remote refusal a rejection async completeRemoteSignIn(attemptId: SignInAttemptId, callbackUrl: string): Promise<SignInRelayOutcome>
++
+ /**
+  * Remove the local grant while retaining API keys; the provider revokes it in the background.
+  * @param client - identity of the requesting UI, captured for the background revocation retries.
+@@ -264,6 +281,8 @@ Local grant removal has completed. After the listeners return, the `revoked` sig
+ Source: [`packages/account/deepseek-account/src/index.ts`](../../packages/account/deepseek-account/src/index.ts)
+ <!-- END GENERATED cordis-surface -->
+ 
+-The account Service Definition exposes getState, getProfile, getBalance, getNotifications, getNotificationContent, reportNotificationEvent, startSignIn, cancelSignIn, signOut, watch, and Host-only resolveRequestCredential, registerRunningTaskReport, and getPlatformSession. The platform provider implements it with an AuthorizationFlow and a private GrantRecord. AccountView distinguishes stored presence from server validation; attempt IDs bind cancellation to one local flow. AccountUpdate carries a complete AccountView in state and a type of snapshot for initial or progress updates, or credentials-changed for credential writes and removal. Pending credential changes take priority over progress updates. See [the account package](../../packages/account/deepseek-account/README.md).
++The account Service Definition exposes getState, getProfile, getBalance, getNotifications, getNotificationContent, reportNotificationEvent, startSignIn, cancelSignIn, signOut, watch, and Host-only resolveRequestCredential, registerRunningTaskReport, and getPlatformSession.
++
++A sign-in attempt publishes where its browser callback lands. A Web attempt records `callbackOrigin` and `callbackPath`: the initiating page's own loopback origin when the Host can serve it directly, and otherwise this Host's listener origin from `webServer.getOrigin()`, accepted only when the loopback HTTP rule accepts it — a TLS or non-loopback bind fails as an unsupported origin instead of naming a host the Platform refuses. A page whose own origin differs from that callback completes the attempt through `completeRemoteSignIn` with the URL its browser could not open. The value is validated both raw and parsed (bounded length; no control characters, raw backslash, or raw fragment; the exact callback path; no credentials; the attempt's origin after normalization, which keeps the default port and an expanded IPv6 spelling equivalent; exactly one non-empty `code` and one `state` within their own caps and no other parameter), and then offered to the same synchronous decision point the HTTP listener uses. That decision re-checks the current attempt, its waiting phase, its deadline, the attempt's abort signal, and a one-shot flag before resolving the code, so an HTTP callback and a relayed one cannot both consume the attempt and a refused or stale submission consumes nothing. State and PKCE validation, the code exchange, and the grant commit stay on the official callback path; nothing is replayed to a caller-supplied destination. Desktop attempts publish no callback and keep their automatic local flow. The platform provider implements it with an AuthorizationFlow and a private GrantRecord. AccountView distinguishes stored presence from server validation; attempt IDs bind cancellation to one local flow. AccountUpdate carries a complete AccountView in state and a type of snapshot for initial or progress updates, or credentials-changed for credential writes and removal. Pending credential changes take priority over progress updates. See [the account package](../../packages/account/deepseek-account/README.md).
+ 
+ `AccountClientMetadata` carries `version` from the caller’s `DSH_CLIENT_VERSION`, its active UI `locale`, and `timezoneOffsetSeconds` sampled when the operation begins. The offset is local time minus UTC in seconds: UTC+8 is `28800`. It contains no credentials. Login attempts retain their initiating metadata through exchange and cancellation; sign-out retains its metadata for revocation retries.
 diff --git a/docs/subsystems/account.zh.md b/docs/subsystems/account.zh.md
-index fc54815c..d03a2c81 100644
+index fc54815c..9d6fa21c 100644
 --- a/docs/subsystems/account.zh.md
 +++ b/docs/subsystems/account.zh.md
 @@ -8,7 +8,7 @@
@@ -24,8 +147,102 @@ index fc54815c..d03a2c81 100644
  
  按账号计费的模型路由在 `ctx.effect()` 内用 `registerRunningTaskReport(report)` 注册运行中任务报告；只要有报告回答 true，`hasRunningAccountTasks()` 就回答 true，使退登确认能够提醒退登将打断的工作。`deepseek-account/signed-out` 之后取消这些工作由路由插件负责；比插件存活更久的请求通过其凭据的 `revoked` 信号结束，插件为该请求提供的失败回调随后取消这些工作。
  
+@@ -107,9 +107,11 @@ async resolveRequestCredential(url: string): Promise<AccountRequestCredential |
+ /**
+  * Join an active attempt or start browser authorization.
+  * @param client - identity of the requesting UI; a new attempt captures it, and joining retains the original attempt's identity.
+- * @param callbackOrigin - browser-accessible loopback HTTP origin, including any SSH local port.
+- * @param loginSource - initiating UI, used to return from a failed exchange.
+- * @returns the initial snapshot without waiting for browser approval.
++ * @param callbackOrigin - browser-accessible origin of the initiating page; a loopback HTTP origin,
++ * including any SSH local port, is served directly, and any other Web origin starts the attempt on
++ * this Host's own validated loopback callback.
++ * @param loginSource - initiating UI, used to return from a failed exchange; Desktop supplies only its own loopback origin.
++ * @returns the initial snapshot without waiting for browser approval, including the callback origin a Web client compares with its own.
+  */
+ @Remote async startSignIn(client: AccountClientMetadata, callbackOrigin: string, loginSource: 'web' | 'desktop'): Promise<AccountView>
+ 
+@@ -120,6 +122,21 @@ async resolveRequestCredential(url: string): Promise<AccountRequestCredential |
+  */
+ @Remote async cancelSignIn(attemptId: SignInAttemptId): Promise<AccountView>
+ 
++/**
++ * Complete a sign-in from the callback URL its browser could not deliver. The URL
++ * is validated against this attempt's fixed loopback callback origin and then
++ * offered to the same decision point the HTTP listener uses: the official path
++ * still performs state and PKCE validation, the code exchange, and the grant
++ * commit, and the attempt is consumed at most once whichever path wins.
++ *
++ * A rejected submission changes no attempt state, so a mistyped link can be
++ * corrected while the attempt waits.
++ * @param attemptId - waiting Web attempt this Host published.
++ * @param callbackUrl - callback URL the remote browser failed to open; never logged or retained.
++ * @returns accepted once the callback was consumed, otherwise a safe rejection reason.
++ */
++@Remote // oxlint-disable-next-line typescript/require-await -- async keeps a Remote refusal a rejection async completeRemoteSignIn(attemptId: SignInAttemptId, callbackUrl: string): Promise<SignInRelayOutcome>
++
+ /**
+  * Remove the local grant while retaining API keys; the provider revokes it in the background.
+  * @param client - identity of the requesting UI, captured for the background revocation retries.
+@@ -264,6 +281,8 @@ Local grant removal has completed. After the listeners return, the `revoked` sig
+ Source: [`packages/account/deepseek-account/src/index.ts`](../../packages/account/deepseek-account/src/index.ts)
+ <!-- END GENERATED cordis-surface -->
+ 
+-账号服务定义提供 getState、getProfile、getBalance、getNotifications、getNotificationContent、reportNotificationEvent、startSignIn、cancelSignIn、signOut、watch 及仅限 Host 的 resolveRequestCredential、registerRunningTaskReport 和 getPlatformSession。平台提供者使用 AuthorizationFlow 和私有 GrantRecord 实现这些操作。AccountView 区分本地存在与服务器验证；尝试 ID 将取消绑定到单次本地流程。AccountUpdate 的 state 携带完整 AccountView，type 为 snapshot 时表示首次或进度更新，为 credentials-changed 时表示凭据写入或删除。待发送的凭据变化优先于进度更新。参见[账号包](../../packages/account/deepseek-account/README.zh.md)。
++账号服务定义提供 getState、getProfile、getBalance、getNotifications、getNotificationContent、reportNotificationEvent、startSignIn、cancelSignIn、signOut、watch 及仅限 Host 的 resolveRequestCredential、registerRunningTaskReport 和 getPlatformSession。
++
++登录尝试会公布其浏览器回调的落点。Web 尝试记录 `callbackOrigin` 与 `callbackPath`：当 Host 能直接服务发起页面自身的回环 origin 时使用该 origin，否则使用 `webServer.getOrigin()` 给出的本机监听 origin，且仅在回环 HTTP 规则接受它时才使用——TLS 或非回环绑定会作为不支持的 origin 失败，而不是给出 Platform 会拒绝的主机名。自身 origin 与该回调不同的页面通过 `completeRemoteSignIn` 提交浏览器没能打开的地址来完成登录。该值同时按原文与解析结果校验（长度上限；不含控制字符、原文反斜杠或原文片段；路径必须完全一致；不含凭据；归一化后等于本次尝试的 origin，因此默认端口与展开的 IPv6 写法仍等价；恰好一个非空 `code` 与一个 `state`，各自受长度上限约束，且没有其他参数），随后交给与 HTTP 监听器相同的同步判定点。该判定点在解析授权码之前重新核对当前尝试、其等待阶段、截止时间、尝试的中止信号与一次性标志，因此 HTTP 回调与中继回调不可能同时消费同一次尝试，被拒绝或已过期的提交不消费任何东西。state 与 PKCE 校验、授权码兑换与授权记录提交仍由官方回调路径完成，不会向调用方提供的目的地重放任何内容。Desktop 尝试不公布回调，保持其本机自动流程。平台提供者使用 AuthorizationFlow 和私有 GrantRecord 实现这些操作。AccountView 区分本地存在与服务器验证；尝试 ID 将取消绑定到单次本地流程。AccountUpdate 的 state 携带完整 AccountView，type 为 snapshot 时表示首次或进度更新，为 credentials-changed 时表示凭据写入或删除。待发送的凭据变化优先于进度更新。参见[账号包](../../packages/account/deepseek-account/README.zh.md)。
+ 
+ `AccountClientMetadata` 携带调用方 `DSH_CLIENT_VERSION` 提供的 `version`、当前界面 `locale`，以及操作发起时采样的 `timezoneOffsetSeconds`。偏移为本地时间减 UTC 的秒数：UTC+8 对应 `28800`。其中不含凭证。登录申请在兑换及取消期间保留发起时的元数据；退出操作为撤销重试保留其元数据。
+diff --git a/packages/account/deepseek-account/README.i18n.yaml b/packages/account/deepseek-account/README.i18n.yaml
+index b743611e..52f35595 100644
+--- a/packages/account/deepseek-account/README.i18n.yaml
++++ b/packages/account/deepseek-account/README.i18n.yaml
+@@ -6,8 +6,8 @@
+   en: 9dbb9bc3960a11fe
+   zh: ed58987926489d3e
+ /deepseek-ai-dsh-deepseek-account:
+-  en: 3943a528cd7abc81
+-  zh: 00dfb3ac0eb520b7
++  en: e9966843330a0f98
++  zh: 05a82cb7168ce269
+ /deepseek-ai-dsh-deepseek-account/summary:
+   en: 28bcca957bf6abf4
+   zh: 4a3fc8a59f2925bc
+@@ -15,14 +15,14 @@
+   en: af856ba79fe31b8e
+   zh: 15b7d1a5d1856de2
+ /deepseek-ai-dsh-deepseek-account/use-this-package:
+-  en: 2ca99e602440ac46
+-  zh: dab473a3ee30e25e
++  en: 7d684678412efc54
++  zh: 990409d4beb43b35
+ /deepseek-ai-dsh-deepseek-account/understand-the-implementation:
+   en: 76d2da2dab100ac3
+   zh: 2c9404f27915daab
+ /deepseek-ai-dsh-deepseek-account/further-exploration:
+-  en: adda341390cbdb9b
+-  zh: e564f30150373228
++  en: cd85fc325ab4a221
++  zh: 1eba2bfcc692e896
+ /deepseek-ai-dsh-deepseek-account/model-experience:
+   en: ee1df7ca3467ee3f
+   zh: 84904a5148da3862
+@@ -30,8 +30,8 @@
+   en: ca3015e252db0114
+   zh: ebca9253cf15e8e9
+ /deepseek-ai-dsh-deepseek-account/known-limitations-and-deferred-work:
+-  en: 1b26fcb10e139c27
+-  zh: c419d805bf62d62d
++  en: eeb3c1f08d702fe0
++  zh: 2629b92c73901fc5
+ /deepseek-ai-dsh-deepseek-account/known-limitations-and-deferred-work/dev-note:
+-  en: c6980daf81e68974
+-  zh: 58d58e6ad468f749
++  en: c0f357164bca8d36
++  zh: 4677d2b3f21cbe22
 diff --git a/packages/account/deepseek-account/README.md b/packages/account/deepseek-account/README.md
-index 5874a864..058eae33 100644
+index 5874a864..7ad3cbe6 100644
 --- a/packages/account/deepseek-account/README.md
 +++ b/packages/account/deepseek-account/README.md
 @@ -13,7 +13,7 @@ getPlatformSession exports the stored grant only when its issuer matches platfor
@@ -37,16 +254,18 @@ index 5874a864..058eae33 100644
  
  ## Summary
  
-@@ -48,7 +48,7 @@ getProfile / getBalance sends the stored grant in the x-dsh-auth-token header to
+@@ -48,7 +48,9 @@ getProfile / getBalance sends the stored grant in the x-dsh-auth-token header to
  
  getNotifications reads `GET /api/v0/users/notifications/list`; getNotificationContent reads `GET /api/v0/users/notifications/content?id=<id>`, including consumed notifications. The list also validates the required positive `next_poll_after` against browser timer limits and projects it as `nextPollAfterSeconds`. Both use x-client-locale. The list envelope requires a valid polling delay and notification array. Each notification is decoded separately; malformed fields or unsupported actions skip that notification with a diagnostic, preserving valid neighbors and server order. Skipped notifications are not shown or reported. A malformed single-content response still rejects, allowing the client to retain the current content. reportNotificationEvent posts `POST /api/v0/users/notifications/events` with notification_id and type displayed, cta_clicked, or dismissed. A valid acked response records the server decision without closing the local card. Each operation captures the current grant and its cancellation lifetime without a current-user preflight. Credential changes cancel the old lifetime and discard its late replies; token values remain Host-only. Other HTTP, business, and response-validation failures reject; HTTP 401 or response code 40003 invalidate only the current grant and return a signed-out result.
  
 -Balance requests use balanceTimeoutMs (30,000ms by default); timeout returns a failed outcome without clearing the account or manufacturing a zero balance. Configure platformOrigin, allowLoopbackHttp, requestTimeoutMs, balanceTimeoutMs, and attemptTimeoutMs in the plugin row. HTTP is accepted only for explicitly enabled loopback development. The service registers /oauth/callback on the existing Host webServer before auth_init, validates state, exchanges an S256 PKCE code once, and commits a grant before redirecting to auth_exchange.biz_data.authorized_url. Browser destinations default to the configured platform origin and always require the fixed /dsh/authorize or /dsh/authorized path. The completion URL sets `login_source` to the initiating client (`web` or `desktop`) and preserves other Platform-supplied query parameters. Device identity is a separate random UUID record shared by processes using the same credential store; device_model reports OS and architecture.
 +Balance requests use balanceTimeoutMs (30,000ms by default); timeout returns a failed outcome without clearing the account or manufacturing a zero balance. Configure platformOrigin, allowLoopbackHttp, requestTimeoutMs, balanceTimeoutMs, and attemptTimeoutMs in the plugin row. HTTP is accepted only for explicitly enabled loopback development. The service registers /oauth/callback on the existing Host webServer before auth_init, validates state, exchanges an S256 PKCE code once, and commits a grant, including the identity the exchange carried, before redirecting to auth_exchange.biz_data.authorized_url. Browser destinations default to the configured platform origin and always require the fixed /dsh/authorize or /dsh/authorized path. The completion URL sets `login_source` to the initiating client (`web` or `desktop`) and preserves other Platform-supplied query parameters. Device identity is a separate random UUID record shared by processes using the same credential store; device_model reports OS and architecture.
++
++A Web attempt publishes where its callback lands: `callbackOrigin` and `callbackPath` name the page's own loopback origin when the Host serves it directly, or the Host listener's own origin (from `webServer.getOrigin()`, accepted only under the loopback HTTP rule, so a TLS or non-loopback bind fails rather than naming a host the Platform refuses). A page whose origin differs from that callback — a LAN address, a reverse proxy, or a client that joined an attempt started elsewhere — completes the attempt with `completeRemoteSignIn(attemptId, callbackUrl)` using the address its browser could not open. The URL is validated raw and parsed: bounded length, no control characters, raw backslash, or raw fragment, the exact callback path, no credentials, the attempt's origin after normalization (the default port and an expanded IPv6 spelling stay equivalent), and exactly one non-empty `code` and `state` within their own caps with no other parameter. The accepted values go to the same synchronous decision point the HTTP listener uses, which re-checks the current attempt, its waiting phase, its deadline, its abort signal, and a one-shot flag before resolving the code, so the two delivery paths cannot both consume an attempt and a refused or stale submission consumes nothing. State and PKCE validation, the exchange, and the grant commit remain on the official callback path; no destination is ever supplied by the caller. Desktop attempts publish no callback and keep their automatic local flow.
  
  platformOrigin defaults to `https://platform.deepseek.com` for login, profile, balance, logout, external navigation, and native embedded pages. harnessOrigin defaults to `https://harness.deepseek.com` for notification list, content, and events only. Private deployments set harnessOrigin explicitly. Both accept HTTPS, or loopback HTTP when allowLoopbackHttp is enabled. Model and file token destinations use inferenceOrigin.
  
-@@ -75,6 +75,8 @@ inferenceOrigin defaults to `https://api.deepseek.com`. A private deployment pat
+@@ -75,6 +77,8 @@ inferenceOrigin defaults to `https://api.deepseek.com`. A private deployment pat
  
  At service initialization, a valid stored grant whose issuer differs from platformOrigin is deleted locally before consumers read account state. Startup continues signed out without a remote logout request; API keys and device identity remain stored. Storage failures remain explicit, and account HTTP or response-validation failures do not delete a matching grant.
  
@@ -55,7 +274,7 @@ index 5874a864..058eae33 100644
  <a id="understand-the-implementation"></a>
  ## Understand the implementation
  
-@@ -85,7 +87,7 @@ Account presence reads the credential store, and attempt state projects private
+@@ -85,7 +89,7 @@ Account presence reads the credential store, and attempt state projects private
  
  The [credentials subsystem](../../../docs/subsystems/credentials.md) owns storage APIs; the [architecture](../../../docs/architecture.md) explains application composition.
  
@@ -64,7 +283,15 @@ index 5874a864..058eae33 100644
  
  Account updates share one ordered stream. A credential write takes priority over pending progress snapshots; a state read interrupted by a newer credential lifetime is discarded.
  
-@@ -109,7 +111,7 @@ No model request prefix changes.
+@@ -102,14 +106,14 @@ No model request prefix changes.
+ 
+ <a id="known-limitations-and-deferred-work"></a>
+ 
+-- Browser sign-in requires the Host webServer. Only local access and SSH local forwarding through HTTP localhost, 127.0.0.1, or [::1] with an explicit port are supported; non-loopback reverse proxies are unsupported. Account tokens have no expiry or refresh flow; explicit DSH sign-out removes the local grant before calling POST /auth-api/v0/users/logout in the background. Remote failures never restore local login. The captured old token receives at most five additional attempts with exponential delays of 1, 2, 4, 8, and 16 seconds by default; logoutMaxRetries (0–5) and logoutRetryDelayMs configure that policy. Each request uses requestTimeoutMs. Provider shutdown aborts requests and waits, and pending revocations are not persisted. Local credential deletion failures remain visible to the caller. Authorization-attempt deadlines still apply before a token is issued. Cancellation or timeout after initialization sends one background POST /auth-api/v0/dsh/auth_cancel with the authorize_id from auth_init.biz_data and the original code_verifier, without account authorization. Local cancellation never waits for this request or reverses on failure; requestTimeoutMs bounds it, and provider shutdown aborts it. TODO(product-error-ui): Product must define localized copy and UI behavior for the supplied biz_code values. Until then, business failures use the existing generic retry message; other codes and HTTP errors use the same fallback. Development grants never authenticate production requests.
++- Browser sign-in requires the Host webServer. Local access and SSH local forwarding through HTTP localhost, 127.0.0.1, or [::1] with an explicit port complete automatically. Any other Web origin — a LAN address or a reverse proxy — reaches a loopback callback that belongs to the viewer's own device, so the dialog asks for the address the failed tab shows and the Host consumes it through `completeRemoteSignIn`; the Platform's loopback redirect rule is never bypassed and the browser's address bar, history, and clipboard remain outside this package's control while that address exists there. The relay keeps the URL out of DSH logs, persisted state, telemetry, returned errors, and test snapshots, but it cannot remove it from the browser that displayed the failed navigation. Account tokens have no expiry or refresh flow; explicit DSH sign-out removes the local grant before calling POST /auth-api/v0/users/logout in the background. Remote failures never restore local login. The captured old token receives at most five additional attempts with exponential delays of 1, 2, 4, 8, and 16 seconds by default; logoutMaxRetries (0–5) and logoutRetryDelayMs configure that policy. Each request uses requestTimeoutMs. Provider shutdown aborts requests and waits, and pending revocations are not persisted. Local credential deletion failures remain visible to the caller. Authorization-attempt deadlines still apply before a token is issued. Cancellation or timeout after initialization sends one background POST /auth-api/v0/dsh/auth_cancel with the authorize_id from auth_init.biz_data and the original code_verifier, without account authorization. Local cancellation never waits for this request or reverses on failure; requestTimeoutMs bounds it, and provider shutdown aborts it. TODO(product-error-ui): Product must define localized copy and UI behavior for the supplied biz_code values. Until then, business failures use the existing generic retry message; other codes and HTTP errors use the same fallback. Development grants never authenticate production requests.
+ 
+ <a id="dev-note"></a>
+ ### Dev Note
  
  The [desktop login decision](../../../.agents/notes/implemented/architecture/2026-09-14-deepseek-account-login.md) records cancellation and storage ownership.
  
@@ -74,7 +301,7 @@ index 5874a864..058eae33 100644
  accountRequestHeaders overlays requestHeaders for current, balance and embedded Platform page/API requests. Cookie pairs merge by name so routing overrides retain other deployment cookies. Authorization initialization, exchange, cancellation and logout keep requestHeaders. Both maps remain private to Host and Electron main; the session's userId stays Host-only too, and renderer bootstrap receives only origin and token.
  
 diff --git a/packages/account/deepseek-account/README.zh.md b/packages/account/deepseek-account/README.zh.md
-index 93dede11..4e2ebabe 100644
+index 93dede11..1f5c86e2 100644
 --- a/packages/account/deepseek-account/README.zh.md
 +++ b/packages/account/deepseek-account/README.zh.md
 @@ -13,7 +13,7 @@ getPlatformSession 仅在已存授权的 issuer 与 platformOrigin 一致时导
@@ -86,16 +313,18 @@ index 93dede11..4e2ebabe 100644
  
  ## 概述
  
-@@ -48,7 +48,7 @@ getProfile / getBalance 将保存的授权 token 通过 x-dsh-auth-token 请求
+@@ -48,7 +48,9 @@ getProfile / getBalance 将保存的授权 token 通过 x-dsh-auth-token 请求
  
  getNotifications 读取 `GET /api/v0/users/notifications/list`；getNotificationContent 读取 `GET /api/v0/users/notifications/content?id=<id>`，支持已消费通知。列表还会校验必填的正数 `next_poll_after` 不超出浏览器计时范围，并投影为 `nextPollAfterSeconds`。二者都通过 x-client-locale 指定语言。列表外层要求有效的轮询间隔和通知数组。每条通知单独解码；字段格式错误或操作不受支持时，记录诊断并跳过该条，保留其他有效通知及服务端顺序。被跳过的通知不会展示或上报。单条内容响应格式错误时仍拒绝请求，让客户端保留当前内容。reportNotificationEvent 向 `POST /api/v0/users/notifications/events` 发送 notification_id 和 type displayed、cta_clicked 或 dismissed。有效的 acked 响应表示服务端消费决策，不会关闭本地卡片。每项操作都捕获当前授权和取消生命周期，不前置查询当前用户；凭据变化会取消旧生命周期并丢弃迟到的响应，token 始终只留在 Host。其他 HTTP、业务和响应校验失败均拒绝；HTTP 401 或响应码 40003 仅使当前授权失效，并返回未登录结果。
  
 -余额请求使用 balanceTimeoutMs（默认 30,000ms）；超时返回失败结果，不清除账号，也不制造零余额。在插件行配置 platformOrigin、allowLoopbackHttp、requestTimeoutMs、balanceTimeoutMs 和 attemptTimeoutMs。HTTP 仅用于显式启用的本机开发。服务先在现有 Host webServer 注册 /oauth/callback，再调用 auth_init；校验 state、使用 S256 PKCE 授权码兑换一次，并在跳转 auth_exchange.biz_data.authorized_url 前提交授权记录。浏览器地址默认要求匹配配置的平台来源，并始终要求固定的 /dsh/authorize 或 /dsh/authorized 路径。完成页地址将 `login_source` 设为发起登录的客户端类型（`web` 或 `desktop`），并保留平台返回的其他查询参数。设备标识是独立的随机 UUID 记录，由使用同一凭证存储的进程共享；device_model 报告操作系统和架构。
 +余额请求使用 balanceTimeoutMs（默认 30,000ms）；超时返回失败结果，不清除账号，也不制造零余额。在插件行配置 platformOrigin、allowLoopbackHttp、requestTimeoutMs、balanceTimeoutMs 和 attemptTimeoutMs。HTTP 仅用于显式启用的本机开发。服务先在现有 Host webServer 注册 /oauth/callback，再调用 auth_init；校验 state、使用 S256 PKCE 授权码兑换一次，并在跳转 auth_exchange.biz_data.authorized_url 前提交授权记录（含兑换返回的身份信息）。浏览器地址默认要求匹配配置的平台来源，并始终要求固定的 /dsh/authorize 或 /dsh/authorized 路径。完成页地址将 `login_source` 设为发起登录的客户端类型（`web` 或 `desktop`），并保留平台返回的其他查询参数。设备标识是独立的随机 UUID 记录，由使用同一凭证存储的进程共享；device_model 报告操作系统和架构。
++
++Web 尝试会公布其回调落点：当 Host 能直接服务发起页面自身的回环 origin 时，`callbackOrigin` 与 `callbackPath` 就是该 origin；否则是 Host 监听器自身的 origin（取自 `webServer.getOrigin()`，仅在回环 HTTP 规则接受时使用，因此 TLS 或非回环绑定会直接失败，而不是给出 Platform 会拒绝的主机名）。origin 与该回调不同的页面——局域网地址、反向代理，或加入了别处发起的尝试的客户端——用 `completeRemoteSignIn(attemptId, callbackUrl)` 提交浏览器没能打开的地址来完成登录。该地址同时按原文与解析结果校验：长度上限、不含控制字符与原文反斜杠或原文片段、路径完全一致、不含凭据、归一化后等于本次尝试的 origin（默认端口与展开的 IPv6 写法保持等价），并且恰好一个非空 `code` 与一个 `state`，各自受长度上限约束且没有其他参数。通过校验的值交给与 HTTP 监听器相同的同步判定点，该判定点在解析授权码前重新核对当前尝试、等待阶段、截止时间、中止信号与一次性标志，因此两条投递路径不可能同时消费同一次尝试，被拒绝或过期的提交不消费任何东西。state 与 PKCE 校验、授权码兑换与授权记录提交仍由官方回调路径完成，调用方永远不能提供目标地址。Desktop 尝试不公布回调，保持本机自动流程。
  
  platformOrigin 默认为 `https://platform.deepseek.com`，用于登录、资料、余额、退出登录、外部导航和原生内嵌页面。harnessOrigin 默认为 `https://harness.deepseek.com`，仅用于通知 list、content 和 events 接口。私有部署需显式设置 harnessOrigin。二者均接受 HTTPS；启用 allowLoopbackHttp 后也接受回环 HTTP。模型和文件 token 目标使用 inferenceOrigin。
  
-@@ -75,6 +75,8 @@ inferenceOrigin 默认为 `https://api.deepseek.com`。私有部署 patch 可将
+@@ -75,6 +77,8 @@ inferenceOrigin 默认为 `https://api.deepseek.com`。私有部署 patch 可将
  
  服务初始化时，若有效的已存授权 issuer 与 platformOrigin 不同，会在使用方读取账号状态前删除该本地授权，以未登录态继续启动，不发送远端退登请求；API Key 和设备标识保留。存储错误仍明确报错，账号 HTTP 或响应校验失败不会删除来源匹配的授权。
  
@@ -104,7 +333,7 @@ index 93dede11..4e2ebabe 100644
  <a id="understand-the-implementation"></a>
  ## 理解实现
  
-@@ -85,7 +87,7 @@ inferenceOrigin 默认为 `https://api.deepseek.com`。私有部署 patch 可将
+@@ -85,7 +89,7 @@ inferenceOrigin 默认为 `https://api.deepseek.com`。私有部署 patch 可将
  
  [凭证子系统](../../../docs/subsystems/credentials.zh.md)定义存储接口；[架构](../../../docs/architecture.zh.md)说明应用组合。
  
@@ -113,7 +342,15 @@ index 93dede11..4e2ebabe 100644
  
  账号更新共用一条有序流。凭据写入优先于待发送的进度快照；状态读取期间若凭据生命周期被替换，则丢弃该次读取。
  
-@@ -109,7 +111,7 @@ attemptTimeoutMs 包含初始化、等待浏览器和兑换的耗时。初始化
+@@ -102,14 +106,14 @@ attemptTimeoutMs 包含初始化、等待浏览器和兑换的耗时。初始化
+ 
+ <a id="known-limitations-and-deferred-work"></a>
+ 
+-- 浏览器登录需要 Host webServer，仅支持通过带显式端口的 HTTP localhost、127.0.0.1 或 [::1] 本机访问及 SSH 本地转发，不支持非本机域名的反向代理。账号 token 没有过期或刷新流程；用户主动在 DSH 退出登录时，先删除本地授权，再在后台调用 POST /auth-api/v0/users/logout。远程失败不会恢复本地登录态。默认仅针对捕获的旧 token 最多额外重试五次，指数退避间隔为 1、2、4、8、16 秒；logoutMaxRetries（0–5）和 logoutRetryDelayMs 可配置该策略。每次请求使用 requestTimeoutMs。服务关闭时取消请求和等待，不持久化待撤销任务。本地凭证删除失败仍向调用者报错。签发 token 前的授权尝试仍有有效期。初始化后的取消或超时会在后台发送一次 POST /auth-api/v0/dsh/auth_cancel，携带 auth_init.biz_data 中的 authorize_id 和原始 code_verifier，不附带账号授权。本地取消不等待该请求，也不会因失败而恢复；requestTimeoutMs 限制请求时间，服务关闭时中止请求。TODO(product-error-ui)：产品需定义已给定 biz code 的本地化文案和交互表现。在此之前，业务失败沿用现有“操作失败，请重试”兜底；其他 code 和 HTTP 错误也使用该兜底。开发授权不能认证生产请求。
++- 浏览器登录需要 Host webServer。带显式端口的 HTTP localhost、127.0.0.1 或 [::1] 本机访问及 SSH 本地转发自动完成。其他 Web origin（局域网地址或反向代理）的回调指向查看者自己设备的回环地址，因此对话框会要求粘贴失败标签页显示的地址，由 Host 通过 `completeRemoteSignIn` 消费；Platform 的回环重定向规则不会被绕过，而该地址存在期间，浏览器的地址栏、历史记录与剪贴板不在本包控制范围内。中继不会让该地址进入 DSH 日志、持久化状态、遥测、返回错误或测试快照，但无法从显示过失败跳转的浏览器中删除它。账号 token 没有过期或刷新流程；用户主动在 DSH 退出登录时，先删除本地授权，再在后台调用 POST /auth-api/v0/users/logout。远程失败不会恢复本地登录态。默认仅针对捕获的旧 token 最多额外重试五次，指数退避间隔为 1、2、4、8、16 秒；logoutMaxRetries（0–5）和 logoutRetryDelayMs 可配置该策略。每次请求使用 requestTimeoutMs。服务关闭时取消请求和等待，不持久化待撤销任务。本地凭证删除失败仍向调用者报错。签发 token 前的授权尝试仍有有效期。初始化后的取消或超时会在后台发送一次 POST /auth-api/v0/dsh/auth_cancel，携带 auth_init.biz_data 中的 authorize_id 和原始 code_verifier，不附带账号授权。本地取消不等待该请求，也不会因失败而恢复；requestTimeoutMs 限制请求时间，服务关闭时中止请求。TODO(product-error-ui)：产品需定义已给定 biz code 的本地化文案和交互表现。在此之前，业务失败沿用现有“操作失败，请重试”兜底；其他 code 和 HTTP 错误也使用该兜底。开发授权不能认证生产请求。
+ 
+ <a id="dev-note"></a>
+ ### 开发备注
  
  [桌面登录决策](../../../.agents/notes/implemented/architecture/2026-09-14-deepseek-account-login.zh.md)记录取消和存储的职责。
  
@@ -123,18 +360,34 @@ index 93dede11..4e2ebabe 100644
  accountRequestHeaders 覆盖 requestHeaders，供 current、余额以及内嵌 Platform 页面/API 请求使用。Cookie 按名称合并，路由覆盖保留其他部署 Cookie。授权初始化、兑换、取消和退登保持使用 requestHeaders。两组请求头仅供 Host 和 Electron 主进程使用；快照的 userId 同样仅限 Host，渲染层 bootstrap 仅接收 origin 和 token。
  
 diff --git a/packages/account/deepseek-account/src/index.ts b/packages/account/deepseek-account/src/index.ts
-index de9d559c..34f8b7c0 100644
+index de9d559c..22b7f4a9 100644
 --- a/packages/account/deepseek-account/src/index.ts
 +++ b/packages/account/deepseek-account/src/index.ts
-@@ -9,7 +9,7 @@ import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+@@ -1,7 +1,7 @@
+ /** DeepSeek account service; browser approval never bypasses local cancellation. */
+ import { randomBytes, randomUUID, createHash, timingSafeEqual } from 'node:crypto'
+ import type { ServerResponse } from 'node:http'
+-import type {} from '@deepseek-ai/dsh-host-webserver'
++import type WebServer from '@deepseek-ai/dsh-host-webserver'
+ import { arch, platform, release } from 'node:os'
+ import { promises as streamPromises } from 'node:stream'
+ import { Context, Service } from '@deepseek-ai/cordis'
+@@ -9,13 +9,13 @@ import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
  import Schema from '@deepseek-ai/schemastery'
  import { z } from 'zod'
  import { mergePlatformCookies, platformClientHeaders, platformWireLocale } from './client-metadata.ts'
 -import { type AccountNotification, type AccountNotificationBatch, type AccountNotificationEvent, type AccountNotificationId, type AccountClientMetadata, type AccountDetails, type AccountRequestCredential, type AccountUserId, type AccountView, type AccountUpdate, type PlatformSession, type SignInAttemptId, type SignInAttemptView } from './types.ts'
-+import { type AccountNotification, type AccountNotificationBatch, type AccountNotificationEvent, type AccountNotificationId, type AccountClientMetadata, type AccountDetails, type AccountProfile, type AccountRequestCredential, type AccountUserId, type AccountView, type AccountUpdate, type PlatformSession, type SignInAttemptId, type SignInAttemptView } from './types.ts'
++import { type AccountNotification, type AccountNotificationBatch, type AccountNotificationEvent, type AccountNotificationId, type AccountClientMetadata, type AccountDetails, type AccountProfile, type AccountRequestCredential, type AccountUserId, type AccountView, type AccountUpdate, type PlatformSession, type SignInAttemptId, type SignInAttemptView, type SignInRelayOutcome } from './types.ts'
  import { credentialKey } from '@deepseek-ai/dsh-credentials'
  import type { AuthorizationSession } from '@deepseek-ai/dsh-authorization'
  import { profile, readAccountDetail } from './details.ts'
+ import { readNotificationContent, readNotifications, sendNotificationEvent } from './notifications.ts'
+ import { revokeAccount, type LogoutRetryPolicy } from './logout.ts'
+-import { ACCOUNT_TOKEN_HEADER, AccountUnauthorizedError, PlatformAuthError, platformHeaders, platformOrigin, browserUrl, requestPlatform, initialization, exchange, loginOrigin } from './protocol.ts'
++import { ACCOUNT_TOKEN_HEADER, AccountUnauthorizedError, PlatformAuthError, platformHeaders, platformOrigin, browserUrl, requestPlatform, initialization, exchange, loginOrigin, isRemoteLoginOrigin, relayCallback, CALLBACK_PATH } from './protocol.ts'
+ 
+ export type * from './types.ts'
+ 
 @@ -32,9 +32,26 @@ declare module '@deepseek-ai/cordis' {
  
  const KEY = credentialKey('deepseek-account-platform', 'default')
@@ -163,7 +416,66 @@ index de9d559c..34f8b7c0 100644
  /** Deployment-specific platform and request deadlines. */
  export interface Config {
    /** Platform origin serving auth-api and browser pages. */
-@@ -127,7 +144,43 @@ export class DeepSeekAccount extends TypertRemoteService {
+@@ -97,10 +114,58 @@ interface Attempt {
+   loginSource: 'web' | 'desktop'
+   disposeCallback?: () => boolean
+   callback?: ServerResponse
++  /**
++   * The single decision point for this attempt's callback: it compares the state,
++   * refuses a spent or expired attempt, and resolves the code. The HTTP listener and
++   * the authenticated relay both call it, so two delivery paths cannot both consume
++   * one attempt.
++   */
++  acceptCallback?: (code: string, state: string) => CallbackVerdict
+   initialProfile?: { token: string; value: AccountDetails['profile'] }
+   completionUrl?: string
+ }
+ 
++/** Answer to one callback offer, whether it arrived over HTTP or through the relay operation. */
++type CallbackVerdict = 'accepted' | 'invalid' | 'expired' | 'consumed'
++
++/** An accepted caller origin: served directly, or reachable only through the relay. */
++type CallbackClass =
++  | { readonly kind: 'local'; readonly origin: string }
++  | { readonly kind: 'relay' }
++
++/**
++ * Classify a browser-reported origin without choosing a destination. A loopback
++ * HTTP origin is served directly. Any other well-formed Web origin is remote: the
++ * Platform only redirects to a loopback origin, which on another device belongs to
++ * that device, so the Host serves its own listener and the user carries the
++ * callback back. Desktop only ever supplies its own loopback origin.
++ *
++ * Classification never reads this Host's listener, so it is safe to run for a call
++ * that will only join an attempt.
++ * @param value - browser-reported origin.
++ * @param loginSource - initiating UI.
++ * @returns the classified origin.
++ */
++function classifyCallbackOrigin(value: string, loginSource: 'web' | 'desktop'): CallbackClass {
++  try {
++    return { kind: 'local', origin: loginOrigin(value) }
++  } catch (error) {
++    if (loginSource !== 'web' || !isRemoteLoginOrigin(value)) throw error
++    return { kind: 'relay' }
++  }
++}
++
++/**
++ * Choose the callback origin a NEW attempt registers. Only a relay attempt reads
++ * this Host's listener, so a join never depends on the listener's current bind.
++ * @param classified - result of {@link classifyCallbackOrigin}.
++ * @param local - reads this Host's own loopback listener origin, called only for a relay attempt.
++ * @returns the fixed callback origin the Platform is asked to redirect to.
++ */
++function callbackTarget(classified: CallbackClass, local: () => string): string {
++  return classified.kind === 'local' ? classified.origin : local()
++}
++
+ /** Account login, credentials, and client-safe Remote operations. */
+ export class DeepSeekAccount extends TypertRemoteService {
+   static inject = ['credentials', 'authorization']
+@@ -127,7 +192,43 @@ export class DeepSeekAccount extends TypertRemoteService {
     * cached identity from answering for a credential that has since changed.
     */
    private lastProfile: { readonly token: string; readonly profile: Extract<AccountDetails['profile'], { status: 'ready' }> } | undefined
@@ -207,7 +519,7 @@ index de9d559c..34f8b7c0 100644
    /** Aborted at the next sign-out; request credentials of the current sign-in carry its signal. */
    private signedOut = new AbortController()
    private closed = false
-@@ -171,8 +224,26 @@ export class DeepSeekAccount extends TypertRemoteService {
+@@ -171,8 +272,26 @@ export class DeepSeekAccount extends TypertRemoteService {
      })
      ctx.on('credentials/record-updated', (key) => {
        if (key !== KEY) return
@@ -236,7 +548,7 @@ index de9d559c..34f8b7c0 100644
      })
      ctx.effect(() => async () => {
        this.closed = true
-@@ -195,7 +266,15 @@ export class DeepSeekAccount extends TypertRemoteService {
+@@ -195,7 +314,15 @@ export class DeepSeekAccount extends TypertRemoteService {
      if (record.kind !== 'grant') throw new PlatformAuthError('storage')
      const parsed = grant.safeParse(record.payload)
      if (!parsed.success) throw new PlatformAuthError('storage')
@@ -253,7 +565,7 @@ index de9d559c..34f8b7c0 100644
      await this.ctx.credentials.deleteRecord(KEY)
    }
  
-@@ -230,13 +309,49 @@ export class DeepSeekAccount extends TypertRemoteService {
+@@ -230,13 +357,49 @@ export class DeepSeekAccount extends TypertRemoteService {
      const lifetime = this.detailsLifetime
      const stored = await this.readCurrentGrant(lifetime)
      if (stored === null || lifetime.signal.aborted) return null
@@ -306,7 +618,7 @@ index de9d559c..34f8b7c0 100644
    }
  
    /**
-@@ -341,9 +456,59 @@ export class DeepSeekAccount extends TypertRemoteService {
+@@ -341,9 +504,59 @@ export class DeepSeekAccount extends TypertRemoteService {
      // Identity publishers re-read the session snapshot; wake them only when the stable ID changes.
      const previous = this.lastProfile?.profile.value.id || null
      this.lastProfile = { token, profile }
@@ -366,7 +678,7 @@ index de9d559c..34f8b7c0 100644
    private async getDetail<K extends keyof AccountDetails>(field: K, headers: Record<string, string>,
      captured?: { lifetime: AbortController; stored: z.infer<typeof grant> }): Promise<AccountDetails[K] | null> {
      const lifetime = captured?.lifetime ?? this.detailsLifetime
-@@ -354,17 +519,62 @@ export class DeepSeekAccount extends TypertRemoteService {
+@@ -354,17 +567,62 @@ export class DeepSeekAccount extends TypertRemoteService {
        delete this.attempt.initialProfile
        return initial as AccountDetails[K]
      }
@@ -429,7 +741,7 @@ index de9d559c..34f8b7c0 100644
    /** Deployment account headers plus the client identity headers derived from one call's metadata. */
    private detailHeaders(client: AccountClientMetadata): Record<string, string> {
      return { ...this.accountRequestHeaders, ...platformClientHeaders(this.platform, client) }
-@@ -382,7 +592,32 @@ export class DeepSeekAccount extends TypertRemoteService {
+@@ -382,7 +640,32 @@ export class DeepSeekAccount extends TypertRemoteService {
      await this.expireCredential(token, lifetime)
    }
  
@@ -462,7 +774,7 @@ index de9d559c..34f8b7c0 100644
      this.removing ??= (async () => {
        if (this.attempt !== undefined) await this.cancelSignIn(this.attempt.view.id)
        const record = await this.ctx.credentials.readRecord(KEY)
-@@ -390,6 +625,7 @@ export class DeepSeekAccount extends TypertRemoteService {
+@@ -390,6 +673,7 @@ export class DeepSeekAccount extends TypertRemoteService {
        const current = grant.parse(record.payload)
        if (current.token !== token || current.issuer !== this.origin) return this.getState()
        await this.ctx.credentials.deleteRecord(KEY)
@@ -470,7 +782,104 @@ index de9d559c..34f8b7c0 100644
        this.ctx.emit('deepseek-account/session-expired')
        this.attempt = undefined
        this.publishSignedOut()
-@@ -717,6 +953,13 @@ export class DeepSeekAccount extends TypertRemoteService {
+@@ -499,16 +783,26 @@ export class DeepSeekAccount extends TypertRemoteService {
+   /**
+    * Join an active attempt or start browser authorization.
+    * @param client - identity of the requesting UI; a new attempt captures it, and joining retains the original attempt's identity.
+-   * @param callbackOrigin - browser-accessible loopback HTTP origin, including any SSH local port.
+-   * @param loginSource - initiating UI, used to return from a failed exchange.
+-   * @returns the initial snapshot without waiting for browser approval.
++   * @param callbackOrigin - browser-accessible origin of the initiating page; a loopback HTTP origin,
++   * including any SSH local port, is served directly, and any other Web origin starts the attempt on
++   * this Host's own validated loopback callback.
++   * @param loginSource - initiating UI, used to return from a failed exchange; Desktop supplies only its own loopback origin.
++   * @returns the initial snapshot without waiting for browser approval, including the callback origin a Web client compares with its own.
+    */
+   @Remote
+   async startSignIn(client: AccountClientMetadata, callbackOrigin: string, loginSource: 'web' | 'desktop'): Promise<AccountView> {
+     if (this.removing !== undefined) await this.removing
+-    const origin = loginOrigin(callbackOrigin)
+     if (this.closed) throw new PlatformAuthError('protocol')
++    // The caller's own origin is validated before any join decision: a malformed
++    // callbackOrigin is a protocol error even when this call ends up joining an
++    // attempt. Classification does not read this Host's listener, so a join never
++    // depends on the listener's current bind; a TLS or non-loopback one matters only
++    // when a new attempt must be registered on it.
++    const classified = classifyCallbackOrigin(callbackOrigin, loginSource)
++    // Joining keeps the origin the active attempt registered; a client of the other
++    // kind is refused below.
+     if (this.attempt !== undefined && ['initializing', 'waiting-browser', 'exchanging', 'committing'].includes(this.attempt.view.phase)) {
++      this.joinAttempt(this.attempt, loginSource)
+       return this.getState()
+     }
+     const previous = this.attempt
+@@ -517,13 +811,23 @@ export class DeepSeekAccount extends TypertRemoteService {
+       // Disposal can close the provider while the previous attempt settles.
+       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+       if (this.closed) throw new PlatformAuthError('protocol')
+-      if (this.attempt !== previous) return this.getState()
++      if (this.attempt !== previous) {
++        if (this.attempt !== undefined) this.joinAttempt(this.attempt, loginSource)
++        return this.getState()
++      }
+     }
++    const origin = callbackTarget(classified, () => this.relayOrigin())
+     const attempt: Attempt = {
+       origin, loginSource,
+       locale: platformWireLocale(client.locale),
+       clientHeaders: platformClientHeaders(this.platform, client),
+-      view: { id: randomUUID() as SignInAttemptId, phase: 'initializing' },
++      view: {
++        id: randomUUID() as SignInAttemptId,
++        phase: 'initializing',
++        // Every Web attempt publishes where its callback lands, so a client whose own
++        // origin differs knows it must relay; Desktop keeps its callback private.
++        ...loginSource === 'web' ? { callbackOrigin: origin, callbackPath: CALLBACK_PATH } : {},
++      },
+       controller: new AbortController(), done: Promise.resolve(), running: Promise.resolve(),
+     }
+     this.attempt = attempt
+@@ -570,6 +874,39 @@ export class DeepSeekAccount extends TypertRemoteService {
+     return this.getState()
+   }
+ 
++  /**
++   * Complete a sign-in from the callback URL its browser could not deliver. The URL
++   * is validated against this attempt's fixed loopback callback origin and then
++   * offered to the same decision point the HTTP listener uses: the official path
++   * still performs state and PKCE validation, the code exchange, and the grant
++   * commit, and the attempt is consumed at most once whichever path wins.
++   *
++   * A rejected submission changes no attempt state, so a mistyped link can be
++   * corrected while the attempt waits.
++   * @param attemptId - waiting Web attempt this Host published.
++   * @param callbackUrl - callback URL the remote browser failed to open; never logged or retained.
++   * @returns accepted once the callback was consumed, otherwise a safe rejection reason.
++   */
++  @Remote
++  // oxlint-disable-next-line typescript/require-await -- async keeps a Remote refusal a rejection
++  async completeRemoteSignIn(attemptId: SignInAttemptId, callbackUrl: string): Promise<SignInRelayOutcome> {
++    const attempt = this.attempt
++    const accept = attempt?.acceptCallback
++    if (attempt === undefined || accept === undefined || attempt.view.id !== attemptId
++      || attempt.loginSource !== 'web' || attempt.view.phase !== 'waiting-browser') {
++      return { outcome: 'rejected', reason: 'stale' }
++    }
++    const callback = relayCallback(callbackUrl, attempt.origin)
++    if (callback === undefined) return { outcome: 'rejected', reason: 'invalid' }
++    // The shared decision point owns state comparison and the one-shot flag, so an HTTP
++    // callback and a relayed one race on the same answer. Nothing is replayed: the code
++    // goes straight into the attempt the official handler started, and the URL is
++    // released when this call returns.
++    const verdict = accept(callback.code, callback.state)
++    if (verdict === 'accepted') return { outcome: 'accepted' }
++    return { outcome: 'rejected', reason: verdict === 'invalid' ? 'invalid' : 'stale' }
++  }
++
+   /**
+    * Remove the local grant while retaining API keys; the provider revokes it in the background.
+    * @param client - identity of the requesting UI, captured for the background revocation retries.
+@@ -717,6 +1054,13 @@ export class DeepSeekAccount extends TypertRemoteService {
  
    private invalidateDetails(): void {
      this.lastProfile = undefined
@@ -484,7 +893,103 @@ index de9d559c..34f8b7c0 100644
      this.detailsLifetime.abort()
      this.detailsLifetime = new AbortController()
    }
-@@ -812,10 +1055,21 @@ export class DeepSeekAccount extends TypertRemoteService {
+@@ -731,6 +1075,32 @@ export class DeepSeekAccount extends TypertRemoteService {
+     this.changed('snapshot')
+   }
+ 
++  /**
++   * Admit one client into an attempt another client started. A Web attempt
++   * publishes its callback so a differently-origined page can relay it, while a
++   * Desktop attempt keeps that callback private; a client of the other kind would
++   * join a flow it cannot drive, so the join is refused instead of stranding it.
++   * @param active - attempt the caller would join.
++   * @param loginSource - initiating UI of the joining caller.
++   */
++  private joinAttempt(active: Attempt, loginSource: 'web' | 'desktop'): void {
++    if (active.loginSource !== loginSource) throw new PlatformAuthError('protocol')
++  }
++
++  /**
++   * This Host's own callback origin — where a remote attempt registers its callback.
++   * The listener reports it, and the same loopback HTTP rule the automatic path uses
++   * decides whether it can carry the Platform redirect: a TLS listener or a
++   * non-loopback bind fails as an unsupported origin instead of naming a host the
++   * Platform would refuse.
++   * @returns fixed loopback HTTP origin of this Host's listener.
++   */
++  private relayOrigin(): string {
++    const webServer: WebServer | undefined = this.ctx.get('webServer')
++    if (webServer === undefined) throw new PlatformAuthError('protocol')
++    return loginOrigin(webServer.getOrigin())
++  }
++
+   private async run(session: AuthorizationSession, attempt: Attempt): Promise<void> {
+     const webServer = this.ctx.get('webServer')
+     if (webServer === undefined) throw new PlatformAuthError('protocol')
+@@ -749,6 +1119,30 @@ export class DeepSeekAccount extends TypertRemoteService {
+     const abort = (): void => { code.reject(new PlatformAuthError('expired')) }
+     signal.addEventListener('abort', abort, { once: true })
+     try {
++      // One answer for both delivery paths: the HTTP listener below and the relay
++      // operation call this, so an attempt consumes at most one callback and a state
++      // mismatch is refused identically either way.
++      let consumed = false
++      /**
++       * Decide one callback offer synchronously. The whole check runs before any
++       * suspension, so an HTTP delivery and a relayed one cannot both observe an
++       * unconsumed attempt, and the attempt this closure belongs to must still be the
++       * service's current one, waiting, unexpired, and not aborted.
++       * @param receivedCode - candidate authorization code.
++       * @param receivedState - candidate state compared in constant time.
++       * @returns the verdict; only `accepted` consumes the attempt.
++       */
++      const accept = (receivedCode: string, receivedState: string): CallbackVerdict => {
++        const validState = Buffer.byteLength(receivedState) === Buffer.byteLength(state)
++          && timingSafeEqual(Buffer.from(receivedState), Buffer.from(state))
++        if (!validState || receivedCode === '') return 'invalid'
++        if (signal.aborted || Date.now() >= expiresAt) return 'expired'
++        if (this.attempt !== attempt || consumed || attempt.view.phase !== 'waiting-browser') return 'consumed'
++        consumed = true
++        code.resolve(receivedCode)
++        return 'accepted'
++      }
++      attempt.acceptCallback = accept
+       attempt.disposeCallback = this.ctx.on('webserver/request', async (req, res, next) => {
+         let receivedOrigin: URL
+         try { receivedOrigin = new URL(`http://${req.headers.host ?? ''}`) }
+@@ -757,23 +1151,20 @@ export class DeepSeekAccount extends TypertRemoteService {
+         let url: URL
+         try { url = new URL(req.url ?? '/', callbackOrigin) }
+         catch { res.writeHead(400, { 'cache-control': 'no-store' }).end(); return }
+-        if (url.origin !== callbackOrigin.origin || url.pathname !== '/oauth/callback') { await next(); return }
+-        const receivedCode = url.searchParams.get('code')
+-        const receivedState = url.searchParams.get('state') ?? ''
+-        const validState = Buffer.byteLength(receivedState) === Buffer.byteLength(state)
+-          && timingSafeEqual(Buffer.from(receivedState), Buffer.from(state))
+-        if (req.method !== 'GET' || !validState || !receivedCode
+-          || url.searchParams.getAll('state').length !== 1 || url.searchParams.getAll('code').length !== 1) {
++        if (url.origin !== callbackOrigin.origin || url.pathname !== CALLBACK_PATH) { await next(); return }
++        const codes = url.searchParams.getAll('code')
++        const states = url.searchParams.getAll('state')
++        if (req.method !== 'GET' || codes.length !== 1 || states.length !== 1) {
+           res.writeHead(400, { 'cache-control': 'no-store' }).end(); return
+         }
+-        if (signal.aborted || attempt.callback !== undefined || attempt.view.phase !== 'waiting-browser') {
+-          res.writeHead(410, { 'cache-control': 'no-store' }).end(); return
++        const verdict = accept(codes[0] ?? '', states[0] ?? '')
++        if (verdict !== 'accepted') {
++          res.writeHead(verdict === 'invalid' ? 400 : 410, { 'cache-control': 'no-store' }).end(); return
+         }
+         attempt.callback = res
+-        code.resolve(receivedCode)
+       })
+       signal.throwIfAborted()
+-      const redirectUri = `${attempt.origin}/oauth/callback`
++      const redirectUri = `${attempt.origin}${CALLBACK_PATH}`
+       const init = initialization.safeParse(await this.request('auth_init', {
+         code_challenge: challenge, code_challenge_method: 'S256', state, redirect_uri: redirectUri, locale: attempt.locale,
+         login_source: attempt.loginSource,
+@@ -812,14 +1203,26 @@ export class DeepSeekAccount extends TypertRemoteService {
            // Invalid optional user data falls back to current without discarding a valid authorization.
          }
        }
@@ -508,7 +1013,12 @@ index de9d559c..34f8b7c0 100644
      } catch (error) {
        if (deadline.signal.aborted) throw new PlatformAuthError('expired')
        throw error
-@@ -874,3 +1128,24 @@ export default DeepSeekAccount
+     } finally {
++      delete attempt.acceptCallback
+       if (signal.aborted && authorizeId !== undefined) this.cancelRequest(authorizeId, verifier, attempt.clientHeaders)
+       clearTimeout(timer)
+       signal.removeEventListener('abort', abort)
+@@ -874,3 +1277,24 @@ export default DeepSeekAccount
  function deviceOsVersion(): string {
    return `${platform()} ${release()}`
  }
@@ -533,11 +1043,171 @@ index de9d559c..34f8b7c0 100644
 +/** Write-suppression key: one grant token's identity, so a new sign-in writes its own record. */
 +const persistedKey = (token: string, value: z.infer<typeof cachedProfile>): string =>
 +  `${token}\u0000${profileFingerprint(value)}`
+diff --git a/packages/account/deepseek-account/src/protocol.ts b/packages/account/deepseek-account/src/protocol.ts
+index 7a3a4605..e2c08a5f 100644
+--- a/packages/account/deepseek-account/src/protocol.ts
++++ b/packages/account/deepseek-account/src/protocol.ts
+@@ -264,7 +264,7 @@ async function platformRequest(url: string, init: RequestInit, signal: AbortSign
+ /**
+  * Accept a browser-accessible loopback HTTP origin for local or SSH-forwarded login.
+  * @param value - loopback HTTP origin with an explicit port supplied by the authenticated initiating client.
+- * @returns normalized origin; remote domains and path-based proxies are unsupported.
++ * @returns normalized origin; a remote domain has no automatic callback and is relayed by the account service.
+  */
+ export function loginOrigin(value: string): string {
+   let url: URL
+@@ -277,3 +277,118 @@ export function loginOrigin(value: string): string {
+   }
+   return `${url.protocol}//${url.hostname}:${Number(explicitPort)}`
+ }
++
++/**
++ * Whether a browser-reported value is an origin a remote Web attempt may start
++ * from: a plain HTTP(S) origin with no credentials, path, query, or fragment,
++ * which {@link loginOrigin} does not serve automatically. A malformed value and
++ * an unsupported scheme are refused instead of being treated as remote.
++ * @param value - browser-reported origin.
++ * @returns true only for a well-formed, non-loopback browser origin.
++ */
++export function isRemoteLoginOrigin(value: string): boolean {
++  // Control characters never appear in a browser origin, and the URL parser would
++  // silently strip some of them.
++  if (/[\u0000-\u001f\u007f]/u.test(value)) return false
++  let url: URL
++  try { url = new URL(value) } catch { return false }
++  if (url.protocol !== 'http:' && url.protocol !== 'https:') return false
++  // Inspect the raw authority: `http://@host` parses with an EMPTY userinfo, which
++  // the normalized username/password fields cannot distinguish from no credentials.
++  const schemeAt = value.indexOf('://')
++  const authority = schemeAt < 0 ? '' : value.slice(schemeAt + 3).split(/[/?#]/u)[0] ?? ''
++  if (authority === '' || authority.includes('@')) return false
++  if (url.username || url.password || url.pathname !== '/' || url.search || url.hash) return false
++  try {
++    loginOrigin(value)
++    return false
++  } catch { return true }
++}
++
++/** The one path an attempt accepts its callback on, automatic or relayed. */
++export const CALLBACK_PATH = '/oauth/callback'
++/** Longest callback URL a relay accepts, in bytes of its UTF-8 encoding. */
++export const RELAY_CALLBACK_MAX_BYTES = 2048
++/** Longest accepted `code` or `state`, in bytes. */
++export const RELAY_PARAMETER_MAX_BYTES = 512
++/** Host spellings the login rules treat as this machine. */
++const LOOPBACK_HOSTNAMES: readonly string[] = ['localhost', '127.0.0.1', '[::1]']
++
++/** One relayed callback reduced to the two values the attempt needs. */
++export interface RelayCallback {
++  /** One-time authorization code; never logged, persisted, or returned to a client. */
++  readonly code: string
++  /** Authorization state the attempt compares in constant time. */
++  readonly state: string
++}
++
++/**
++ * Accept a callback URL carried back from a browser that could not reach this
++ * Host's loopback listener.
++ *
++ * The value is checked both raw and parsed, because the URL parser silently
++ * rewrites what a user pasted: it strips control characters, resolves `.`/`..`
++ * segments and percent-encoded path bytes, and treats `\` as `/`. Those raw
++ * spellings are refused, so the accepted URL is one a browser actually produced
++ * for this exact destination. The caller supplies no destination: only the two
++ * parameter values leave this function.
++ *
++ * Refused: more than {@link RELAY_CALLBACK_MAX_BYTES} UTF-8 bytes, control
++ * characters, a raw `#` or `\`, a malformed percent escape, a scheme other than
++ * HTTP, a raw authority with credentials (including an empty userinfo), a raw
++ * path other than {@link CALLBACK_PATH}, a non-loopback host, an origin that
++ * differs from `origin` after normalization (so the default port and an expanded
++ * IPv6 spelling still match), any missing, empty, duplicated, oversized, or extra
++ * parameter. Values are never logged: the result holds the authorization code.
++ * @param value - user-supplied callback URL, of any type.
++ * @param origin - loopback origin the attempt registered, already validated.
++ * @returns the two callback values, or undefined when the URL is not one this attempt accepts.
++ */
++export function relayCallback(value: unknown, origin: string): RelayCallback | undefined {
++  if (typeof value !== 'string') return undefined
++  if (Buffer.byteLength(value, 'utf8') > RELAY_CALLBACK_MAX_BYTES) return undefined
++  if (/[\u0000-\u001f\u007f]/u.test(value)) return undefined
++  if (value.includes('#') || value.includes('\\')) return undefined
++  if (/%(?![0-9A-Fa-f]{2})/u.test(value)) return undefined
++  const text = value.trim()
++  if (text === '' || Buffer.byteLength(text, 'utf8') > RELAY_CALLBACK_MAX_BYTES) return undefined
++  if (!/^http:\/\//iu.test(text)) return undefined
++  // Everything after the scheme is inspected raw: authority, then the path before
++  // any query, so dot segments and encoded spellings cannot normalize into it.
++  const rest = text.slice('http://'.length)
++  const slash = rest.indexOf('/')
++  if (slash <= 0) return undefined
++  const authority = rest.slice(0, slash)
++  if (authority.includes('@')) return undefined
++  const queryAt = rest.indexOf('?', slash)
++  const rawPath = rest.slice(slash, queryAt === -1 ? undefined : queryAt)
++  if (rawPath !== CALLBACK_PATH) return undefined
++  if (queryAt === -1) return undefined
++  const rawQuery = rest.slice(queryAt + 1)
++  let url: URL
++  let expected: URL
++  try {
++    url = new URL(text)
++    expected = new URL(origin)
++  } catch { return undefined }
++  if (expected.protocol !== 'http:' || !LOOPBACK_HOSTNAMES.includes(expected.hostname)) return undefined
++  if (url.protocol !== 'http:' || !LOOPBACK_HOSTNAMES.includes(url.hostname)) return undefined
++  // Normalized comparison: `http://host:80` and an expanded IPv6 literal still name
++  // the attempt's own origin; another port, host, or scheme never does.
++  if (url.origin !== expected.origin) return undefined
++  if (url.username !== '' || url.password !== '' || url.hash !== '') return undefined
++  const params = new URLSearchParams(rawQuery)
++  const keys = [...params.keys()]
++  if (keys.length !== 2 || !keys.includes('code') || !keys.includes('state')) return undefined
++  const codes = params.getAll('code')
++  const states = params.getAll('state')
++  if (codes.length !== 1 || states.length !== 1) return undefined
++  const code = codes[0] ?? ''
++  const state = states[0] ?? ''
++  // A percent escape is a legal URL byte sequence, so a decoded C0/DEL control is
++  // only visible here, after URLSearchParams decoding.
++  if (/[\u0000-\u001f\u007f]/u.test(code) || /[\u0000-\u001f\u007f]/u.test(state)) return undefined
++  if (code === '' || Buffer.byteLength(code, 'utf8') > RELAY_PARAMETER_MAX_BYTES) return undefined
++  if (state === '' || Buffer.byteLength(state, 'utf8') > RELAY_PARAMETER_MAX_BYTES) return undefined
++  return { code, state }
++}
 diff --git a/packages/account/deepseek-account/src/types.ts b/packages/account/deepseek-account/src/types.ts
-index a9c83444..41f65132 100644
+index a9c83444..3fb209cc 100644
 --- a/packages/account/deepseek-account/src/types.ts
 +++ b/packages/account/deepseek-account/src/types.ts
-@@ -119,12 +119,12 @@ export interface AccountRequestCredential {
+@@ -28,7 +28,27 @@ export interface SignInAttemptView {
+   readonly authorizeUrl?: string
+   readonly expiresAt?: number
+   readonly errorCode?: SignInErrorCode
++  /**
++   * Loopback origin this attempt's browser callback lands on, present on every
++   * Web attempt. The Platform only redirects to a loopback origin, which on
++   * another device resolves to that device; a page whose own origin differs
++   * therefore completes the sign-in through {@link SignInRelayOutcome}. Safe to
++   * render: it carries no secret and never names the requesting page.
++   */
++  readonly callbackOrigin?: string
++  /** Fixed callback path; present with {@link callbackOrigin}. */
++  readonly callbackPath?: '/oauth/callback'
+ }
++/**
++ * Outcome of one relayed callback submission. A rejected submission changes no
++ * attempt state, so the user may paste a corrected link while the attempt waits;
++ * `invalid` is a URL this attempt does not accept, and `stale` is an attempt that
++ * is no longer waiting for a callback (a duplicate, cancelled, expired, or
++ * completed attempt, or one from another Host).
++ */
++export type SignInRelayOutcome =
++  | { readonly outcome: 'accepted' }
++  | { readonly outcome: 'rejected'; readonly reason: 'invalid' | 'stale' }
+ /** Browser destinations derived from the Host's platform configuration; never carry tokens. */
+ export interface AccountLinks {
+   readonly usageUrl: string
+@@ -119,12 +139,12 @@ export interface AccountRequestCredential {
    /** Request headers carrying the account token. */
    readonly headers: Readonly<Record<string, string>>
    /**
@@ -557,12 +1227,15 @@ index a9c83444..41f65132 100644
     */
    reject(): Promise<void>
 diff --git a/packages/account/deepseek-account/tests/account.spec.ts b/packages/account/deepseek-account/tests/account.spec.ts
-index 76405b1a..200ecfc8 100644
+index 76405b1a..483129f1 100644
 --- a/packages/account/deepseek-account/tests/account.spec.ts
 +++ b/packages/account/deepseek-account/tests/account.spec.ts
-@@ -11,7 +11,7 @@ import * as Connection from '@deepseek-ai/dsh-client-connection'
+@@ -9,9 +9,9 @@ import { createServer, request as httpRequest, IncomingMessage, ServerResponse }
+ import WebServer from '@deepseek-ai/dsh-host-webserver'
+ import * as Connection from '@deepseek-ai/dsh-client-connection'
  import AuthorizationService from '@deepseek-ai/dsh-authorization'
- import type { AccountClientMetadata } from '@deepseek-ai/dsh-deepseek-account'
+-import type { AccountClientMetadata } from '@deepseek-ai/dsh-deepseek-account'
++import type { AccountClientMetadata, SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account'
  import { LocalCredentialProvider } from '@deepseek-ai/dsh-credentials-local'
 -import { credentialKey, credentialRef } from '@deepseek-ai/dsh-credentials'
 +import { credentialKey, credentialRef, type CredentialRecord } from '@deepseek-ai/dsh-credentials'
@@ -1199,7 +1872,46 @@ index 76405b1a..200ecfc8 100644
    expect(observed).toEqual([false])
    expect(credential.revoked.aborted).toBe(true)
    // The next sign-in releases its credentials on a signal of its own.
-@@ -1197,7 +1750,9 @@ it.each([undefined, [{ currency: 'EUR', balance: '1' }], [{ currency: 'CNY', bal
+@@ -861,12 +1414,34 @@ it('keeps cancellation authoritative without reopening WebUI after a delayed exc
+   expect(await f.account.getState()).toMatchObject({ status: 'signed-out', attempt: { phase: 'cancelled' } })
+ })
+ 
+-it.each(['https://example.com', 'http://example.com', 'http://127.0.0.1.evil.test',
+-  'http://localhost', 'http://127.0.0.1', 'http://[::1]', 'http://localhost:0', 'http://localhost:65536',
+-  'http://user@localhost', 'http://localhost/path', 'http://localhost/?x=1', 'http://localhost/#x', 'invalid'])
+-('rejects unsupported callback origin %s before starting authorization', async (origin) => {
++it.each(['http://localhost:65536', 'http://user@localhost', 'http://@localhost:3080', 'http://:@localhost:3080',
++  'http://localhost/path', 'http://localhost/?x=1', 'http://localhost/#x', 'invalid', 'file:///tmp/oauth/callback'])
++('rejects malformed callback origin %s before starting authorization', async (origin) => {
+   const f = await fixture()
+   await expect(f.account.startSignIn(clientMetadata(), origin, 'web')).rejects.toThrow('account: protocol')
++  await expect(f.account.startSignIn(clientMetadata(), origin, 'desktop')).rejects.toThrow('account: protocol')
++  expect(f.init()).toEqual({})
++})
++
++it.each(['https://example.com', 'http://example.com', 'http://127.0.0.1.evil.test',
++  'http://localhost', 'http://127.0.0.1', 'http://[::1]', 'http://localhost:0'])
++('starts a relay attempt for a remote Web origin %s on the Host loopback listener', async (origin) => {
++  const f = await fixture()
++  await f.account.startSignIn(clientMetadata(), origin, 'web')
++  const state = await f.wait('waiting-browser')
++  // The browser origin is classified, never forwarded: the Platform receives a loopback
++  // redirect_uri and the view carries the fixed callback the Host will accept.
++  expect(f.init().redirect_uri).toBe(`${f.callbackOrigin}/oauth/callback`)
++  expect(state.attempt?.callbackOrigin).toBe(f.callbackOrigin)
++  expect(state.attempt?.callbackPath).toBe('/oauth/callback')
++  expect(JSON.stringify(state)).not.toContain('127.0.0.1.evil.test')
++  await f.account.cancelSignIn(state.attempt!.id)
++})
++
++it.each(['https://harness.example.test', 'http://192.168.0.100:3080', 'http://localhost'])
++('keeps Desktop on its own loopback callback and refuses remote origin %s', async (origin) => {
++  const f = await fixture()
++  await expect(f.account.startSignIn(clientMetadata(), origin, 'desktop')).rejects.toThrow('account: protocol')
+   expect(f.init()).toEqual({})
+ })
+ 
+@@ -1197,7 +1772,9 @@ it.each([undefined, [{ currency: 'EUR', balance: '1' }], [{ currency: 'CNY', bal
    },
  )
  
@@ -1210,7 +1922,7 @@ index 76405b1a..200ecfc8 100644
    const f = await fixture()
    await storeAccount(f)
    let signedOut = 0
-@@ -1205,14 +1760,20 @@ it.each(['profile', 'balance'] as const)('clears the rejected account grant afte
+@@ -1205,14 +1782,20 @@ it.each(['profile', 'balance'] as const)('clears the rejected account grant afte
    const expired = vi.fn()
    f.ctx.on('deepseek-account/session-expired', expired)
    f.detailStatus(401)
@@ -1233,7 +1945,7 @@ index 76405b1a..200ecfc8 100644
    const f = await fixture()
    await storeAccount(f)
    let signedOut = 0
-@@ -1220,7 +1781,11 @@ it.each(['profile', 'balance'] as const)('clears the rejected account grant afte
+@@ -1220,7 +1803,11 @@ it.each(['profile', 'balance'] as const)('clears the rejected account grant afte
    const expired = vi.fn()
    f.ctx.on('deepseek-account/session-expired', expired)
    f.detailCode(40003)
@@ -1246,7 +1958,7 @@ index 76405b1a..200ecfc8 100644
    expect(await f.account.getState()).toMatchObject({ status: 'signed-out', attempt: null })
    expect(await f.ctx.credentials.readRecord(credentialKey('deepseek-account-platform', 'default'))).toBeUndefined()
    expect(signedOut).toBe(1)
-@@ -1228,6 +1793,7 @@ it.each(['profile', 'balance'] as const)('clears the rejected account grant afte
+@@ -1228,6 +1815,7 @@ it.each(['profile', 'balance'] as const)('clears the rejected account grant afte
  })
  
  it('coalesces simultaneous unauthorized profile and balance responses', async () => {
@@ -1254,7 +1966,7 @@ index 76405b1a..200ecfc8 100644
    const f = await fixture()
    await storeAccount(f)
    let signedOut = 0
-@@ -1235,6 +1801,9 @@ it('coalesces simultaneous unauthorized profile and balance responses', async ()
+@@ -1235,6 +1823,9 @@ it('coalesces simultaneous unauthorized profile and balance responses', async ()
    const expired = vi.fn()
    f.ctx.on('deepseek-account/session-expired', expired)
    f.detailStatus(401)
@@ -1264,7 +1976,7 @@ index 76405b1a..200ecfc8 100644
    await Promise.all([f.account.getProfile(clientMetadata()), f.account.getBalance(clientMetadata())])
    expect(signedOut).toBe(1)
    expect(expired).toHaveBeenCalledOnce()
-@@ -1731,24 +2300,31 @@ it('reuses the last profile identity without querying again', async () => {
+@@ -1731,24 +2322,31 @@ it('reuses the last profile identity without querying again', async () => {
  })
  
  it('cancels a pending sign-in when the current stored grant expires', async () => {
@@ -1297,7 +2009,7 @@ index 76405b1a..200ecfc8 100644
      expect(await f.account.getBalance(clientMetadata())).toBeNull()
      expect(await f.account.getState()).toMatchObject({ status: 'signed-out' })
    } finally { remove.mockRestore() }
-@@ -1759,10 +2335,15 @@ it.each([
+@@ -1759,10 +2357,15 @@ it.each([
    ['balance', 'token'], ['balance', 'issuer'], ['profile', 'missing'],
  ] as const)(
    'rechecks the stored grant before %s expiry removal: %s', async (field, change) => {
@@ -1313,7 +2025,7 @@ index 76405b1a..200ecfc8 100644
      const original = f.ctx.credentials.readRecord.bind(f.ctx.credentials)
      let reads = 0
      const read = vi.spyOn(f.ctx.credentials, 'readRecord').mockImplementation(async (requested) => {
-@@ -1806,6 +2387,7 @@ it('ignores a 401 whose response cleanup overlaps a credential replacement', asy
+@@ -1806,6 +2409,7 @@ it('ignores a 401 whose response cleanup overlaps a credential replacement', asy
  })
  
  it('expires an inference-rejected token without another Platform request', async () => {
@@ -1321,7 +2033,7 @@ index 76405b1a..200ecfc8 100644
    const f = await fixture(undefined, {}, false, {}, PRIVATE_INFERENCE)
    await storeAccount(f)
    const credential = await storedCredential(f)
-@@ -1813,6 +2395,7 @@ it('expires an inference-rejected token without another Platform request', async
+@@ -1813,6 +2417,7 @@ it('expires an inference-rejected token without another Platform request', async
    f.ctx.on('deepseek-account/signed-out', () => { published.push('signed-out') })
    f.ctx.on('deepseek-account/session-expired', () => { published.push('session-expired') })
    await credential.reject()
@@ -1329,6 +2041,432 @@ index 76405b1a..200ecfc8 100644
    await credential.reject()
    const state = await f.account.getState()
    expect({ status: state.status, published, detailRequests: f.detailRequests })
+@@ -1893,3 +2498,425 @@ it('reads credential-free device identity without minting a device', async () =>
+   await f.account.getProfile(clientMetadata())
+   expect(await f.account.getDeviceIdentity()).toEqual({ deviceId, userId: 'test-user', osVersion: expect.any(String) as string })
+ })
++
++/** A loopback origin no listener in this process answers; only the Host callback accepts it. */
++const unattachedCallbackOrigin = 'http://127.0.0.1:39999'
++
++it('publishes the callback origin of a local Web attempt and keeps the automatic path', async () => {
++  const f = await fixture()
++  const started = await f.account.startSignIn(clientMetadata(), f.callbackOrigin, 'web')
++  expect(started.attempt?.callbackOrigin).toBe(f.callbackOrigin)
++  expect(started.attempt?.callbackPath).toBe('/oauth/callback')
++  await f.wait('waiting-browser')
++  expect(f.init().redirect_uri).toBe(`${f.callbackOrigin}/oauth/callback`)
++  // The browser callback still completes the attempt with no relay involved.
++  expect((await fetch(f.callback(), { redirect: 'manual' })).status).toBe(302)
++  expect((await f.account.getState()).status).toBe('credential-stored')
++})
++
++it('keeps the callback origin private on Desktop', async () => {
++  const f = await fixture()
++  const started = await f.account.startSignIn(clientMetadata(), f.callbackOrigin, 'desktop')
++  expect(started.attempt?.callbackOrigin).toBeUndefined()
++  expect(started.attempt?.callbackPath).toBeUndefined()
++  await f.wait('waiting-browser')
++  await f.account.cancelSignIn(started.attempt!.id)
++})
++
++it('completes a relayed callback through the official exchange and commits the grant', async () => {
++  const f = await fixture()
++  const started = await f.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web')
++  await f.wait('waiting-browser')
++  expect(await f.account.completeRemoteSignIn(started.attempt!.id, f.callback())).toEqual({ outcome: 'accepted' })
++  expect(await f.wait('succeeded')).toMatchObject({ status: 'credential-stored' })
++  expect(f.count()).toBe(1)
++  expect(await readFile(join(f.home, 'credentials.yaml'), 'utf8')).toContain('dsh_mock_test')
++})
++
++it('lets a remote client relay an attempt another client started locally', async () => {
++  const f = await fixture()
++  const started = await f.account.startSignIn(clientMetadata(), unattachedCallbackOrigin, 'web')
++  await f.wait('waiting-browser')
++  // A remote client joins the running attempt instead of starting a second one; the
++  // published callback origin stays the one the Platform was told about.
++  const joined = await f.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web')
++  expect(joined.attempt?.id).toBe(started.attempt?.id)
++  expect(joined.attempt?.callbackOrigin).toBe(unattachedCallbackOrigin)
++  expect(f.receivedHeaders.filter(row => row.path?.endsWith('auth_init'))).toHaveLength(1)
++  // Completion is allowed for any waiting Web attempt, whatever client started it.
++  expect(await f.account.completeRemoteSignIn(started.attempt!.id, f.callback())).toEqual({ outcome: 'accepted' })
++  expect(await f.wait('succeeded')).toMatchObject({ status: 'credential-stored' })
++  expect(f.count()).toBe(1)
++})
++
++it('keeps a joined remote attempt’s callback origin when a local client opens it', async () => {
++  const f = await fixture()
++  const started = await f.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web')
++  await f.wait('waiting-browser')
++  const joined = await f.account.startSignIn(clientMetadata(), unattachedCallbackOrigin, 'web')
++  expect(joined.attempt?.id).toBe(started.attempt?.id)
++  expect(joined.attempt?.callbackOrigin).toBe(f.callbackOrigin)
++  expect(f.receivedHeaders.filter(row => row.path?.endsWith('auth_init'))).toHaveLength(1)
++  await f.account.cancelSignIn(started.attempt!.id)
++})
++
++it('refuses callback URLs that are not exactly this attempt’s fixed loopback callback', async () => {
++  const f = await fixture()
++  const started = await f.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web')
++  await f.wait('waiting-browser')
++  const state = f.init().state!
++  const host = new URL(f.callbackOrigin).host
++  const valid = `${f.callbackOrigin}/oauth/callback?code=remote-code&state=${encodeURIComponent(state)}`
++  for (const value of [
++    valid.replace('127.0.0.1', 'localhost'),
++    `${f.callbackOrigin.replace(/:\d+$/u, ':1')}/oauth/callback?code=remote-code&state=${encodeURIComponent(state)}`,
++    valid.replace('/oauth/callback', '/oauth/other'),
++    `${valid}&next=https%3A%2F%2Fevil.test`,
++    `${valid}&code=second`,
++    `${valid}&state=second`,
++    valid.replace('code=remote-code', 'code='),
++    `${f.callbackOrigin}/oauth/callback?code=remote-code`,
++    `${f.callbackOrigin}/oauth/callback?state=${encodeURIComponent(state)}`,
++    `${valid}#fragment`,
++    `https://${host}/oauth/callback?code=remote-code&state=${encodeURIComponent(state)}`,
++    `http://evil.test/oauth/callback?code=remote-code&state=${encodeURIComponent(state)}`,
++    `http://user@${host}/oauth/callback?code=remote-code&state=${encodeURIComponent(state)}`,
++    `${valid}&code=${'a'.repeat(2048)}`,
++    valid.replace('remote-code', 'rem\note'),
++    // Raw spellings the URL parser would rewrite are refused before parsing.
++    valid.replace('/oauth/callback', '/oauth/./callback'),
++    valid.replace('/oauth/callback', '/oauth/../oauth/callback'),
++    valid.replace('/oauth/callback', '/oauth/%63allback'),
++    valid.replace('/oauth/callback', '//oauth/callback'),
++    valid.replace('/oauth/callback', '/oauth\\callback'),
++    valid.replace('/oauth/callback', '/oauth/callback/'),
++    valid.replace('remote-code', 'rem%zzote'),
++    // Percent-decoded C0/DEL controls are legal escapes but never part of a code/state.
++    valid.replace('remote-code', 'rem%00ote'),
++    valid.replace('remote-code', 'rem%0aote'),
++    `${f.callbackOrigin}/oauth/callback?code=remote-code&state=${encodeURIComponent(state)}%1f`,
++    `${f.callbackOrigin}/oauth/callback?code=remote-code&state=${encodeURIComponent(state)}%7f`,
++    `http://@${host}/oauth/callback?code=remote-code&state=${encodeURIComponent(state)}`,
++    `${f.callbackOrigin}:80/oauth/callback?code=remote-code&state=${encodeURIComponent(state)}`,
++    '',
++  ]) {
++    expect(await f.account.completeRemoteSignIn(started.attempt!.id, value))
++      .toEqual({ outcome: 'rejected', reason: 'invalid' })
++  }
++  expect(f.count()).toBe(0)
++  expect((await f.account.getState()).attempt?.phase).toBe('waiting-browser')
++  // Nothing was consumed: the valid link still completes this attempt.
++  expect(await f.account.completeRemoteSignIn(started.attempt!.id, valid)).toEqual({ outcome: 'accepted' })
++  expect(await f.wait('succeeded')).toMatchObject({ status: 'credential-stored' })
++  expect(f.count()).toBe(1)
++})
++
++it('refuses a wrong state through the shared decision and keeps the attempt waiting', async () => {
++  const f = await fixture()
++  const started = await f.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web')
++  await f.wait('waiting-browser')
++  const wrong = `${f.callbackOrigin}/oauth/callback?code=remote-code&state=${encodeURIComponent('not-the-attempt-state')}`
++  expect(await f.account.completeRemoteSignIn(started.attempt!.id, wrong))
++    .toEqual({ outcome: 'rejected', reason: 'invalid' })
++  expect(f.count()).toBe(0)
++  expect((await f.account.getState()).attempt?.phase).toBe('waiting-browser')
++  expect(await f.account.completeRemoteSignIn(started.attempt!.id, f.callback())).toEqual({ outcome: 'accepted' })
++  expect(await f.wait('succeeded')).toMatchObject({ status: 'credential-stored' })
++  expect(f.count()).toBe(1)
++})
++
++it('accepts exactly one of two concurrent relay submissions', async () => {
++  const f = await fixture()
++  f.hold()
++  const started = await f.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web')
++  await f.wait('waiting-browser')
++  const callback = f.callback()
++  const outcomes = await Promise.all([
++    f.account.completeRemoteSignIn(started.attempt!.id, callback),
++    f.account.completeRemoteSignIn(started.attempt!.id, callback),
++  ])
++  expect(outcomes.filter(outcome => outcome.outcome === 'accepted')).toHaveLength(1)
++  expect(outcomes.filter(outcome => outcome.outcome === 'rejected'))
++    .toEqual([{ outcome: 'rejected', reason: 'stale' }])
++  await f.exchanged.promise
++  f.release.resolve(undefined)
++  expect(await f.wait('succeeded')).toMatchObject({ status: 'credential-stored' })
++  expect(f.count()).toBe(1)
++})
++
++it('refuses a relay after the browser callback already consumed the attempt', async () => {
++  const f = await fixture()
++  const started = await f.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web')
++  await f.wait('waiting-browser')
++  const callback = f.callback()
++  expect((await fetch(callback, { redirect: 'manual' })).status).toBe(302)
++  expect(await f.account.completeRemoteSignIn(started.attempt!.id, callback))
++    .toEqual({ outcome: 'rejected', reason: 'stale' })
++  expect(f.count()).toBe(1)
++})
++
++it('refuses a browser callback after the relay consumed the attempt', async () => {
++  const f = await fixture()
++  f.hold()
++  const started = await f.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web')
++  await f.wait('waiting-browser')
++  const callback = f.callback()
++  expect(await f.account.completeRemoteSignIn(started.attempt!.id, callback)).toEqual({ outcome: 'accepted' })
++  // The HTTP route answers 410 while the exchange the relay started is still in flight.
++  expect((await fetch(callback, { redirect: 'manual' })).status).toBe(410)
++  f.release.resolve(undefined)
++  expect(await f.wait('succeeded')).toMatchObject({ status: 'credential-stored' })
++  expect(f.count()).toBe(1)
++})
++
++it('rejects relay submissions for unknown, cancelled, expired, completed, and Desktop attempts', async () => {
++  const f = await fixture()
++  const started = await f.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web')
++  await f.wait('waiting-browser')
++  const callback = f.callback()
++  expect(await f.account.completeRemoteSignIn('other-attempt' as SignInAttemptId, callback))
++    .toEqual({ outcome: 'rejected', reason: 'stale' })
++  await f.account.cancelSignIn(started.attempt!.id)
++  expect(await f.account.completeRemoteSignIn(started.attempt!.id, callback))
++    .toEqual({ outcome: 'rejected', reason: 'stale' })
++
++  const desktop = await fixture()
++  const desktopAttempt = await desktop.account.startSignIn(clientMetadata(), desktop.callbackOrigin, 'desktop')
++  await desktop.wait('waiting-browser')
++  expect(await desktop.account.completeRemoteSignIn(desktopAttempt.attempt!.id, desktop.callback()))
++    .toEqual({ outcome: 'rejected', reason: 'stale' })
++  await desktop.account.cancelSignIn(desktopAttempt.attempt!.id)
++
++  const completed = await fixture()
++  const success = await completed.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web')
++  await completed.wait('waiting-browser')
++  expect(await completed.account.completeRemoteSignIn(success.attempt!.id, completed.callback()))
++    .toEqual({ outcome: 'accepted' })
++  await completed.wait('succeeded')
++  expect(await completed.account.completeRemoteSignIn(success.attempt!.id, completed.callback()))
++    .toEqual({ outcome: 'rejected', reason: 'stale' })
++
++  const expired = await fixture()
++  const startedAt = 1_000_000
++  vi.useFakeTimers({ toFake: ['Date'] })
++  try {
++    vi.setSystemTime(startedAt)
++    expired.onInit(() => { vi.setSystemTime(startedAt + 600_000) })
++    await expired.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web')
++    const state = await expired.wait('expired')
++    const callbackUrl = `${expired.callbackOrigin}/oauth/callback?code=late&state=${encodeURIComponent('late')}`
++    expect(await expired.account.completeRemoteSignIn(state.attempt!.id, callbackUrl))
++      .toEqual({ outcome: 'rejected', reason: 'stale' })
++  } finally { vi.useRealTimers() }
++})
++
++it('never logs or persists the callback URL, code, or state', async () => {
++  const f = await fixture()
++  const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
++  const log = vi.spyOn(console, 'log').mockImplementation(() => undefined)
++  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
++  try {
++    const started = await f.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web')
++    await f.wait('waiting-browser')
++    const state = f.init().state!
++    const code = 'relay-secret-code'
++    const callback = `${f.callbackOrigin}/oauth/callback?code=${code}&state=${encodeURIComponent(state)}`
++    expect(await f.account.completeRemoteSignIn(started.attempt!.id, callback)).toEqual({ outcome: 'accepted' })
++    await f.wait('succeeded')
++    const output = [...error.mock.calls, ...log.mock.calls, ...warn.mock.calls].flat()
++      .map(value => String(value)).join('\n')
++    expect(output).not.toContain(code)
++    expect(output).not.toContain(state)
++    // The client-visible projection never carries the callback either.
++    expect(JSON.stringify(await f.account.getState())).not.toContain(code)
++    expect(JSON.stringify(await f.account.getState())).not.toContain(state)
++    const stored = await readFile(join(f.home, 'credentials.yaml'), 'utf8')
++    expect(stored).not.toContain(code)
++    expect(stored).not.toContain(state)
++  } finally {
++    error.mockRestore()
++    log.mockRestore()
++    warn.mockRestore()
++  }
++})
++
++it('accepts a relay URL whose default port and IPv6 spelling normalize to the attempt origin', async () => {
++  const defaultPort = await fixture()
++  await defaultPort.account.startSignIn(clientMetadata(), 'http://127.0.0.1:80', 'web')
++  await defaultPort.wait('waiting-browser')
++  const state80 = defaultPort.init().state!
++  // Port 80 is the scheme default, so the browser may omit it entirely.
++  const withoutPort = `http://127.0.0.1/oauth/callback?code=relay&state=${encodeURIComponent(state80)}`
++  expect(await defaultPort.account.completeRemoteSignIn((await defaultPort.account.getState()).attempt!.id, withoutPort))
++    .toEqual({ outcome: 'accepted' })
++  expect(await defaultPort.wait('succeeded')).toMatchObject({ status: 'credential-stored' })
++
++  const ipv6 = await fixture()
++  const ipv6Origin = 'http://[::1]:39998'
++  await ipv6.account.startSignIn(clientMetadata(), ipv6Origin, 'web')
++  await ipv6.wait('waiting-browser')
++  const ipv6State = ipv6.init().state!
++  const expanded = `http://[0:0:0:0:0:0:0:1]:39998/oauth/callback?code=relay&state=${encodeURIComponent(ipv6State)}`
++  expect(await ipv6.account.completeRemoteSignIn((await ipv6.account.getState()).attempt!.id, expanded))
++    .toEqual({ outcome: 'accepted' })
++  expect(await ipv6.wait('succeeded')).toMatchObject({ status: 'credential-stored' })
++
++  // A different port or a different address stays refused.
++  const mismatch = await fixture()
++  await mismatch.account.startSignIn(clientMetadata(), ipv6Origin, 'web')
++  await mismatch.wait('waiting-browser')
++  const mismatchState = mismatch.init().state!
++  const wrongPort = `http://[::1]:39997/oauth/callback?code=relay&state=${encodeURIComponent(mismatchState)}`
++  expect(await mismatch.account.completeRemoteSignIn((await mismatch.account.getState()).attempt!.id, wrongPort))
++    .toEqual({ outcome: 'rejected', reason: 'invalid' })
++  const wrongHost = `http://127.0.0.1:39998/oauth/callback?code=relay&state=${encodeURIComponent(mismatchState)}`
++  expect(await mismatch.account.completeRemoteSignIn((await mismatch.account.getState()).attempt!.id, wrongHost))
++    .toEqual({ outcome: 'rejected', reason: 'invalid' })
++  await mismatch.account.cancelSignIn((await mismatch.account.getState()).attempt!.id)
++})
++
++it('refuses a relay at the attempt deadline and accepts it one millisecond earlier', async () => {
++  const inside = await fixture()
++  const insideAttempt = await inside.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web')
++  const insideState = await inside.wait('waiting-browser')
++  const insideDeadline = insideState.attempt!.expiresAt!
++  vi.useFakeTimers({ toFake: ['Date'] })
++  try {
++    vi.setSystemTime(insideDeadline - 1)
++    expect(await inside.account.completeRemoteSignIn(insideAttempt.attempt!.id, inside.callback()))
++      .toEqual({ outcome: 'accepted' })
++  } finally { vi.useRealTimers() }
++  expect(await inside.wait('succeeded')).toMatchObject({ status: 'credential-stored' })
++
++  const boundary = await fixture()
++  const boundaryAttempt = await boundary.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web')
++  const boundaryState = await boundary.wait('waiting-browser')
++  const deadline = boundaryState.attempt!.expiresAt!
++  vi.useFakeTimers({ toFake: ['Date'] })
++  try {
++    vi.setSystemTime(deadline)
++    expect(await boundary.account.completeRemoteSignIn(boundaryAttempt.attempt!.id, boundary.callback()))
++      .toEqual({ outcome: 'rejected', reason: 'stale' })
++  } finally { vi.useRealTimers() }
++  expect(boundary.count()).toBe(0)
++  expect((await boundary.account.getState()).attempt?.phase).toBe('waiting-browser')
++  await boundary.account.cancelSignIn(boundaryAttempt.attempt!.id)
++})
++
++it('commits the grant when the client that started the relay disconnects during the exchange', async () => {
++  const f = await fixture()
++  f.exchangeResponse({ user: { email: 'r***@example.invalid', id_profile: { name: 'Relayed User' } } })
++  f.hold()
++  const started = await f.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web')
++  await f.wait('waiting-browser')
++  expect(await f.account.completeRemoteSignIn(started.attempt!.id, f.callback())).toEqual({ outcome: 'accepted' })
++  await f.exchanged.promise
++  // The initiating page navigates away while the exchange is in flight.
++  const disconnected = new AbortController()
++  const watcher = f.account.watch(disconnected.signal)[Symbol.asyncIterator]()
++  const first = watcher.next()
++  expect((await first).done).toBe(false)
++  disconnected.abort()
++  expect((await watcher.next()).done).toBe(true)
++  f.release.resolve(undefined)
++  expect(await f.wait('succeeded')).toMatchObject({ status: 'credential-stored' })
++  expect(f.count()).toBe(1)
++  expect(await f.account.getProfile(clientMetadata())).toMatchObject({ status: 'ready' })
++})
++
++it('renders the relayed grant and its durable identity after a remount', async () => {
++  const f = await fixture()
++  f.exchangeResponse({ user: { email: 'r***@example.invalid', id_profile: { name: 'Relayed User' } } })
++  const started = await f.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web')
++  await f.wait('waiting-browser')
++  expect(await f.account.completeRemoteSignIn(started.attempt!.id, f.callback())).toEqual({ outcome: 'accepted' })
++  await f.wait('succeeded')
++  const reads = f.detailRequests.length
++  const remounted = await f.remount()
++  expect((await remounted.getState()).status).toBe('credential-stored')
++  // The identity beside the grant answers without another Platform read.
++  expect(await remounted.getProfile(clientMetadata())).toMatchObject({ status: 'ready', value: { name: 'Relayed User' } })
++  expect(f.detailRequests.length).toBe(reads)
++  expect(await readFile(join(f.home, 'credentials.yaml'), 'utf8')).toContain('Relayed User')
++})
++
++it('refuses a remote Web client joining a Desktop attempt and leaves that flow intact', async () => {
++  const f = await fixture()
++  const desktop = await f.account.startSignIn(clientMetadata(), f.callbackOrigin, 'desktop')
++  await f.wait('waiting-browser')
++  // A Desktop attempt keeps its callback private, so a Web page would join a flow it
++  // cannot drive; the join is refused instead of returning an attempt with no relay.
++  await expect(f.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web'))
++    .rejects.toThrow('account: protocol')
++  const state = await f.account.getState()
++  expect(state.attempt?.id).toBe(desktop.attempt?.id)
++  expect(state.attempt?.callbackOrigin).toBeUndefined()
++  expect(f.receivedHeaders.filter(row => row.path?.endsWith('auth_init'))).toHaveLength(1)
++  // The refused join changed nothing: the Desktop callback still completes the attempt.
++  expect((await fetch(f.callback(), { redirect: 'manual' })).status).toBe(302)
++  expect((await f.account.getState()).status).toBe('credential-stored')
++})
++
++it('refuses a Desktop client joining a Web attempt and leaves that flow intact', async () => {
++  const f = await fixture()
++  const web = await f.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web')
++  await f.wait('waiting-browser')
++  await expect(f.account.startSignIn(clientMetadata(), f.callbackOrigin, 'desktop'))
++    .rejects.toThrow('account: protocol')
++  const state = await f.account.getState()
++  expect(state.attempt?.id).toBe(web.attempt?.id)
++  expect(state.attempt?.callbackOrigin).toBe(f.callbackOrigin)
++  expect(f.receivedHeaders.filter(row => row.path?.endsWith('auth_init'))).toHaveLength(1)
++  await f.account.cancelSignIn(web.attempt!.id)
++})
++
++it('keeps same-source joins for Web and Desktop clients', async () => {
++  const desktop = await fixture()
++  const desk = await desktop.account.startSignIn(clientMetadata(), desktop.callbackOrigin, 'desktop')
++  await desktop.wait('waiting-browser')
++  const deskJoined = await desktop.account.startSignIn(clientMetadata(), desktop.callbackOrigin, 'desktop')
++  expect(deskJoined.attempt?.id).toBe(desk.attempt?.id)
++  await desktop.account.cancelSignIn(desk.attempt!.id)
++
++  const web = await fixture()
++  const started = await web.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web')
++  await web.wait('waiting-browser')
++  const webJoined = await web.account.startSignIn(clientMetadata(), 'http://127.0.0.1:39999', 'web')
++  expect(webJoined.attempt?.id).toBe(started.attempt?.id)
++  expect(webJoined.attempt?.callbackOrigin).toBe(web.callbackOrigin)
++  expect(web.receivedHeaders.filter(row => row.path?.endsWith('auth_init'))).toHaveLength(1)
++  await web.account.cancelSignIn(started.attempt!.id)
++})
++
++it('rejects a malformed callback origin even while an attempt is active', async () => {
++  const f = await fixture()
++  const started = await f.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web')
++  await f.wait('waiting-browser')
++  for (const origin of ['invalid', 'http://localhost/path', 'http://@localhost:3080', 'http://localhost:65536']) {
++    await expect(f.account.startSignIn(clientMetadata(), origin, 'web')).rejects.toThrow('account: protocol')
++  }
++  // A refused join changed nothing: one attempt, one auth_init, still completable.
++  expect((await f.account.getState()).attempt?.id).toBe(started.attempt?.id)
++  expect(f.receivedHeaders.filter(row => row.path?.endsWith('auth_init'))).toHaveLength(1)
++  expect(await f.account.completeRemoteSignIn(started.attempt!.id, f.callback())).toEqual({ outcome: 'accepted' })
++  expect(await f.wait('succeeded')).toMatchObject({ status: 'credential-stored' })
++})
++
++it('joins a Web attempt even when this Host listener could not carry a new relay', async () => {
++  const f = await fixture()
++  const local = await f.account.startSignIn(clientMetadata(), f.callbackOrigin, 'web')
++  await f.wait('waiting-browser')
++  // Model a TLS (or otherwise non-loopback) bind: getOrigin() reports an origin the
++  // loopback HTTP rule refuses. A join needs only the attempt's published callback.
++  const getOrigin = vi.spyOn(f.ctx.webServer, 'getOrigin').mockReturnValue('https://127.0.0.1:39990')
++  try {
++    const joined = await f.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web')
++    expect(joined.attempt?.id).toBe(local.attempt?.id)
++    expect(joined.attempt?.callbackOrigin).toBe(f.callbackOrigin)
++    expect(f.receivedHeaders.filter(row => row.path?.endsWith('auth_init'))).toHaveLength(1)
++    await f.account.cancelSignIn(local.attempt!.id)
++    // A NEW relay attempt genuinely needs the listener, so it still fails.
++    await expect(f.account.startSignIn(clientMetadata(), 'https://harness.example.test', 'web'))
++      .rejects.toThrow('account: protocol')
++  } finally { getOrigin.mockRestore() }
++})
 diff --git a/packages/account/deepseek-account/tests/notifications.spec.ts b/packages/account/deepseek-account/tests/notifications.spec.ts
 index 5f0edf80..0bed7f72 100644
 --- a/packages/account/deepseek-account/tests/notifications.spec.ts
@@ -1414,6 +2552,36 @@ index 5f0edf80..0bed7f72 100644
      expect(await f.account.getState()).toMatchObject({ status: 'credential-stored' })
    }
  })
+diff --git a/packages/account/deepseek-account/tests/remote.spec.ts b/packages/account/deepseek-account/tests/remote.spec.ts
+index 7e1e1620..5e887b31 100644
+--- a/packages/account/deepseek-account/tests/remote.spec.ts
++++ b/packages/account/deepseek-account/tests/remote.spec.ts
+@@ -31,8 +31,8 @@ it('binds only client-safe operations to the existing account namespace', async
+   expect(account.typertRemote.serviceKey).toBe('deepseekAccount')
+   expect(account.typertRemote.namespace).toBe('account')
+   expect(remoteMethods(account).map(method => method.exportName ?? method.method).sort()).toEqual([
+-    'cancelSignIn', 'getBalance', 'getNotificationContent', 'getNotifications', 'getProfile', 'getState',
+-    'hasRunningAccountTasks', 'reportNotificationEvent', 'signOut', 'startSignIn', 'watch', 'watchExpiry',
++    'cancelSignIn', 'completeRemoteSignIn', 'getBalance', 'getNotificationContent', 'getNotifications', 'getProfile',
++    'getState', 'hasRunningAccountTasks', 'reportNotificationEvent', 'signOut', 'startSignIn', 'watch', 'watchExpiry',
+   ])
+   expect(remoteMethods(account).filter(method => method.mode === 'stream').map(method => method.exportName ?? method.method).sort())
+     .toEqual(['watch', 'watchExpiry'])
+diff --git a/packages/account/deepseek-auth/README.i18n.yaml b/packages/account/deepseek-auth/README.i18n.yaml
+index 298add1e..d7d164c9 100644
+--- a/packages/account/deepseek-auth/README.i18n.yaml
++++ b/packages/account/deepseek-auth/README.i18n.yaml
+@@ -21,8 +21,8 @@
+   en: 5ae5865ce8e74ca9
+   zh: f35aa7f2742a1e76
+ /deepseek-ai-dsh-deepseek-auth/use-this-package/authorizing-a-request:
+-  en: 02b641a20536ed3e
+-  zh: cf704140423f4091
++  en: 7b580ed29b275001
++  zh: 79f6e8e893f04b84
+ /deepseek-ai-dsh-deepseek-auth/use-this-package/where-each-kind-s-credential-and-deployment-come-from:
+   en: b909920465406991
+   zh: babec6024f3741a0
 diff --git a/packages/account/deepseek-auth/README.md b/packages/account/deepseek-auth/README.md
 index 47351cb2..823267b2 100644
 --- a/packages/account/deepseek-auth/README.md
@@ -1526,6 +2694,21 @@ index dc4764ae..ce78660d 100644
    // One rejection is reported per install: the first is the diagnosis, so each
    // formatting case needs its own handler rather than reusing a latched one.
    it('stringifies a non-Error rejection and an Error without a stack falls back to its message', () => {
+diff --git a/packages/client/connection/README.i18n.yaml b/packages/client/connection/README.i18n.yaml
+index 710416ca..6907c0f2 100644
+--- a/packages/client/connection/README.i18n.yaml
++++ b/packages/client/connection/README.i18n.yaml
+@@ -15,8 +15,8 @@
+   en: 18792bf2fb4f8030
+   zh: 84c63acc7e0099ae
+ /deepseek-ai-dsh-client-connection/use-this-package:
+-  en: f8c22736fe2eb9df
+-  zh: b2d7a4ab8a6cd280
++  en: 6ab6c5d929ac2f45
++  zh: 7c1d77bc8924c4eb
+ /deepseek-ai-dsh-client-connection/browser-authentication-and-request-trust:
+   en: 22e629db9745aae9
+   zh: 7004b8b10f2f031d
 diff --git a/packages/client/connection/README.md b/packages/client/connection/README.md
 index c0da1f74..3032f1d0 100644
 --- a/packages/client/connection/README.md
@@ -1553,10 +2736,10 @@ index 636ccafe..4f8f116b 100644
  
  浏览器通过 HTTP POST 执行 Remote 一元调用；API Gateway 自己拥有 `/api/remote.mux` WebSocket 及其逻辑流。由 shell 持有的组合通过 `connection.rpc.open` 提供等价的 Remote 流（包括流的上行），不打开 WebSocket。浏览器插件读取页面 transport、同步的恢复设置与 location，再委托 `installConnection(ctx, options)`。持有自身载体的组合可以直接调用同一个安装函数；整机客户端测试档就是这一消费者。非页面载体通过 `ClientTransportHooks.createWebSocket` 使用与 HTTP 相同的认证 Cookie，并提供 `streamBaseUrl`；`ConnectionHandle.openWebSocket()` 根据该 base 解析 Mux 路径，再调用所选工厂。每次调用都会创建一个归所属 Context 的服务，因此同一 realm 中的多棵 Client 树可以使用不同载体。Host half 始终提供与载体无关的 RPC 注册表和精确 `GET`/`HEAD`/`POST` 路由注册表。存在 Web 载体时，它还持有唯一 `/api` route、Fetch bridge 与 Host/Origin 校验，并委托 ConnectionAuthentication 验证凭据；由 shell 持有的载体则直接分派共享 Fetch handler。每条精确路由会在 bridge 读取任何字节前声明缓冲或流式请求体处理方式。Typert Gateway 认领生成的 Remote endpoint，功能包注册 Session 日志下载、原始文件上传等非 JSON 响应，未认领的请求返回 404。Loopback hostname 判定只供浏览器侧当前页面状态使用，留在包内。浏览器原始请求体传输由 [`dsh-client-file-upload`](../file-upload/README.zh.md) 提供。
 diff --git a/packages/client/connection/src/http-bridge.ts b/packages/client/connection/src/http-bridge.ts
-index 61d89c01..892ce86b 100644
+index 61d89c01..6e4f64d0 100644
 --- a/packages/client/connection/src/http-bridge.ts
 +++ b/packages/client/connection/src/http-bridge.ts
-@@ -8,6 +8,43 @@ import type { PeerScope } from '@deepseek-ai/dsh-typert-protocol'
+@@ -8,6 +8,44 @@ import type { PeerScope } from '@deepseek-ai/dsh-typert-protocol'
  import { Readable } from 'node:stream'
  import type { ConnectionFetchHandler } from './rpc.ts'
  
@@ -1589,6 +2772,7 @@ index 61d89c01..892ce86b 100644
 + * never exit the Host.
 + */
 +export class ClientDisconnectedError extends Error {
++  /** Marks the abort reason the connection bridge mints for a client teardown. */
 +  readonly dshClientDisconnected = true
 +
 +  constructor() {
@@ -1600,7 +2784,7 @@ index 61d89c01..892ce86b 100644
  /** Default carrier cap for all HTTP RPC bodies: sized for the default
   * aggregate image limit (200 MiB) after base64 expansion plus envelope
   * headroom (~267.7 MiB required), rounded up for slack. The bridge buffers
-@@ -42,13 +79,19 @@ export async function bridge(
+@@ -42,13 +80,19 @@ export async function bridge(
    maxRequestBodyBytes = DEFAULT_MAX_REQUEST_BODY_BYTES,
  ): Promise<void> {
    const abort = new AbortController()
@@ -1621,7 +2805,7 @@ index 61d89c01..892ce86b 100644
    })
    /* v8 ignore next 2 -- node:http always sets url/method on server requests. */
    const url = new URL(req.url ?? '/', 'http://dsh.internal')
-@@ -94,34 +137,64 @@ export async function bridge(
+@@ -94,34 +138,64 @@ export async function bridge(
        duplex: 'half',
      } as RequestInit & { duplex: 'half' })
    }
@@ -1768,36 +2952,140 @@ index e612a060..67b024bb 100644
    it.each(['write', 'backpressure'])('finishes a multipart response without further writes when the client closes during %s', async (phase) => {
      const request = Readable.from([]) as IncomingMessage
      Object.assign(request, { url: '/api/workspaceFiles/readBytes', method: 'GET', headers: {} })
+diff --git a/packages/client/ui-settings-account/README.i18n.yaml b/packages/client/ui-settings-account/README.i18n.yaml
+index 217a3754..c731cbb7 100644
+--- a/packages/client/ui-settings-account/README.i18n.yaml
++++ b/packages/client/ui-settings-account/README.i18n.yaml
+@@ -24,8 +24,8 @@
+   en: 916a0c6e3d735da9
+   zh: 0310dca3463e2201
+ /deepseek-ai-dsh-client-ui-settings-account/further-exploration:
+-  en: f5ca95916ef486dc
+-  zh: 1e238d8299e0d838
++  en: 7dd7705455c2bbf8
++  zh: bafcaf041798f246
+ /deepseek-ai-dsh-client-ui-settings-account/model-experience:
+   en: ee1df7ca3467ee3f
+   zh: 84904a5148da3862
+@@ -33,8 +33,8 @@
+   en: ca3015e252db0114
+   zh: ebca9253cf15e8e9
+ /deepseek-ai-dsh-client-ui-settings-account/known-limitations-and-deferred-work:
+-  en: d34c8fea4a069317
+-  zh: 4350aaf02d3190e2
++  en: c87f9ebd847b9295
++  zh: d648d02742268f57
+ /deepseek-ai-dsh-client-ui-settings-account/known-limitations-and-deferred-work/dev-note:
+   en: ebc93259d9f494e2
+   zh: dcc679e43cdbd594
 diff --git a/packages/client/ui-settings-account/README.md b/packages/client/ui-settings-account/README.md
-index 5c212e17..e8519c17 100644
+index 5c212e17..69466831 100644
 --- a/packages/client/ui-settings-account/README.md
 +++ b/packages/client/ui-settings-account/README.md
-@@ -79,7 +79,7 @@ The [credentials subsystem](../../../docs/subsystems/credentials.md) owns storag
+@@ -77,9 +77,9 @@ The desktop controller writes progress to `ui-settings-account` through Host set
  
- Account login uses a dismissible dialog before the model onboarding credential editor. The dialog uses a compact, right-aligned action row with the primary action last. The sidebar displays the profile name, falling back to the server-masked phone number or email when the name is absent; it stays blank while the profile is loading. Dialog copy and the sidebar account label are not text-selectable; the copy-link button remains available and restores its label two seconds after each successful copy. Clipboard failures show Copy failed on the link for two seconds without interrupting sign-in. Waiting shows a copyable authorization link and a loading indicator; timeout and failure require an explicit retry. The dialog's Copy sign-in link and the Settings Open link append the resolved application palette as `theme=light` or `theme=dark` from the live theme snapshot, so both routes reach the Platform page in the current application theme without changing the theme preference Platform has saved. Sign-in failures render in that dialog; a failed sign-out keeps the menu open so the user can try again, and the launcher shows no failure of its own. Closing a waiting dialog cancels its Host attempt. The sidebar can reopen the same API-key editor through the settings coordinator.
+ The [credentials subsystem](../../../docs/subsystems/credentials.md) owns storage APIs; the [architecture](../../../docs/architecture.md) explains application composition.
+ 
+-Account login uses a dismissible dialog before the model onboarding credential editor. The dialog uses a compact, right-aligned action row with the primary action last. The sidebar displays the profile name, falling back to the server-masked phone number or email when the name is absent; it stays blank while the profile is loading. Dialog copy and the sidebar account label are not text-selectable; the copy-link button remains available and restores its label two seconds after each successful copy. Clipboard failures show Copy failed on the link for two seconds without interrupting sign-in. Waiting shows a copyable authorization link and a loading indicator; timeout and failure require an explicit retry. The dialog's Copy sign-in link and the Settings Open link append the resolved application palette as `theme=light` or `theme=dark` from the live theme snapshot, so both routes reach the Platform page in the current application theme without changing the theme preference Platform has saved. Sign-in failures render in that dialog; a failed sign-out keeps the menu open so the user can try again, and the launcher shows no failure of its own. Closing a waiting dialog cancels its Host attempt. The sidebar can reopen the same API-key editor through the settings coordinator.
++Account login uses a dismissible dialog before the model onboarding credential editor. The dialog uses a compact, right-aligned action row with the primary action last. The sidebar displays the profile name, falling back to the server-masked phone number or email when the name is absent; it stays blank while the profile is loading. Dialog copy and the sidebar account label are not text-selectable; the copy-link button remains available and restores its label two seconds after each successful copy. Clipboard failures show Copy failed on the link for two seconds without interrupting sign-in. Waiting shows a copyable authorization link and a loading indicator; timeout and failure require an explicit retry. While a Web attempt's callback origin differs from this page's origin — a LAN address, a reverse proxy, or an attempt another client started — the dialog offers one callback field beside the waiting copy, labelled with the fixed origin and path the Host accepts. The dialog's Copy sign-in link and the Settings Open link append the resolved application palette as `theme=light` or `theme=dark` from the live theme snapshot, so both routes reach the Platform page in the current application theme without changing the theme preference Platform has saved. Sign-in failures render in that dialog; a failed sign-out keeps the menu open so the user can try again, and the launcher shows no failure of its own. Closing a waiting dialog cancels its Host attempt. The sidebar can reopen the same API-key editor through the settings coordinator.
  
 -A terminal account-state stream failure appears in the sign-in dialog or Account settings. Plugin unload suppresses late failure reports.
 +A terminal account-state stream failure appears in the sign-in dialog or Account settings. While the account state is unknown — no frame yet or a failed carrier — the Account section reports that DeepSeek cannot be reached, says the sign-in is kept, and offers Try again, which re-reads the account state once and hands control back to the stream; an unknown state never offers a fresh sign-in. Plugin unload suppresses late failure reports.
  
  The balance card shows recharge funds and bonus credit in separate rows. While signed in, the bonus row appears during loading, after a failed wallet read, and when a wallet holds positive bonus credit; a successful read without positive bonus credit omits the row. A failed wallet read shows the existing unavailable copy as a link to Platform — the same destination and behavior as the Usage action, so the embedded page opens on Desktop and a new tab elsewhere — while the loading state stays plain text. Currencies retain their own amounts, and a notice date is rendered only inside the server’s own message.
  
+@@ -102,7 +102,7 @@ No model request prefix changes.
+ - Completed installations do not reapply defaults or overwrite later user preferences. Completion does not synchronize across devices or create a per-account history.
+ - Onboarding follows the interface locale and theme, with four Figma illustration sets covering Chinese and English in light and dark appearance. Export canvases include the full illustration geometry; Finder artwork uses the same vertical fade in both themes.
+ 
+-- Web sign-in needs a loopback HTTP page origin (`localhost`, `127.0.0.1`, or `[::1]`), because the Host accepts only those callback origins. A Web UI reached through `--trusted-host` or an HTTPS reverse proxy still shows the entry, but starting sign-in fails with the generic retry state; such deployments add an API key instead.
++- A Web page whose origin is not the attempt's own callback origin cannot receive the Platform's loopback redirect, so its dialog shows a masked, autocomplete-off callback field while the attempt waits. The user authorizes in the new tab, copies the `127.0.0.1` address that tab fails to open, and pastes it; the field is cleared before the request, a refused or stale link is reported inline without ending the attempt, and a successful paste leaves the dialog in its waiting state until the account stream reports the stored credential. The address exists in the browser's address bar, history, and possibly the clipboard while it is copied, which this dialog cannot control; DSH itself never logs, persists, returns, or snapshots it.
+ 
+ - The Platform view’s dialog marks every other document child inert, including the Desktop-owned caption menu host, so the Application and Edit menu stays visible but cannot be operated until the view closes. Exempting that host needs an inertness contract owned by the Desktop.
+ 
 diff --git a/packages/client/ui-settings-account/README.zh.md b/packages/client/ui-settings-account/README.zh.md
-index 7ea45f50..f7a0b6f8 100644
+index 7ea45f50..b7163a46 100644
 --- a/packages/client/ui-settings-account/README.zh.md
 +++ b/packages/client/ui-settings-account/README.zh.md
-@@ -79,7 +79,7 @@ Desktop preload 标记在账号凭证已存储后启用引导。进度属于本
+@@ -77,9 +77,9 @@ Desktop preload 标记在账号凭证已存储后启用引导。进度属于本
  
- 账号登录在模型引导的凭证编辑器之前显示可关闭的弹窗。弹窗底部采用紧凑的右对齐横排操作，主操作位于末尾。侧边栏优先显示昵称，缺少昵称时显示服务端返回的脱敏手机号或邮箱；资料加载期间保持留空。 弹窗文字和侧边栏账号状态文字不可选中，复制登录链接按钮始终可用，并在每次复制成功两秒后恢复原文案。剪贴板失败时，链接原位显示“复制失败”两秒，不中断登录。等待状态提供可复制的授权链接和加载图标；超时和失败均须用户手动重试。弹窗的“复制登录链接”和设置页的“打开”链接会从当前主题快照读取应用生效配色，追加 `theme=light` 或 `theme=dark`，使两条路径都以当前应用主题打开 Platform 页面，且不改变 Platform 已保存的主题偏好。登录失败在该弹窗内呈现；退出登录失败时菜单保持展开以便重试，入口本身不展示失败提示。关闭等待弹窗会取消对应 Host 登录流程。侧边栏通过设置协调器重新打开同一个 API Key 编辑器。
+ [凭证子系统](../../../docs/subsystems/credentials.zh.md)定义存储接口；[架构](../../../docs/architecture.zh.md)说明应用组合。
+ 
+-账号登录在模型引导的凭证编辑器之前显示可关闭的弹窗。弹窗底部采用紧凑的右对齐横排操作，主操作位于末尾。侧边栏优先显示昵称，缺少昵称时显示服务端返回的脱敏手机号或邮箱；资料加载期间保持留空。 弹窗文字和侧边栏账号状态文字不可选中，复制登录链接按钮始终可用，并在每次复制成功两秒后恢复原文案。剪贴板失败时，链接原位显示“复制失败”两秒，不中断登录。等待状态提供可复制的授权链接和加载图标；超时和失败均须用户手动重试。弹窗的“复制登录链接”和设置页的“打开”链接会从当前主题快照读取应用生效配色，追加 `theme=light` 或 `theme=dark`，使两条路径都以当前应用主题打开 Platform 页面，且不改变 Platform 已保存的主题偏好。登录失败在该弹窗内呈现；退出登录失败时菜单保持展开以便重试，入口本身不展示失败提示。关闭等待弹窗会取消对应 Host 登录流程。侧边栏通过设置协调器重新打开同一个 API Key 编辑器。
++账号登录在模型引导的凭证编辑器之前显示可关闭的弹窗。弹窗底部采用紧凑的右对齐横排操作，主操作位于末尾。侧边栏优先显示昵称，缺少昵称时显示服务端返回的脱敏手机号或邮箱；资料加载期间保持留空。 弹窗文字和侧边栏账号状态文字不可选中，复制登录链接按钮始终可用，并在每次复制成功两秒后恢复原文案。剪贴板失败时，链接原位显示“复制失败”两秒，不中断登录。等待状态提供可复制的授权链接和加载图标；超时和失败均须用户手动重试。当 Web 尝试的回调 origin 与当前页面不同时——局域网地址、反向代理，或由其他客户端发起的尝试——弹窗会在等待文案旁提供一个回调输入框，并按 Host 接受的固定 origin 与路径标注。弹窗的“复制登录链接”和设置页的“打开”链接会从当前主题快照读取应用生效配色，追加 `theme=light` 或 `theme=dark`，使两条路径都以当前应用主题打开 Platform 页面，且不改变 Platform 已保存的主题偏好。登录失败在该弹窗内呈现；退出登录失败时菜单保持展开以便重试，入口本身不展示失败提示。关闭等待弹窗会取消对应 Host 登录流程。侧边栏通过设置协调器重新打开同一个 API Key 编辑器。
  
 -账户状态流的终止错误会显示在登录对话框或账户设置中。插件卸载后不再报告延迟到达的错误。
 +账户状态流的终止错误会显示在登录对话框或账户设置中。当账号状态未知——尚未收到帧或载波失败——时，账号设置分区会提示暂时无法连接 DeepSeek、说明登录信息已保留，并提供“重试”：它重新读取一次账号状态后把控制权交回状态流；未知状态绝不提供新的登录入口。插件卸载后不再报告延迟到达的错误。
  
  余额卡片分行展示充值余额与赠金余额。登录态下，赠金行在加载中、余额读取失败以及存在正额赠金时显示；读取成功但没有正额赠金时不显示该行。余额或赠金读取失败时，沿用既有的不可用文案并改为指向 Platform 的链接，目标与行为同“查询用量”一致：Desktop 打开内嵌页面，其它环境新开标签页；加载中仍为纯文本。不同币种分别显示；日期只在服务端自己的消息中出现。
  
+@@ -102,7 +102,7 @@ Desktop preload 标记在账号凭证已存储后启用引导。进度属于本
+ - 已完成引导的安装不会重新应用默认值或覆盖用户后续调整的偏好。完成状态不跨设备同步，也不创建逐账号历史。
+ - 引导跟随界面语言和主题，使用中文、英文分别搭配浅色、深色外观的四套 Figma 插图。导出画布包含完整插图范围，Finder 插图在两种主题下使用一致的纵向渐变。
+ 
+-- Web 登录要求页面 origin 为回环 HTTP（`localhost`、`127.0.0.1` 或 `[::1]`），因为 Host 只接受这些回调 origin。经 `--trusted-host` 或 HTTPS 反向代理访问的 Web UI 仍显示登录入口，但发起登录会进入通用的失败重试状态；这类部署应改为添加 API Key。
++- 页面 origin 与本次尝试的回调 origin 不同时，该页面无法接收 Platform 的回环跳转，因此弹窗会在等待阶段显示一个掩码、关闭自动填充的回调输入框。用户在新标签页完成授权，复制该标签页打不开的 `127.0.0.1` 地址并粘贴；输入框会在请求前清空，被拒绝或过期的链接在框下就地提示且不结束本次尝试，粘贴成功后弹窗保持在等待状态，直到账号流报告已保存的凭据。该地址在复制期间会出现在浏览器地址栏、历史记录，也可能在剪贴板中，这是本弹窗无法控制的；DSH 自身不会记录、持久化、返回或在快照中包含它。
+ 
+ - Platform 视图的弹窗会把文档内其它子节点设为 inert，其中包括 Desktop 拥有的顶栏菜单 host，因此 Application 和 Edit 菜单保持可见，但在视图关闭前无法操作。放行该 host 需要 Desktop 侧提供 inert 契约。
+ 
+diff --git a/packages/client/ui-settings-account/src/client/AccountMenu.tsx b/packages/client/ui-settings-account/src/client/AccountMenu.tsx
+index 1972e80b..f416bf42 100644
+--- a/packages/client/ui-settings-account/src/client/AccountMenu.tsx
++++ b/packages/client/ui-settings-account/src/client/AccountMenu.tsx
+@@ -22,7 +22,7 @@ export type AccountMenuProps = PropsRuntime<'settings.launcher'> & PropsLocale<'
+ export function AccountMenu({
+   subscribeSessionExpired, subscribeModelSignInRequired, wide, settingsShortcut, openSettings, openOnboarding, settingsOpen,
+   useAccount, useTheme, signOut, hasRunningAccountTasks, refreshAccount,
+-  contactUs, showLogin, start, cancel, avatarFailed, t,
++  contactUs, showLogin, start, cancel, completeRelay, pageOrigin, avatarFailed, t,
+ }: AccountMenuProps) {
+   // The launcher outlives the panel, so a false-to-true edge is one Settings entry:
+   // re-renders, section switches and tab switches inside one open must not read again.
+@@ -81,7 +81,7 @@ export function AccountMenu({
+         else void requestSignOut()
+       }} />
+     {account.loginVisible && !account.onboarding && <SignInDialog account={account} colorScheme={colorScheme}
+-      start={start} cancel={cancel} t={t}
++      start={start} cancel={cancel} completeRelay={completeRelay} pageOrigin={pageOrigin} t={t}
+       close={() => { showLogin(false) }} useApiKey={() => { showLogin(false); openOnboarding('deepseek-official') }} />}
+     {signedIn && signOutImpact !== undefined && <SignOutDialog running={signOutImpact} signOut={signOut}
+       close={() => { setSignOutImpact(undefined) }} t={t} />}
+diff --git a/packages/client/ui-settings-account/src/client/AccountOnboarding.tsx b/packages/client/ui-settings-account/src/client/AccountOnboarding.tsx
+index e07c81c6..fdff9589 100644
+--- a/packages/client/ui-settings-account/src/client/AccountOnboarding.tsx
++++ b/packages/client/ui-settings-account/src/client/AccountOnboarding.tsx
+@@ -6,13 +6,15 @@ import type { AccountSectionInjected } from './AccountSection.tsx'
+ import { SignInDialog } from './SignInDialog.tsx'
+ 
+ /** @param props - onboarding completion, account state and actions. @returns account dialog while signed out. */
+-export function AccountOnboarding({ complete, useApiKey, useAccount, useTheme, setOnboarding, showLogin, start, cancel, t }:
+-  PropsRuntime<'settings.models.sign-in'> & PropsLocale<'settings.account'> & InjectFace<AccountSectionInjected>) {
++export function AccountOnboarding({
++  complete, useApiKey, useAccount, useTheme, setOnboarding, showLogin, start, cancel, completeRelay, pageOrigin, t,
++}: PropsRuntime<'settings.models.sign-in'> & PropsLocale<'settings.account'> & InjectFace<AccountSectionInjected>) {
+   const account = useAccount(value => value)
+   const colorScheme = useTheme(snapshot => snapshot.active.colorScheme)
+   useEffect(() => { setOnboarding(true); return () => { setOnboarding(false) } }, [setOnboarding])
+   useEffect(() => { if (account.view?.status === 'credential-stored') complete() }, [account.view?.status, complete])
+   if (!account.view || account.view.status === 'credential-stored') return null
+-  return <SignInDialog account={account} colorScheme={colorScheme} start={start} cancel={cancel} t={t}
++  return <SignInDialog account={account} colorScheme={colorScheme} start={start} cancel={cancel}
++    completeRelay={completeRelay} pageOrigin={pageOrigin} t={t}
+     close={() => { showLogin(false); complete() }} useApiKey={() => { showLogin(false); useApiKey() }} />
+ }
 diff --git a/packages/client/ui-settings-account/src/client/AccountSection.tsx b/packages/client/ui-settings-account/src/client/AccountSection.tsx
-index d2a4674e..36356d7a 100644
+index d2a4674e..bc3fca89 100644
 --- a/packages/client/ui-settings-account/src/client/AccountSection.tsx
 +++ b/packages/client/ui-settings-account/src/client/AccountSection.tsx
+@@ -2,7 +2,7 @@
+ import { Big } from 'big.js'
+ import { useEffect, useRef, useState, type MouseEvent } from 'react'
+ import { Button, IconRightUpOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+-import type { AccountDetails, AccountView, SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account/types'
++import type { AccountDetails, AccountView, SignInAttemptId, SignInRelayOutcome } from '@deepseek-ai/dsh-deepseek-account/types'
+ import type { PropsRuntime, PropsLocale, InjectFace, HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
+ import type { ThemeSnapshot } from '@deepseek-ai/dsh-client-ui-theme/client'
+ import type { PlatformPage, PlatformPages } from './platform-pages.ts'
 @@ -63,6 +63,10 @@ export interface AccountSectionInjected {
     * @returns after the account queries settle; image loading completes independently.
     */
@@ -1809,7 +3097,22 @@ index d2a4674e..36356d7a 100644
    /** Open the external support questionnaire with the account, build and environment sampled by this click. */
    contactUs: () => void
    /** Open or dismiss the login dialog. */
-@@ -82,7 +86,9 @@ export interface AccountSectionInjected {
+@@ -73,6 +77,14 @@ export interface AccountSectionInjected {
+   start: () => Promise<void>
+   /** @param id - attempt to cancel. @returns after cancellation or an already-admitted commit. */
+   cancel: (id: SignInAttemptId) => Promise<void>
++  /** Origin of the page this plugin runs in, compared with an attempt's callback origin. */
++  pageOrigin: string
++  /** Submit the callback URL a remote browser could not deliver.
++   * @param id - waiting remote attempt.
++   * @param callbackUrl - pasted callback URL; the Host discards it after the replay.
++   * @returns the Host's safe outcome, so the dialog can keep the attempt open on a rejected link.
++   */
++  completeRelay: (id: SignInAttemptId, callbackUrl: string) => Promise<SignInRelayOutcome>
+   /** @returns whether a running task currently uses the account token. */
+   hasRunningAccountTasks: () => Promise<boolean>
+   /** @returns after local account credentials are removed. */
+@@ -82,7 +94,9 @@ export interface AccountSectionInjected {
  export type AccountSectionProps =
    PropsRuntime<'settings.section'> & PropsLocale<'settings.account'> & InjectFace<AccountSectionInjected>
  /** @param props - localized actions, account subscription, and the shared Platform page channel. @returns account settings UI. */
@@ -1820,7 +3123,7 @@ index d2a4674e..36356d7a 100644
    const { view: state, details, avatar, failed: streamFailed } = useAccount(value => value)
    const colorScheme = useTheme(snapshot => snapshot.active.colorScheme)
    // The shared host owns the native view; this page holds only its own request,
-@@ -138,6 +144,22 @@ export function AccountSection({ t, useAccount, useTheme, start, cancel, openPla
+@@ -138,6 +152,22 @@ export function AccountSection({ t, useAccount, useTheme, start, cancel, openPla
      : attempt?.phase === 'expired' ? t('expired')
        : active ? t(attempt.phase === 'initializing' ? 'initializing' : attempt.phase === 'waiting-browser' ? 'waiting' : 'completing')
          : signedIn ? profile?.contact ?? t(details?.profile === undefined ? 'loading' : 'profileUnavailable') : t('signInDescription')
@@ -1843,7 +3146,7 @@ index d2a4674e..36356d7a 100644
    if (!signedIn && !active) return (
      <section className={css.signedOut} aria-label={t('nav')}>
        <div className={css.signedOutContent}>
-@@ -147,7 +169,7 @@ export function AccountSection({ t, useAccount, useTheme, start, cancel, openPla
+@@ -147,7 +177,7 @@ export function AccountSection({ t, useAccount, useTheme, start, cancel, openPla
              {failed || streamFailed ? t('failed') : t('settingsSignedOutDescription')}
            </span>
          </div>
@@ -1852,7 +3155,7 @@ index d2a4674e..36356d7a 100644
            onClick={() => { void run(start) }}>{t('signIn')}</Button>
        </div>
      </section>
-@@ -207,7 +229,7 @@ export function AccountSection({ t, useAccount, useTheme, start, cancel, openPla
+@@ -207,7 +237,7 @@ export function AccountSection({ t, useAccount, useTheme, start, cancel, openPla
            <span className={css.secondary}>{t('more')}</span>
            <div className={css.links}>
              {platformLink(t('usage'), css.linkButton)}
@@ -1861,10 +3164,171 @@ index d2a4674e..36356d7a 100644
                target="_blank" rel="noreferrer"
                onClick={(event) => { if (openPlatformPage !== undefined && signedIn) { event.preventDefault(); showPage(openPlatformPage, 'top-up') } }}>{t('topUp')}</a>
            </div>
+diff --git a/packages/client/ui-settings-account/src/client/SignInDialog.module.css b/packages/client/ui-settings-account/src/client/SignInDialog.module.css
+index f9e5a031..d8b709f8 100644
+--- a/packages/client/ui-settings-account/src/client/SignInDialog.module.css
++++ b/packages/client/ui-settings-account/src/client/SignInDialog.module.css
+@@ -18,3 +18,13 @@
+ @media (prefers-reduced-motion: reduce) {
+   .spinner { animation: none; }
+ }
++.relay { box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; margin: 14px 24px 0; padding: 12px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); }
++.relayLabel { font-size: 13px; line-height: 20px; font-weight: 500; color: var(--dsw-alias-label-primary); }
++.relayRow { display: flex; align-items: center; gap: 8px; }
++.relayInput { box-sizing: border-box; flex: 1; min-width: 0; height: 36px; padding: 0 10px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 20px; }
++.relayInput::placeholder { color: var(--dsw-alias-label-tertiary); }
++.relayInput:focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 1px; }
++.relayInput:disabled { opacity: 0.6; }
++.relaySubmit { box-sizing: border-box; flex: none; height: 36px; padding: 0 16px; border-radius: var(--dsw-radius-md); font-size: 14px; line-height: 22px; font-weight: 500; }
++.relayHint { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary); }
++.relayError { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-state-error-primary); }
+diff --git a/packages/client/ui-settings-account/src/client/SignInDialog.tsx b/packages/client/ui-settings-account/src/client/SignInDialog.tsx
+index 77441cae..d1110a90 100644
+--- a/packages/client/ui-settings-account/src/client/SignInDialog.tsx
++++ b/packages/client/ui-settings-account/src/client/SignInDialog.tsx
+@@ -1,19 +1,35 @@
+ /** Account authorization dialog; errors allow retry after cancelling any active attempt. */
+-import { useEffect, useState } from 'react'
++import { useEffect, useState, type FormEvent } from 'react'
+ import { Button, IconCloseOutlineRegular, IconLoadingOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+ import type { AccountSnapshot } from './AccountSection.tsx'
+-import type { SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account/types'
++import type { SignInAttemptId, SignInRelayOutcome } from '@deepseek-ai/dsh-deepseek-account/types'
+ import type { AccountKey } from './locales.ts'
+ import { authorizeUrlWithTheme } from './authorize-url.ts'
+ import css from './SignInDialog.module.css'
+ 
++/** Relay rejection keys, rendered under the paste field without ending the attempt. */
++type RelayFailure = Extract<SignInRelayOutcome, { outcome: 'rejected' }>['reason']
++/** The failure that belongs to `id`, or null when it was reported for another attempt. */
++const relayFailureFor = (
++  failure: { readonly id: SignInAttemptId; readonly reason: RelayFailure | 'unreachable' } | null,
++  id: SignInAttemptId | undefined,
++): RelayFailure | 'unreachable' | null => failure !== null && failure.id === id ? failure.reason : null
++/** `unreachable` is this surface's own answer when the RPC itself failed; the Host never returns it. */
++const RELAY_FAILURE_KEY: Record<RelayFailure | 'unreachable', AccountKey> = {
++  invalid: 'relayInvalid', stale: 'relayStale', unreachable: 'failed',
++}
++
+ /** @param props - safe account state, localized copy, and user actions. @returns login dialog. */
+-export function SignInDialog({ account, colorScheme, start, cancel, close, useApiKey, t }: {
++export function SignInDialog({ account, colorScheme, start, cancel, completeRelay, pageOrigin, close, useApiKey, t }: {
+   account: AccountSnapshot
+   /** Resolved scheme of the active application theme; the copied link carries it. */
+   colorScheme: 'light' | 'dark'
+   start: () => Promise<void>
+   cancel: (id: SignInAttemptId) => Promise<void>
++  /** Submit a callback URL a remote browser could not deliver; resolves with the Host's safe outcome. */
++  completeRelay: (id: SignInAttemptId, callbackUrl: string) => Promise<SignInRelayOutcome>
++  /** Origin of the page showing this dialog; a callback origin it cannot reach needs the relay. */
++  pageOrigin: string
+   close: () => void
+   useApiKey: () => void
+   t: (key: AccountKey) => string
+@@ -21,6 +37,12 @@ export function SignInDialog({ account, colorScheme, start, cancel, close, useAp
+   const [busy, setBusy] = useState(false)
+   const [failed, setFailed] = useState(false)
+   const [copyResult, setCopyResult] = useState<{ messageKey: 'copiedLink' | 'copyFailed' } | null>(null)
++  // Relay state is tagged with the attempt it belongs to, so a completion that lands
++  // after another attempt took over is ignored instead of reporting on the replacement,
++  // and a draft typed for one attempt can never render under the next one.
++  const [relayDraft, setRelayDraft] = useState<{ id: SignInAttemptId; url: string } | null>(null)
++  const [relaySendingId, setRelaySendingId] = useState<SignInAttemptId | null>(null)
++  const [relayFailureState, setRelayFailure] = useState<{ id: SignInAttemptId; reason: RelayFailure | 'unreachable' } | null>(null)
+   const attempt = account.view?.attempt
+   useEffect(() => { setCopyResult(null) }, [attempt?.id, attempt?.authorizeUrl])
+   useEffect(() => {
+@@ -28,6 +50,11 @@ export function SignInDialog({ account, colorScheme, start, cancel, close, useAp
+     const timer = setTimeout(() => { setCopyResult(null) }, 2000)
+     return () => { clearTimeout(timer) }
+   }, [copyResult])
++  // Derived from the current attempt id rather than cleared by an effect: a new attempt
++  // renders an empty field and no message in the same commit, never one frame later.
++  const relayUrl = relayDraft !== null && relayDraft.id === attempt?.id ? relayDraft.url : ''
++  const relaySending = relaySendingId !== null && relaySendingId === attempt?.id
++  const relayFailure = relayFailureFor(relayFailureState, attempt?.id)
+   const authorizeUrl = attempt?.authorizeUrl
+   const phase = attempt?.phase
+   const active = busy || phase === 'initializing' || phase === 'waiting-browser' || phase === 'exchanging' || phase === 'committing'
+@@ -38,6 +65,12 @@ export function SignInDialog({ account, colorScheme, start, cancel, close, useAp
+     && phase === 'failed' && attempt?.errorCode === 'no-response' ? 'noResponse' : 'failed'
+   const waiting = active && !error
+   const committing = phase === 'committing'
++  // The Host publishes where this attempt's callback lands. A page on that exact
++  // origin delivers it automatically, so only a different origin needs the relay —
++  // including a client that joined an attempt started somewhere else. Every other
++  // phase renders no field at all.
++  const relay = attempt?.callbackOrigin !== undefined && attempt.callbackPath !== undefined
++    && attempt.callbackOrigin !== pageOrigin && attempt.phase === 'waiting-browser' && !error ? attempt : undefined
+   useEffect(() => { if (account.view?.status === 'credential-stored') close() }, [account.view?.status, close])
+   const run = async (action: () => Promise<void>) => {
+     setBusy(true)
+@@ -59,6 +92,24 @@ export function SignInDialog({ account, colorScheme, start, cancel, close, useAp
+       setCopyResult({ messageKey: 'copiedLink' })
+     } catch { setCopyResult({ messageKey: 'copyFailed' }) }
+   }
++  const submitRelay = (event: FormEvent<HTMLFormElement>): void => {
++    event.preventDefault()
++    if (attempt == null || relay === undefined || relaySending) return
++    const value = relayUrl.trim()
++    if (value === '') return
++    const submitted = attempt.id
++    // The URL is handed to the Host once and dropped here immediately: neither the
++    // field nor this component retains the callback code. Every state update below is
++    // tagged with the attempt that was submitted, so a late settlement cannot speak for
++    // a newer attempt.
++    setRelayDraft({ id: submitted, url: '' })
++    setRelaySendingId(submitted)
++    setRelayFailure(null)
++    void completeRelay(submitted, value).then((outcome) => {
++      if (outcome.outcome === 'rejected') setRelayFailure({ id: submitted, reason: outcome.reason })
++    }, () => { setRelayFailure({ id: submitted, reason: 'unreachable' }) })
++      .finally(() => { setRelaySendingId(current => current === submitted ? null : current) })
++  }
+   const title = error ? t('failureTitle') : active ? t('browserTitle') : expired ? t('timeoutTitle') : t('loginTitle')
+   return <Modal open headless title={title} onClose={dismiss} className={css.dialog as string}>
+     <div className={css.content}>
+@@ -76,6 +127,27 @@ export function SignInDialog({ account, colorScheme, start, cancel, close, useAp
+       </p> : <p className={css.description}>
+         {error ? t(failureKey) : expired ? t('timeoutDescription') : t('loginDescription')}
+       </p>}
++      {relay !== undefined && <form className={css.relay} onSubmit={submitRelay}>
++        <label className={css.relayLabel} htmlFor="account-relay-url">{t('relayLabel')}</label>
++        <div className={css.relayRow}>
++          <input id="account-relay-url" className={css.relayInput} type="password" value={relayUrl}
++            autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} dir="ltr"
++            aria-describedby="account-relay-hint"
++            placeholder={`${relay.callbackOrigin}${relay.callbackPath}`}
++            disabled={relaySending}
++            onChange={(event) => {
++              if (attempt != null) setRelayDraft({ id: attempt.id, url: event.target.value })
++              setRelayFailure(null)
++            }} />
++          <Button variant="primary" type="submit" className={css.relaySubmit}
++            disabled={relaySending || relayUrl.trim() === ''}>
++            {relaySending ? t('relaySending') : t('relaySubmit')}
++          </Button>
++        </div>
++        <p className={css.relayHint} id="account-relay-hint">{t('relayHint')}</p>
++        {relayFailure !== null
++          && <p className={css.relayError} role="alert">{t(RELAY_FAILURE_KEY[relayFailure])}</p>}
++      </form>}
+     </div>
+     <div className={css.actions}>
+       <Button variant="outline" className={css.secondaryButton} disabled={committing || busy}
 diff --git a/packages/client/ui-settings-account/src/client/index.ts b/packages/client/ui-settings-account/src/client/index.ts
-index e680e1cb..6a402435 100644
+index e680e1cb..dd3e1f42 100644
 --- a/packages/client/ui-settings-account/src/client/index.ts
 +++ b/packages/client/ui-settings-account/src/client/index.ts
+@@ -10,7 +10,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
+ import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
+ import type {} from '@deepseek-ai/dsh-api-remote-access/client'
+ import type {} from '@deepseek-ai/dsh-api-remotes/client'
+-import type { AccountUpdate, AccountDetails } from '@deepseek-ai/dsh-deepseek-account/types'
++import type { AccountUpdate, AccountDetails, SignInRelayOutcome } from '@deepseek-ai/dsh-deepseek-account/types'
+ import type { OnboardingChange } from './onboarding-contract.ts'
+ import type { PlatformBridge } from './PlatformOverlay.tsx'
+ import { ContactConfig, CONTACT_CONFIG_GLOBAL } from '../contact-config.ts'
 @@ -96,8 +96,13 @@ export function apply(ctx: Context): void {
      return request
    }
@@ -1909,7 +3373,14 @@ index e680e1cb..6a402435 100644
    /**
     * Narrow the shared channel to one surface's post-return read: only a viewer
     * returning from top-up re-reads, so a superseded page or a plugin teardown
-@@ -184,6 +201,7 @@ export function apply(ctx: Context): void {
+@@ -179,11 +196,14 @@ export function apply(ctx: Context): void {
+       if (reason === 'returned' && page === 'top-up') void refreshAfterReturn(refreshing, reRead)
+     })
+   const operations: AccountSectionInjected = {
++    // Stable for the page's lifetime; a callback on any other origin needs the relay.
++    pageOrigin: window.location.origin,
+     avatarFailed: (value) => { avatar.failed(value) },
+     subscribeSessionExpired: listener => ctx.remote.$on('deepseek-account/session-expired', listener),
      subscribeModelSignInRequired: listener => ctx.remote.$on('deepseek-account/model-sign-in-required', listener),
      ...nativePlatform === undefined ? {} : { openPlatformPage: platformPageOpener(refreshAccount) },
      refreshAccount,
@@ -1917,7 +3388,26 @@ index e680e1cb..6a402435 100644
      contactUs() {
        // Sample the account, build and environment before awaiting native information, so
        // a profile the read outlasts cannot replace the UID this click reported.
-@@ -322,7 +340,9 @@ export function apply(ctx: Context): void {
+@@ -246,6 +266,18 @@ export function apply(ctx: Context): void {
+       }
+     },
+     async cancel(id) { const result = await ctx.remote.account.cancelSignIn(id); if (!result.ok) throw new Error('account cancel failed') },
++    /**
++     * Hand a remote callback URL to the Host once. Nothing is retained here: the value
++     * goes straight into the RPC, and the dialog clears its field before this resolves.
++     * @param id - waiting remote attempt.
++     * @param callbackUrl - pasted callback URL.
++     * @returns the Host's safe outcome.
++     */
++    async completeRelay(id, callbackUrl): Promise<SignInRelayOutcome> {
++      const result = await ctx.remote.account.completeRemoteSignIn(id, callbackUrl)
++      if (!result.ok) throw new Error('account relay failed')
++      return result.value
++    },
+     async hasRunningAccountTasks() {
+       const result = await ctx.remote.account.hasRunningAccountTasks()
+       if (!result.ok) throw new Error('account task query failed')
+@@ -322,7 +354,9 @@ export function apply(ctx: Context): void {
    ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('settings.section', () => {
      let unregister: (() => void) | undefined
      const update = () => {
@@ -1929,10 +3419,22 @@ index e680e1cb..6a402435 100644
            name: 'settings.section', id: 'account', order: -10, label: () => t('nav'),
            locale: 'settings.account', inject: () => operations,
 diff --git a/packages/client/ui-settings-account/src/client/locales.ts b/packages/client/ui-settings-account/src/client/locales.ts
-index 1e5efc5b..b57f3fa9 100644
+index 1e5efc5b..984e4ce2 100644
 --- a/packages/client/ui-settings-account/src/client/locales.ts
 +++ b/packages/client/ui-settings-account/src/client/locales.ts
-@@ -28,6 +28,7 @@ export const en = {
+@@ -10,6 +10,11 @@ export const en = {
+   loginTitle: 'Get started', loginDescription: 'Sign in to your DeepSeek account or add an API Key to get started. Your projects and files are stored locally.',
+   browserTitle: 'Waiting for sign in', browserPrompt: 'Page did not open automatically? ', copyLink: 'Copy sign-in link', copiedLink: 'Link copied', copyFailed: 'Copy failed',
+   browserDescription: ', then open it in your browser to finish signing in.',
++  relayLabel: 'Callback link',
++  relayHint: 'This browser cannot receive the sign-in callback. The new tab will fail to open a 127.0.0.1 address — copy that address and paste it here.',
++  relaySubmit: 'Complete sign-in', relaySending: 'Completing…',
++  relayInvalid: 'That link is not a valid callback for this sign-in.',
++  relayStale: 'This sign-in is no longer waiting for a callback.',
+   timeoutTitle: 'Sign in timed out', timeoutDescription: 'Sign in again to continue.',
+   failureTitle: 'Could not sign in',
+   platformFailed: 'Could not complete the operation. Try again.', platformRetry: 'Retry',
+@@ -28,6 +33,7 @@ export const en = {
    settingsSignedOutDescription: 'Sign in to DeepSeek Harness to get your dedicated API Key',
    signInDescription: 'Use your DeepSeek account to get started.',
    profileUnavailable: 'Account details are not available yet.',
@@ -1940,7 +3442,19 @@ index 1e5efc5b..b57f3fa9 100644
    balance: 'Topped-up balance', bonusBalance: 'Granted balance', balanceUnavailable: 'View on Platform', balanceSignedOut: 'Sign in to view',
    accountInfo: 'More account information', more: 'More', usage: 'View usage', topUp: 'Top up',
    quotaTitle: 'No balance available',
-@@ -63,6 +64,7 @@ export const zh: Record<AccountKey, string> = {
+@@ -45,6 +51,11 @@ export const zh: Record<AccountKey, string> = {
+   loginTitle: '开始使用', loginDescription: '登录 DeepSeek 账号，或添加 API Key，即可开始使用。你的项目和文件保存在本地。',
+   browserTitle: '等待登录', browserPrompt: '没有自动打开新页面？', copyLink: '复制登录链接', copiedLink: '链接已复制', copyFailed: '复制失败',
+   browserDescription: '，手动打开登录页完成登录。',
++  relayLabel: '回调链接',
++  relayHint: '当前浏览器无法接收登录回调。登录后新标签页会打不开一个 127.0.0.1 地址，请复制该地址并粘贴到这里。',
++  relaySubmit: '完成登录', relaySending: '正在完成…',
++  relayInvalid: '该链接不是本次登录的有效回调。',
++  relayStale: '本次登录已不再等待回调。',
+   timeoutTitle: '登录已超时', timeoutDescription: '请重新登录后继续操作。',
+   failureTitle: '登录失败',
+   platformFailed: '操作未完成，请重试', platformRetry: '重试',
+@@ -63,6 +74,7 @@ export const zh: Record<AccountKey, string> = {
    settingsSignedOutDescription: '登录 DeepSeek Harness 账号获取专属 API Key',
    signInDescription: '登录 DeepSeek 账号以开始使用',
    profileUnavailable: '账号资料暂不可用',
@@ -1948,7 +3462,20 @@ index 1e5efc5b..b57f3fa9 100644
    balance: '充值余额', bonusBalance: '赠金余额', balanceUnavailable: '前往开放平台查看', balanceSignedOut: '登录后查看',
    accountInfo: '更多账号信息', more: '更多', usage: '查询用量', topUp: '充值',
    quotaTitle: '当前无可用余额',
-@@ -116,6 +118,9 @@ export const ja = {
+@@ -86,6 +98,12 @@ export const ja = {
+   'copiedLink': 'リンクをコピーしました',
+   'copyFailed': 'コピーに失敗しました',
+   'browserDescription': 'をコピーし、ブラウザで開いてログインを完了してください。',
++  'relayLabel': 'コールバックリンク',
++  'relayHint': 'このブラウザはログインのコールバックを受け取れません。新しいタブでは 127.0.0.1 のアドレスを開けないため、そのアドレスをコピーしてここに貼り付けてください。',
++  'relaySubmit': 'ログインを完了',
++  'relaySending': '完了しています…',
++  'relayInvalid': 'このリンクは今回のログインの有効なコールバックではありません。',
++  'relayStale': 'このログインはコールバックを待機していません。',
+   'timeoutTitle': 'ログインがタイムアウトしました',
+   'timeoutDescription': '続行するには再ログインしてください。',
+   'failureTitle': 'ログインできませんでした',
+@@ -116,6 +134,9 @@ export const ja = {
    'settingsSignedOutDescription': 'DeepSeek Harness にログインして専用の API Key を取得してください',
    'signInDescription': 'DeepSeek アカウントで始めましょう。',
    'profileUnavailable': 'アカウント情報はまだ利用できません。',
@@ -1958,7 +3485,19 @@ index 1e5efc5b..b57f3fa9 100644
    'balance': 'チャージ残高',
    'bonusBalance': '付与残高',
    'balanceUnavailable': 'Platform で表示',
-@@ -156,6 +161,7 @@ export const es = {
+@@ -138,6 +159,11 @@ export const es = {
+   loginTitle: 'empezar', loginDescription: 'Inicie sesión en su cuenta DeepSeek o agregue una clave API para comenzar. Sus proyectos y archivos se almacenan localmente.',
+   browserTitle: 'Esperando iniciar sesión', browserPrompt: '¿La página no se abrió automáticamente? ', copyLink: 'Copiar enlace de inicio de sesión', copiedLink: 'Enlace copiado', copyFailed: 'Copia fallida',
+   browserDescription: ', luego ábrelo en tu navegador para terminar de iniciar sesión.',
++  relayLabel: 'Enlace de callback',
++  relayHint: 'Este navegador no puede recibir el callback del inicio de sesión. La nueva pestaña no podrá abrir una dirección 127.0.0.1: copia esa dirección y pégala aquí.',
++  relaySubmit: 'Completar inicio de sesión', relaySending: 'Completando…',
++  relayInvalid: 'Ese enlace no es un callback válido para este inicio de sesión.',
++  relayStale: 'Este inicio de sesión ya no espera un callback.',
+   timeoutTitle: 'Se agotó el tiempo de inicio de sesión', timeoutDescription: 'Inicia sesión nuevamente para continuar.',
+   failureTitle: 'No se pudo iniciar sesión',
+   platformFailed: 'No se pudo completar la operación. Intentar otra vez.', platformRetry: 'Reintentar',
+@@ -156,6 +182,7 @@ export const es = {
    settingsSignedOutDescription: 'Inicie sesión en DeepSeek Harness para obtener su clave API dedicada',
    signInDescription: 'Utilice su cuenta DeepSeek para comenzar.',
    profileUnavailable: 'Los detalles de la cuenta aún no están disponibles.',
@@ -1966,7 +3505,19 @@ index 1e5efc5b..b57f3fa9 100644
    balance: 'Saldo recargado', bonusBalance: 'Saldo concedido', balanceUnavailable: 'Ver en plataforma', balanceSignedOut: 'Inicia sesión para ver',
    accountInfo: 'Más información de la cuenta', more: 'Más', usage: 'Ver uso', topUp: 'Recargar',
    quotaTitle: 'No hay saldo disponible',
-@@ -190,6 +196,7 @@ export const fr = {
+@@ -172,6 +199,11 @@ export const fr = {
+   loginTitle: 'Commencez', loginDescription: 'Connectez-vous à votre compte DeepSeek ou ajoutez une clé API pour commencer. Vos projets et fichiers sont stockés localement.',
+   browserTitle: 'En attente de connexion', browserPrompt: "La page ne s'est pas ouverte automatiquement ? ", copyLink: 'Copier le lien de connexion', copiedLink: 'Lien copié', copyFailed: 'Échec de la copie',
+   browserDescription: ', puis ouvrez-le dans votre navigateur pour terminer la connexion.',
++  relayLabel: 'Lien de rappel',
++  relayHint: 'Ce navigateur ne peut pas recevoir le rappel de connexion. Le nouvel onglet ne pourra pas ouvrir une adresse 127.0.0.1 : copiez cette adresse et collez-la ici.',
++  relaySubmit: 'Terminer la connexion', relaySending: 'Finalisation…',
++  relayInvalid: 'Ce lien n’est pas un rappel valide pour cette connexion.',
++  relayStale: 'Cette connexion n’attend plus de rappel.',
+   timeoutTitle: 'La connexion a expiré', timeoutDescription: 'Connectez-vous à nouveau pour continuer.',
+   failureTitle: 'Impossible de se connecter',
+   platformFailed: "Impossible de terminer l'opération. Essayer à nouveau.", platformRetry: 'Réessayer',
+@@ -190,6 +222,7 @@ export const fr = {
    settingsSignedOutDescription: 'Connectez-vous à DeepSeek Harness pour obtenir votre clé API dédiée',
    signInDescription: 'Utilisez votre compte DeepSeek pour commencer.',
    profileUnavailable: 'Les détails du compte ne sont pas encore disponibles.',
@@ -1974,7 +3525,19 @@ index 1e5efc5b..b57f3fa9 100644
    balance: 'Solde rechargé', bonusBalance: 'Solde accordé', balanceUnavailable: 'Afficher sur la plateforme', balanceSignedOut: 'Connectez-vous pour voir',
    accountInfo: "Plus d'informations sur le compte", more: 'Plus', usage: "Afficher l'utilisation", topUp: 'Recharger',
    quotaTitle: 'Aucun solde disponible',
-@@ -224,6 +231,7 @@ export const de = {
+@@ -206,6 +239,11 @@ export const de = {
+   loginTitle: 'Fangen Sie an', loginDescription: 'Melden Sie sich bei Ihrem DeepSeek-Konto an oder fügen Sie einen API-Schlüssel hinzu, um loszulegen. Ihre Projekte und Dateien werden lokal gespeichert.',
+   browserTitle: 'Warten auf die Anmeldung', browserPrompt: 'Seite wurde nicht automatisch geöffnet? ', copyLink: 'Anmeldelink kopieren', copiedLink: 'Link kopiert', copyFailed: 'Das Kopieren ist fehlgeschlagen',
+   browserDescription: ', und öffnen Sie es dann in Ihrem Browser, um die Anmeldung abzuschließen.',
++  relayLabel: 'Callback-Link',
++  relayHint: 'Dieser Browser kann den Anmelde-Callback nicht empfangen. Der neue Tab kann keine 127.0.0.1-Adresse öffnen – kopieren Sie diese Adresse und fügen Sie sie hier ein.',
++  relaySubmit: 'Anmeldung abschließen', relaySending: 'Wird abgeschlossen…',
++  relayInvalid: 'Dieser Link ist kein gültiger Callback für diese Anmeldung.',
++  relayStale: 'Diese Anmeldung wartet nicht mehr auf einen Callback.',
+   timeoutTitle: 'Zeitüberschreitung bei der Anmeldung', timeoutDescription: 'Melden Sie sich erneut an, um fortzufahren.',
+   failureTitle: 'Konnte mich nicht anmelden',
+   platformFailed: 'Der Vorgang konnte nicht abgeschlossen werden. Versuchen Sie es erneut.', platformRetry: 'Erneut versuchen',
+@@ -224,6 +262,7 @@ export const de = {
    settingsSignedOutDescription: 'Melden Sie sich bei DeepSeek Harness an, um Ihren dedizierten API-Schlüssel zu erhalten',
    signInDescription: 'Verwenden Sie Ihr DeepSeek-Konto, um loszulegen.',
    profileUnavailable: 'Kontodaten sind noch nicht verfügbar.',
@@ -1982,7 +3545,19 @@ index 1e5efc5b..b57f3fa9 100644
    balance: 'Aufgeladenes Guthaben', bonusBalance: 'Gewährte Balance', balanceUnavailable: 'Auf der Plattform ansehen', balanceSignedOut: 'Melden Sie sich an, um es anzuzeigen',
    accountInfo: 'Weitere Kontoinformationen', more: 'Mehr', usage: 'Nutzung anzeigen', topUp: 'Auffüllen',
    quotaTitle: 'Kein Guthaben verfügbar',
-@@ -258,6 +266,7 @@ export const ru = {
+@@ -240,6 +279,11 @@ export const ru = {
+   loginTitle: 'Начать', loginDescription: 'Войдите в свою учетную запись DeepSeek или добавьте ключ API, чтобы начать. Ваши проекты и файлы хранятся локально.',
+   browserTitle: 'Ожидание входа в систему', browserPrompt: 'Страница не открылась автоматически? ', copyLink: 'Скопировать ссылку для входа', copiedLink: 'Ссылка скопирована', copyFailed: 'Не удалось скопировать',
+   browserDescription: ', затем откройте его в браузере, чтобы завершить вход.',
++  relayLabel: 'Ссылка обратного вызова',
++  relayHint: 'Этот браузер не может получить обратный вызов входа. Новая вкладка не сможет открыть адрес 127.0.0.1 — скопируйте этот адрес и вставьте его здесь.',
++  relaySubmit: 'Завершить вход', relaySending: 'Завершение…',
++  relayInvalid: 'Эта ссылка не является допустимым обратным вызовом для этого входа.',
++  relayStale: 'Этот вход больше не ожидает обратного вызова.',
+   timeoutTitle: 'Время входа в систему истекло', timeoutDescription: 'Войдите еще раз, чтобы продолжить.',
+   failureTitle: 'Не удалось войти в систему',
+   platformFailed: 'Не удалось завершить операцию. Попробуйте еще раз.', platformRetry: 'Повторить',
+@@ -258,6 +302,7 @@ export const ru = {
    settingsSignedOutDescription: 'Войдите в DeepSeek Harness, чтобы получить специальный ключ API.',
    signInDescription: 'Используйте свою учетную запись DeepSeek, чтобы начать.',
    profileUnavailable: 'Детали аккаунта пока недоступны.',
@@ -1990,7 +3565,19 @@ index 1e5efc5b..b57f3fa9 100644
    balance: 'Пополненный баланс', bonusBalance: 'Предоставленный баланс', balanceUnavailable: 'Посмотреть на платформе', balanceSignedOut: 'Войдите, чтобы просмотреть',
    accountInfo: 'Дополнительная информация об аккаунте', more: 'Ещё', usage: 'Посмотреть использование', topUp: 'Пополнить',
    quotaTitle: 'Нет доступного баланса',
-@@ -292,6 +301,7 @@ export const pt = {
+@@ -274,6 +319,11 @@ export const pt = {
+   loginTitle: 'Comece', loginDescription: 'Faça login em sua conta DeepSeek ou adicione uma chave API para começar. Seus projetos e arquivos são armazenados localmente.',
+   browserTitle: 'Aguardando login', browserPrompt: 'A página não abriu automaticamente? ', copyLink: 'Copiar link de login', copiedLink: 'Link copiado', copyFailed: 'Falha na cópia',
+   browserDescription: 'e abra-o no navegador para concluir o login.',
++  relayLabel: 'Link de retorno',
++  relayHint: 'Este navegador não pode receber o retorno do login. A nova aba não conseguirá abrir um endereço 127.0.0.1 — copie esse endereço e cole aqui.',
++  relaySubmit: 'Concluir login', relaySending: 'Concluindo…',
++  relayInvalid: 'Esse link não é um retorno válido para este login.',
++  relayStale: 'Este login não está mais aguardando um retorno.',
+   timeoutTitle: 'O tempo limite de login expirou', timeoutDescription: 'Faça login novamente para continuar.',
+   failureTitle: 'Não foi possível fazer login',
+   platformFailed: 'Não foi possível concluir a operação. Tente novamente.', platformRetry: 'Tentar novamente',
+@@ -292,6 +342,7 @@ export const pt = {
    settingsSignedOutDescription: 'Faça login em DeepSeek Harness para obter sua chave API dedicada',
    signInDescription: 'Use sua conta DeepSeek para começar.',
    profileUnavailable: 'Os detalhes da conta ainda não estão disponíveis.',
@@ -2204,18 +3791,22 @@ index 00000000..6a386fdd
 +  } finally { h.dispose() }
 +})
 diff --git a/packages/client/ui-settings-account/tests/account.client.spec.tsx b/packages/client/ui-settings-account/tests/account.client.spec.tsx
-index dd93b8fa..e5859178 100644
+index dd93b8fa..64e9639e 100644
 --- a/packages/client/ui-settings-account/tests/account.client.spec.tsx
 +++ b/packages/client/ui-settings-account/tests/account.client.spec.tsx
-@@ -39,6 +39,7 @@ function operationsOf(state: Omit<AccountView, 'links'>, details?: Partial<Accou
+@@ -39,8 +39,10 @@ function operationsOf(state: Omit<AccountView, 'links'>, details?: Partial<Accou
      hasRunningAccountTasks: vi.fn(async () => false),
      contactUs: vi.fn(), showLogin: vi.fn(), setOnboarding: vi.fn(),
      refreshAccount: vi.fn(() => Promise.resolve()),
+-    avatarFailed: vi.fn(),
 +    retryAccount: vi.fn(() => Promise.resolve()),
-     avatarFailed: vi.fn(),
++    avatarFailed: vi.fn(), pageOrigin: 'http://localhost:3000',
      start: vi.fn(() => Promise.resolve()), cancel: vi.fn(() => Promise.resolve()), signOut: vi.fn(() => Promise.resolve()),
++    completeRelay: vi.fn(async () => ({ outcome: 'accepted' as const })),
    }
-@@ -63,6 +64,17 @@ function mount(state: Omit<AccountView, 'links'>, copy: typeof en | typeof zh =
+ }
+ 
+@@ -63,6 +65,17 @@ function mount(state: Omit<AccountView, 'links'>, copy: typeof en | typeof zh =
    return operations
  }
  
@@ -2233,7 +3824,7 @@ index dd93b8fa..e5859178 100644
  /** Test scaffold for the shell's host: real page subscription plus the opener's return read. */
  function SharedPlatformHost({ Globals, pages, platform, copy, refreshAccount }: {
    Globals: GlobalStandardProps
-@@ -583,23 +595,31 @@ it('opens the embedded Platform page from a failed balance row on Desktop', asyn
+@@ -583,23 +596,31 @@ it('opens the embedded Platform page from a failed balance row on Desktop', asyn
    expect(screen.queryByRole('button', { name: en.backToHarness })).toBeNull()
  })
  
@@ -2282,29 +3873,270 @@ index dd93b8fa..e5859178 100644
  })
  
  it('dismisses a collapsed menu and hands its login dialog to the API-key onboarding step', async () => {
+diff --git a/packages/client/ui-settings-account/tests/expected/login-relay-en.txt b/packages/client/ui-settings-account/tests/expected/login-relay-en.txt
+new file mode 100644
+index 00000000..0be58554
+--- /dev/null
++++ b/packages/client/ui-settings-account/tests/expected/login-relay-en.txt
+@@ -0,0 +1 @@
++Waiting for sign inPage did not open automatically? Copy sign-in link, then open it in your browser to finish signing in.Callback linkComplete sign-inThis browser cannot receive the sign-in callback. The new tab will fail to open a 127.0.0.1 address — copy that address and paste it here.Cancel
+diff --git a/packages/client/ui-settings-account/tests/expected/login-relay-zh.txt b/packages/client/ui-settings-account/tests/expected/login-relay-zh.txt
+new file mode 100644
+index 00000000..0a41d9fb
+--- /dev/null
++++ b/packages/client/ui-settings-account/tests/expected/login-relay-zh.txt
+@@ -0,0 +1 @@
++等待登录没有自动打开新页面？复制登录链接，手动打开登录页完成登录。回调链接完成登录当前浏览器无法接收登录回调。登录后新标签页会打不开一个 127.0.0.1 地址，请复制该地址并粘贴到这里。取消
 diff --git a/packages/client/ui-settings-account/tests/onboarding.client.spec.tsx b/packages/client/ui-settings-account/tests/onboarding.client.spec.tsx
-index 21523784..33c56653 100644
+index 21523784..58acd376 100644
 --- a/packages/client/ui-settings-account/tests/onboarding.client.spec.tsx
 +++ b/packages/client/ui-settings-account/tests/onboarding.client.spec.tsx
-@@ -34,7 +34,7 @@ it('claims onboarding while loading, offers API key fallback, and completes afte
+@@ -34,8 +34,9 @@ it('claims onboarding while loading, offers API key fallback, and completes afte
      useTheme: <T,>(select: (snapshot: ThemeSnapshot) => T) => select(theme),
      start: vi.fn(async () => {}), cancel: vi.fn(async () => {}), signOut: vi.fn(async () => {}),
      contactUs: vi.fn(), t: makeTranslate(en),
 -    refreshAccount: vi.fn(async () => {}),
+-    avatarFailed: vi.fn(),
 +    refreshAccount: vi.fn(async () => {}), retryAccount: vi.fn(async () => {}),
-     avatarFailed: vi.fn(),
++    avatarFailed: vi.fn(), pageOrigin: 'http://localhost:3000',
++    completeRelay: vi.fn(async () => ({ outcome: 'accepted' as const })),
    }
    const view = render(<AccountOnboarding {...props} />)
+   expect(props.setOnboarding).toHaveBeenCalledExactlyOnceWith(true)
 diff --git a/packages/client/ui-settings-account/tests/quota-notice-hold.client.spec.tsx b/packages/client/ui-settings-account/tests/quota-notice-hold.client.spec.tsx
-index d00a17cf..320c9a35 100644
+index d00a17cf..93436fef 100644
 --- a/packages/client/ui-settings-account/tests/quota-notice-hold.client.spec.tsx
 +++ b/packages/client/ui-settings-account/tests/quota-notice-hold.client.spec.tsx
-@@ -65,7 +65,7 @@ function sectionOperations(account: AccountSnapshot, pages: PlatformPages): Acco
+@@ -65,8 +65,9 @@ function sectionOperations(account: AccountSnapshot, pages: PlatformPages): Acco
        theme: { getSnapshot: () => theme, subscribe: () => () => {} },
      },
      openPlatformPage: pages.open,
 -    refreshAccount: async () => {},
+-    avatarFailed: () => {},
 +    refreshAccount: async () => {}, retryAccount: async () => {},
-     avatarFailed: () => {},
++    avatarFailed: () => {}, pageOrigin: 'http://localhost:3000',
++    completeRelay: async () => ({ outcome: 'accepted' as const }),
  
      hasRunningAccountTasks: async () => false,
+     contactUs: () => {}, showLogin: () => {}, setOnboarding: () => {},
+diff --git a/packages/client/ui-settings-account/tests/sign-in-dialog.client.spec.tsx b/packages/client/ui-settings-account/tests/sign-in-dialog.client.spec.tsx
+index 47e25c4d..babb4106 100644
+--- a/packages/client/ui-settings-account/tests/sign-in-dialog.client.spec.tsx
++++ b/packages/client/ui-settings-account/tests/sign-in-dialog.client.spec.tsx
+@@ -2,18 +2,20 @@
+ /** Login choices, timeout recovery, and manual cancellation. */
+ import { cleanup, fireEvent, render, screen, act } from '@testing-library/react'
+ import { afterEach, expect, it, vi } from 'vitest'
+-import type { AccountView, SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account/types'
++import type { AccountView, SignInAttemptId, SignInRelayOutcome } from '@deepseek-ai/dsh-deepseek-account/types'
+ import { SignInDialog } from '../src/client/SignInDialog.tsx'
+ import { en, zh } from '../src/client/locales.ts'
+ 
+ afterEach(cleanup)
+ const id = 'login-attempt' as SignInAttemptId
+-function dialogProps(attempt: AccountView['attempt'], copy: typeof en | typeof zh = en, colorScheme: 'light' | 'dark' = 'dark') {
++function dialogProps(attempt: AccountView['attempt'], copy: typeof en | typeof zh = en, colorScheme: 'light' | 'dark' = 'dark',
++  pageOrigin = 'http://localhost:3000') {
+   const start = vi.fn(async () => {})
+   const cancel = vi.fn(async () => {})
+   const close = vi.fn()
+   const useApiKey = vi.fn()
+-  return { start, cancel, close, useApiKey, colorScheme, t: (key: keyof typeof en) => copy[key],
++  const completeRelay = vi.fn(async (): Promise<SignInRelayOutcome> => ({ outcome: 'accepted' }))
++  return { start, cancel, close, useApiKey, completeRelay, pageOrigin, colorScheme, t: (key: keyof typeof en) => copy[key],
+     account: { view: { status: 'signed-out' as const, attempt, links: { usageUrl: 'https://platform.deepseek.com/usage', topUpUrl: 'https://platform.deepseek.com/top_up' } }, details: undefined, avatar: undefined, failed: false } }
+ }
+ function mount(attempt: AccountView['attempt'], copy: typeof en | typeof zh = en, colorScheme: 'light' | 'dark' = 'dark') {
+@@ -212,3 +214,133 @@ it('does not reuse network advice for a subsequent start failure', async () => {
+   expect(screen.getByText(en.failed)).toBeTruthy()
+   expect(screen.queryByText(en.noResponse)).toBeNull()
+ })
++
++it.each([en, zh])('shows the callback relay only while a waiting attempt names another origin', async (copy) => {
++  const remote = {
++    id, phase: 'waiting-browser' as const, authorizeUrl: 'https://platform.deepseek.com/dsh/authorize?state=example',
++    callbackOrigin: 'http://127.0.0.1:3079', callbackPath: '/oauth/callback' as const,
++  }
++  const local = { ...remote, callbackOrigin: 'http://localhost:3000' }
++  for (const attempt of [{ ...remote, phase: 'initializing' as const }, { ...remote, phase: 'exchanging' as const },
++    { ...remote, phase: 'committing' as const }, { ...remote, phase: 'succeeded' as const },
++    { ...remote, phase: 'cancelled' as const }, { ...remote, phase: 'expired' as const }, { ...remote, phase: 'failed' as const }]) {
++    const props = mount(attempt, copy)
++    expect(screen.queryByLabelText(copy.relayLabel)).toBeNull()
++    cleanup()
++    expect(props.cancel).not.toHaveBeenCalled()
++  }
++  // The same attempt on the page that owns its callback stays automatic.
++  mount(local, copy)
++  expect(screen.queryByLabelText(copy.relayLabel)).toBeNull()
++  expect(screen.getByRole('button', { name: copy.copyLink })).toBeTruthy()
++  cleanup()
++  // A different page origin needs the relay, and the field names the fixed callback.
++  const props = mount(remote, copy)
++  const field = screen.getByLabelText(copy.relayLabel) as HTMLInputElement
++  expect(field.type).toBe('password')
++  expect(field.getAttribute('autocomplete')).toBe('off')
++  expect(field.getAttribute('spellcheck')).toBe('false')
++  expect(field.placeholder).toBe('http://127.0.0.1:3079/oauth/callback')
++  expect(screen.getByRole('button', { name: copy.relaySubmit }).hasAttribute('disabled')).toBe(true)
++  expect(props.completeRelay).not.toHaveBeenCalled()
++  await expect(`${screen.getByRole('dialog').textContent}\n`).toMatchFileSnapshot(`./expected/login-relay-${copy === en ? 'en' : 'zh'}.txt`)
++})
++
++it.each([en, zh])('submits a pasted callback once and clears the field before the request settles', async (copy) => {
++  const remote = {
++    id, phase: 'waiting-browser' as const, authorizeUrl: 'https://platform.deepseek.com/dsh/authorize?state=example',
++    callbackOrigin: 'http://127.0.0.1:3079', callbackPath: '/oauth/callback' as const,
++  }
++  const props = mount(remote, copy)
++  const pending = Promise.withResolvers<SignInRelayOutcome>()
++  props.completeRelay.mockReturnValueOnce(pending.promise)
++  const field = screen.getByLabelText(copy.relayLabel) as HTMLInputElement
++  const url = 'http://127.0.0.1:3079/oauth/callback?code=one-time&state=state-value'
++  fireEvent.change(field, { target: { value: url } })
++  fireEvent.submit(field.closest('form')!)
++  expect(props.completeRelay).toHaveBeenCalledExactlyOnceWith(id, url)
++  // The value leaves the DOM before the Host answers.
++  expect(field.value).toBe('')
++  expect(screen.getByRole('button', { name: copy.relaySending }).hasAttribute('disabled')).toBe(true)
++  fireEvent.change(field, { target: { value: 'http://127.0.0.1:3079/oauth/callback?code=second&state=other' } })
++  fireEvent.submit(field.closest('form')!)
++  expect(props.completeRelay).toHaveBeenCalledOnce()
++  await act(async () => { pending.resolve({ outcome: 'accepted' }); await pending.promise })
++  expect(screen.queryByRole('alert')).toBeNull()
++  expect(props.cancel).not.toHaveBeenCalled()
++})
++
++it.each([en, zh])('reports a refused paste without ending the attempt and keeps the field usable', async (copy) => {
++  const remote = {
++    id, phase: 'waiting-browser' as const, callbackOrigin: 'http://127.0.0.1:3079', callbackPath: '/oauth/callback' as const,
++  }
++  const props = mount(remote, copy)
++  props.completeRelay.mockResolvedValueOnce({ outcome: 'rejected', reason: 'invalid' })
++  const field = screen.getByLabelText(copy.relayLabel) as HTMLInputElement
++  fireEvent.change(field, { target: { value: 'http://127.0.0.1:3079/oauth/callback?code=one-time&state=wrong' } })
++  await act(async () => { fireEvent.submit(field.closest('form')!) })
++  expect(screen.getByRole('alert').textContent).toBe(copy.relayInvalid)
++  expect(field.value).toBe('')
++  expect(field.disabled).toBe(false)
++  expect(screen.getByRole('button', { name: copy.relaySubmit }).hasAttribute('disabled')).toBe(true)
++  expect(props.cancel).not.toHaveBeenCalled()
++  expect(props.close).not.toHaveBeenCalled()
++  // The dialog stays in its waiting state and a corrected link can be submitted.
++  props.completeRelay.mockResolvedValueOnce({ outcome: 'rejected', reason: 'stale' })
++  fireEvent.change(field, { target: { value: 'http://127.0.0.1:3079/oauth/callback?code=one-time&state=right' } })
++  await act(async () => { fireEvent.submit(field.closest('form')!) })
++  expect(screen.getByRole('alert').textContent).toBe(copy.relayStale)
++})
++
++it('uses generic copy when the relay request itself fails and never echoes the URL', async () => {
++  const remote = {
++    id, phase: 'waiting-browser' as const, callbackOrigin: 'http://127.0.0.1:3079', callbackPath: '/oauth/callback' as const,
++  }
++  const props = mount(remote, en)
++  const url = 'http://127.0.0.1:3079/oauth/callback?code=secret-code&state=secret-state'
++  props.completeRelay.mockRejectedValueOnce(new Error(`failed for ${url}`))
++  const field = screen.getByLabelText(en.relayLabel) as HTMLInputElement
++  fireEvent.change(field, { target: { value: url } })
++  await act(async () => { fireEvent.submit(field.closest('form')!) })
++  expect(screen.getByRole('alert').textContent).toBe(en.failed)
++  expect(screen.getByRole('dialog').textContent).not.toContain('secret-code')
++  expect(screen.getByRole('dialog').textContent).not.toContain('secret-state')
++})
++
++it('does not carry a draft or a late relay result across an attempt change', async () => {
++  const attemptA = {
++    id, phase: 'waiting-browser' as const, callbackOrigin: 'http://127.0.0.1:3079', callbackPath: '/oauth/callback' as const,
++  }
++  const attemptB = { ...attemptA, id: 'login-attempt-b' as SignInAttemptId }
++  const props = dialogProps(attemptA, en)
++  const pending = Promise.withResolvers<SignInRelayOutcome>()
++  props.completeRelay.mockReturnValueOnce(pending.promise)
++  const view = render(<SignInDialog {...props} />)
++  const field = screen.getByLabelText(en.relayLabel) as HTMLInputElement
++  fireEvent.change(field, { target: { value: 'http://127.0.0.1:3079/oauth/callback?code=first&state=first' } })
++  fireEvent.submit(field.closest('form')!)
++  expect(props.completeRelay).toHaveBeenCalledExactlyOnceWith(id, 'http://127.0.0.1:3079/oauth/callback?code=first&state=first')
++
++  // A different attempt takes over while A's submission is still pending. The state is
++  // derived from the attempt id, so this render already carries no draft, no spinner and
++  // no message from A — no effect flush is needed.
++  view.rerender(<SignInDialog {...props}
++    account={{ ...props.account, view: { ...props.account.view, attempt: attemptB } }} />)
++  const fieldB = screen.getByLabelText(en.relayLabel) as HTMLInputElement
++  expect(fieldB.value).toBe('')
++  expect(screen.getByRole('button', { name: en.relaySubmit }).hasAttribute('disabled')).toBe(true)
++  expect(screen.queryByRole('alert')).toBeNull()
++
++  // A's refusal settles late and must not be attributed to B.
++  await act(async () => { pending.resolve({ outcome: 'rejected', reason: 'invalid' }); await pending.promise })
++  expect(screen.queryByRole('alert')).toBeNull()
++  expect(fieldB.value).toBe('')
++  expect(screen.getByRole('button', { name: en.relaySubmit }).hasAttribute('disabled')).toBe(true)
++
++  // B still accepts its own draft and submits exactly once.
++  props.completeRelay.mockResolvedValueOnce({ outcome: 'accepted' })
++  fireEvent.change(fieldB, { target: { value: 'http://127.0.0.1:3079/oauth/callback?code=second&state=second' } })
++  await act(async () => { fireEvent.submit(fieldB.closest('form')!) })
++  expect(props.completeRelay).toHaveBeenLastCalledWith(attemptB.id,
++    'http://127.0.0.1:3079/oauth/callback?code=second&state=second')
++})
+diff --git a/packages/extensions/tool-cordis/src/api-catalog.ts b/packages/extensions/tool-cordis/src/api-catalog.ts
+index 84bf8416..297da640 100644
+--- a/packages/extensions/tool-cordis/src/api-catalog.ts
++++ b/packages/extensions/tool-cordis/src/api-catalog.ts
+@@ -1137,8 +1137,8 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
+       {
+         signature: '@Remote async startSignIn(client: AccountClientMetadata, callbackOrigin: string, loginSource: \'web\' | \'desktop\'): Promise<AccountView>',
+         description: 'Join an active attempt or start browser authorization.',
+-        parameters: [{ name: 'client', description: 'identity of the requesting UI; a new attempt captures it, and joining retains the original attempt\'s identity.' }, { name: 'callbackOrigin', description: 'browser-accessible loopback HTTP origin, including any SSH local port.' }, { name: 'loginSource', description: 'initiating UI, used to return from a failed exchange.' }],
+-        returns: 'the initial snapshot without waiting for browser approval.',
++        parameters: [{ name: 'client', description: 'identity of the requesting UI; a new attempt captures it, and joining retains the original attempt\'s identity.' }, { name: 'callbackOrigin', description: 'browser-accessible origin of the initiating page; a loopback HTTP origin, including any SSH local port, is served directly, and any other Web origin starts the attempt on this Host\'s own validated loopback callback.' }, { name: 'loginSource', description: 'initiating UI, used to return from a failed exchange; Desktop supplies only its own loopback origin.' }],
++        returns: 'the initial snapshot without waiting for browser approval, including the callback origin a Web client compares with its own.',
+       },
+       {
+         signature: '@Remote async cancelSignIn(attemptId: SignInAttemptId): Promise<AccountView>',
+@@ -1146,6 +1146,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
+         parameters: [{ name: 'attemptId', description: 'attempt identity from this Host.' }],
+         returns: 'state after cancellation or an already-started commit.',
+       },
++      {
++        signature: '@Remote // oxlint-disable-next-line typescript/require-await -- async keeps a Remote refusal a rejection async completeRemoteSignIn(attemptId: SignInAttemptId, callbackUrl: string): Promise<SignInRelayOutcome>',
++        description: 'Complete a sign-in from the callback URL its browser could not deliver. The URL is validated against this attempt\'s fixed loopback callback origin and then offered to the same decision point the HTTP listener uses: the official path still performs state and PKCE validation, the code exchange, and the grant commit, and the attempt is consumed at most once whichever path wins.\n\nA rejected submission changes no attempt state, so a mistyped link can be corrected while the attempt waits.',
++        parameters: [{ name: 'attemptId', description: 'waiting Web attempt this Host published.' }, { name: 'callbackUrl', description: 'callback URL the remote browser failed to open; never logged or retained.' }],
++        returns: 'accepted once the callback was consumed, otherwise a safe rejection reason.',
++      },
+       {
+         signature: '@Remote signOut(client: AccountClientMetadata): Promise<AccountView>',
+         description: 'Remove the local grant while retaining API keys; the provider revokes it in the background.',
+@@ -10568,12 +10574,16 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+   },
+   {
+     name: 'SignInAttemptView',
+-    declaration: 'export interface SignInAttemptView {\n    readonly id: SignInAttemptId;\n    readonly phase: \'initializing\' | \'waiting-browser\' | \'exchanging\' | \'committing\' | \'succeeded\' | \'cancelled\' | \'expired\' | \'failed\';\n    readonly authorizeUrl?: string;\n    readonly expiresAt?: number;\n    readonly errorCode?: SignInErrorCode;\n}',
++    declaration: 'export interface SignInAttemptView {\n    readonly id: SignInAttemptId;\n    readonly phase: \'initializing\' | \'waiting-browser\' | \'exchanging\' | \'committing\' | \'succeeded\' | \'cancelled\' | \'expired\' | \'failed\';\n    readonly authorizeUrl?: string;\n    readonly expiresAt?: number;\n    readonly errorCode?: SignInErrorCode;\n    readonly callbackOrigin?: string;\n    readonly callbackPath?: \'/oauth/callback\';\n}',
+   },
+   {
+     name: 'SignInErrorCode',
+     declaration: 'export type SignInErrorCode = \'no-response\' | \'network\' | \'protocol\' | \'expired\' | \'storage\';',
+   },
++  {
++    name: 'SignInRelayOutcome',
++    declaration: 'export type SignInRelayOutcome = {\n    readonly outcome: \'accepted\';\n} | {\n    readonly outcome: \'rejected\';\n    readonly reason: \'invalid\' | \'stale\';\n};',
++  },
+   {
+     name: 'SkillCandidate',
+     declaration: 'export interface SkillCandidate extends SkillSummary {\n    readonly rank: number;\n    readonly locator: unknown;\n    readonly metadata?: Readonly<Record<string, unknown>>;\n}',
+diff --git a/scripts/gen-cordis-catalog.ts b/scripts/gen-cordis-catalog.ts
+index e4885eec..4e642cdb 100644
+--- a/scripts/gen-cordis-catalog.ts
++++ b/scripts/gen-cordis-catalog.ts
+@@ -948,6 +948,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
+   AuthorizationOutcome: 'credentials.md',
+   AccountView: 'account.md',
+   AccountUpdate: 'account.md',
++  SignInAttemptView: 'account.md',
++  SignInRelayOutcome: 'account.md',
+   AccountDetails: 'account.md',
+   AccountClientMetadata: 'account.md',
+   AccountNotificationBatch: 'account.md',

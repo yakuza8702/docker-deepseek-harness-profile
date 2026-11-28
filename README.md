@@ -194,11 +194,13 @@ docker run --rm -it --entrypoint bash ghcr.io/yakuza8702/docker-deepseek-harness
 | `DSH_DESKTOP_PROXY` | `router` | Embedded Brave egress: `router` (same selective policy as the harness), `direct` (`--no-proxy-server`) or a `http://host:port` proxy URL |
 | `EGRESS_ROUTER_PORT` | `3090` | Loopback port of the egress router (must differ from `DSH_PORT`/`PROXY_PORT`) |
 
-## Sign-in durability fix (source channel)
+## Sign-in fixes — proxy callback passthrough and source-channel patch
 
-`patches/auth-fix.patch` fixes the sign-in defects in the DeepSeek account path
-that upstream `0.2.3-alpha.2` (commit `4b399c39`) still has, plus a Host-survival
-hardening on the same surface:
+Two pieces fix the sign-in path here. `docker/proxy.mjs` ships in **every** image
+and restores the localhost callback through the bundled proxy.
+`patches/auth-fix.patch` adds the Host-side work — the remote relay, the durable
+identity, the two-strike expiry and abort survival — for the DeepSeek account code
+that upstream `0.2.3-alpha.2` (commit `4b399c39`) still gets wrong:
 
 * an account that reads as **signed out after a restart** while the Platform is
   unreachable — the identity is now persisted beside the grant and seeded back at
@@ -221,6 +223,28 @@ hardening on the same surface:
   account section now mounts in the unknown state with "Can't reach DeepSeek right
   now / Try again", and the retry shares the grant handle so a revoked grant
   starts no read.
+* a **localhost sign-in that silently does nothing through the bundled proxy**:
+  0.2.3-alpha.2 admits the callback through a `webserver/request` listener that
+  accepts it only when the received `Host` equals the origin the browser
+  registered, and `docker/proxy.mjs` rewrote every Host to `127.0.0.1:3079`. The
+  proxy now forwards the browser-facing Host for the exact `GET /oauth/callback`
+  and streams that response untouched — no HTML/JS injection, no settings
+  rewrite, no zero-auth retry — while every other route keeps its old handling
+  (Basic Auth included);
+* a **sign-in from a LAN address or an HTTPS reverse proxy that failed before any
+  browser tab opened**: the Platform only redirects to a loopback origin, and
+  upstream validates the origin before `auth_init`. A Web page on any other origin
+  now starts the attempt on the container's own validated loopback callback and
+  the dialog offers a one-time callback field: authorize in the new tab, copy the
+  address that tab fails to open, paste it, and the Host offers it to the same
+  official handler that validates state/PKCE, exchanges the code, and commits the
+  grant. Localhost and Desktop stay automatic.
+
+**Which channel carries what.** The localhost-through-proxy fix is *not* in the
+patch: `docker/proxy.mjs` belongs to this image and ships on **every** channel, so
+an `npm` build and a `DSH_AUTH_FIX=0` source build get it too. The remote-sign-in
+relay, the durable identity, the two-strike expiry, the rate bound and the
+abort-survival work are Host-side and exist **only** in a patched source build.
 
 It also **bounds the account read rate** against a destination that rejects every
 request: the field failure a WAF/edge challenge produced (HTTP 202 with an empty
@@ -230,30 +254,80 @@ opens a doubling window (5 s → 60 s) in which profile and wallet reads replay
 their last outcome without another round trip, so a broken destination is probed
 rather than hammered.
 
-It is a patch against the upstream **TypeScript sources**, so it can only reach a
-**source build**: the image applies it between the clone and `pnpm run build`
-(`DSH_AUTH_FIX=1`, the default), then proves the compiled Host lib carries it and
-fails the build if the patch stops applying. `--build-arg DSH_AUTH_FIX=0` is the
-escape hatch: the source tree is built unpatched, the applier records
-`status: "off"`, and the post-build check proves the markers are absent — the
-entrypoint logs `auth fix: off` for that image.
+The Host-side patch is a diff against the upstream **TypeScript sources**, so it
+can only reach a **source build**: the image applies it between the clone and
+`pnpm run build` (`DSH_AUTH_FIX=1`, the default), then proves the compiled Host lib
+carries it and fails the build if the patch stops applying.
+`--build-arg DSH_AUTH_FIX=0` is the escape hatch: the source tree is built
+unpatched, the applier records `status: "off"`, and the post-build check proves the
+markers are absent — the entrypoint logs `auth fix: off` for that image.
 
 ```bash
 docker build --build-arg DSH_SOURCE_REF=dsh-v0.2.3-alpha.2 -t seek-harness:auth-fix .
 # or: Actions → docker-build → Run workflow → channel = github-tag
 ```
 
+### Signing in from a LAN address or a reverse proxy
+
+A browser on another device resolves the Platform's loopback redirect to *its own*
+`127.0.0.1`, so that callback can never reach the container. Upstream rejects such
+an origin before any Platform request: on the built image, signing in from
+`https://<public-host>` and from `http://192.168.0.100:3080` through the Account
+menu returned the RPC envelope `{ok:false, code:"gateway/internal",
+message:"account: protocol"}`, opened no authorization tab, and wrote no
+`deepseek-account` server log. The dialog therefore shows a **callback link**
+field while such an attempt waits:
+
+1. Sign in from the Account menu; the authorization tab opens as usual.
+2. On DeepSeek, approve the sign-in. The tab then fails to open an address like
+   `http://127.0.0.1:3079/oauth/callback?code=…&state=…` — that is expected.
+3. Copy that address from the tab's address bar and paste it into the dialog.
+4. The Host accepts it once and completes the same official exchange; the dialog
+   closes when the account stream reports the stored credential.
+
+The relay is part of the **source patch**. A stock `npm` image, or a source build
+with `DSH_AUTH_FIX=0`, still gets the proxy's localhost callback fix but has no
+relay: a LAN or reverse-proxy page there shows the generic failure and needs a
+patched image (or an API key). The field appears only when the page's own origin
+differs from the attempt's callback origin (a LAN page, a reverse proxy, or a
+client that joined an attempt someone else started). The link is validated strictly — exact callback origin and
+path, exactly one `code` and `state`, no extra parameters, bounded length — and is
+discarded by the Host after the submission. It never enters DSH logs, persisted
+state, returned errors, or test snapshots; it does exist transiently in the
+browser's address bar and history of the tab that failed to open it, which no Web
+application can prevent.
+
 The **npm channel** installs compiled JavaScript and cannot carry a source patch,
-so an image built that way keeps upstream's behaviour — the build log says so.
-`docker logs` states which one you are running (`auth fix: active — two-strike 401
-expiry …` on a patched source build). Base commit, scope and the update recipe:
+so an image built that way keeps upstream's Host-side behaviour: no remote relay,
+no durable identity, no two-strike expiry. It still gets the **proxy callback
+fix**, because `docker/proxy.mjs` ships in every image on every channel.
+`docker logs` names exactly which combination is running: the line
+`sign-in: proxy keeps the browser-facing Host for GET /oauth/callback (all channels)`
+appears on every boot, and `auth fix: active — two-strike 401 expiry …` only on a
+patched source build. Base commit, scope and the update recipe:
 [patches/README.md](patches/README.md).
 
 ## Platform egress — selective by design, never one proxy for the internet
 
-Symptom, seen in the field: the same build works on the host (`npx dsh web`, or
-the source checkout) but inside the container sign-in fails with *could not
-complete the operation* and every cloud model fails to load.
+> **Optional, and unrelated to sign-in.** The proxy callback-Host fix ships in
+> every image, and the remote relay (patched source builds only) is Host-side:
+> neither needs a proxy, a VPN, an `extra_hosts` entry, or a `network_mode`
+> change. What follows is a separate, optional workaround for a
+> *different* problem: a WAF/edge that blocks the container's egress for Platform
+> reads and code exchange. On the normal deployment leave `DSH_EGRESS_PROXY`,
+> `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY`, `extra_hosts`, VPN and `network_mode`
+> unused — the container reaches the Platform directly.
+
+**Different symptom, different cause.** The failure *before* `auth_init` —
+`{ok:false, code:"gateway/internal", message:"account: protocol"}`, no
+authorization tab, no `deepseek-account` server log — is the **callback-origin
+rejection** described above, not an egress problem: the Host refuses a
+non-loopback callback origin before it ever contacts the Platform. The egress
+problem in this section appears **later**: the authorization tab opens, then the
+code exchange or a profile/wallet read fails (*could not complete the operation*,
+HTTP 202/403 from the edge) and cloud models fail to load. It was seen in the
+field as the same build working on the host (`npx dsh web`, or the source
+checkout) and failing inside the container.
 
 ### What is actually measured (from a container of this image)
 
@@ -273,9 +347,14 @@ on `chat.deepseek.com` — both are behind that rejection. `docker logs` shows i
 as `[deepseek-account] response rejected { … stage: 'parse-json' }`; the local
 state stays fine, so the UI is the only thing that looks broken.
 
-The difference between host and container is the **egress path**, not the code:
-a host VPN/proxy is what usually makes the host work, and Docker traffic does not
-follow it.
+This rejection only affects requests that actually reach the Platform — the
+authorize page, `auth_init`/`auth_exchange`, and later profile/wallet reads. It
+never produces `account: protocol` before `auth_init`, because that check is
+local; a sign-in that fails with that envelope has a callback-origin cause, not an
+egress one. Where the two do meet, the difference between host and container is
+the **egress path**: a host VPN or proxy is what usually makes the host work, and
+Docker traffic does not follow it. That is a workaround for this separate WAF
+problem — not part of the login fix.
 
 ### The shape of the fix (and why the obvious fix was worse)
 
@@ -314,10 +393,13 @@ Four properties fall out of that shape:
    sign-in authorize page takes the upstream route while noVNC and the harness UI
    stay direct (the router relays WebSocket upgrades).
 
-### Configure
+### Configure (optional, WAF workaround only)
+
+Skip this unless Platform requests are actually being blocked. The image boots and
+signs in without any of it.
 
 ```yaml
-# compose.override.yaml — local only
+# compose.override.yaml — local only, and only for the WAF workaround
 services:
   seek-harness:
     environment:
@@ -333,9 +415,12 @@ host.docker.internal:host-gateway`), which fixes plain Linux/docker. Under
 an address the container can really reach (the host's LAN IP, or the proxy's own
 container/service name).
 
-If the host's route is a VPN interface rather than a proxy, give the container
-that route instead (`network_mode: host`, or a VPN sidecar) — the requirement is
-that the Platform sees the source address it sees for the host.
+`network_mode: host` and VPN sidecars are **not** login steps and are **not**
+needed for the callback/relay fix. If you deliberately route this optional egress
+through a VPN interface instead of a proxy, that is an unrelated choice: give the
+container that route (`network_mode: host` or a VPN sidecar) so the Platform sees
+the source address it sees for the host. Leave it unset for the normal no-proxy
+deployment.
 
 ### Verify
 

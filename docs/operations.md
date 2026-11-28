@@ -39,9 +39,13 @@ Example reality check (Aug 2026): npm `latest` = `0.1.1-rc.2`; GitHub has `dsh-v
 ### The sign-in durability fix is a source-channel patch
 
 `patches/auth-fix.patch` repairs the account path — a durable identity across a
-restart, a single 401 no longer deleting the stored grant, and an honest "Can't
-reach DeepSeek right now / Try again" card instead of a blank one. It is a diff
-against the upstream **TypeScript sources**, so an image can only carry it on the
+restart, a single 401 no longer deleting the stored grant, an honest "Can't reach
+DeepSeek right now / Try again" card instead of a blank one, and a one-time
+callback relay that lets a Web page on a LAN address or reverse proxy complete the
+same official exchange. The localhost-through-proxy callback fix is **not** in
+this patch: it lives in `docker/proxy.mjs` and therefore ships on every channel,
+including npm and `DSH_AUTH_FIX=0`. The patch is a diff against the upstream
+**TypeScript sources**, so an image can only carry the Host-side parts on the
 **source** channel: the `dsh-fetch` stage applies it after the clone and before
 `pnpm run build` (`DSH_AUTH_FIX=1`, the default), then verifies the compiled Host
 lib carries it. Either step failing stops the build; `DSH_AUTH_FIX=0` builds the
