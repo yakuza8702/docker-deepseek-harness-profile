@@ -2953,17 +2953,28 @@ index e612a060..67b024bb 100644
      const request = Readable.from([]) as IncomingMessage
      Object.assign(request, { url: '/api/workspaceFiles/readBytes', method: 'GET', headers: {} })
 diff --git a/packages/client/ui-settings-account/README.i18n.yaml b/packages/client/ui-settings-account/README.i18n.yaml
-index 6d3a984c..02eaa5ed 100644
+index 6d3a984c..233df77b 100644
 --- a/packages/client/ui-settings-account/README.i18n.yaml
 +++ b/packages/client/ui-settings-account/README.i18n.yaml
+@@ -15,8 +15,8 @@
+   en: c26f81e8adf0128b
+   zh: e11ab371f51f66bc
+ /deepseek-ai-dsh-client-ui-settings-account/use-this-package:
+-  en: a890ac3e13246b42
+-  zh: e17ea1302b91eaac
++  en: 0d11f95b0b1da537
++  zh: e4d80f1934f3eb28
+ /deepseek-ai-dsh-client-ui-settings-account/use-this-package/desktop-onboarding:
+   en: b17e3d33f66af025
+   zh: 780f813205d955d9
 @@ -24,8 +24,8 @@
    en: 916a0c6e3d735da9
    zh: 0310dca3463e2201
  /deepseek-ai-dsh-client-ui-settings-account/further-exploration:
 -  en: d3e41d03404197ca
 -  zh: ea116e6290398017
-+  en: 8c4d78bb3047347f
-+  zh: ad074463599c09ba
++  en: 2d07dc11262c40fc
++  zh: 127dc9a3fda172cd
  /deepseek-ai-dsh-client-ui-settings-account/model-experience:
    en: ee1df7ca3467ee3f
    zh: 84904a5148da3862
@@ -2979,15 +2990,24 @@ index 6d3a984c..02eaa5ed 100644
    en: ebc93259d9f494e2
    zh: dcc679e43cdbd594
 diff --git a/packages/client/ui-settings-account/README.md b/packages/client/ui-settings-account/README.md
-index 8adb7342..2b7847e5 100644
+index 8adb7342..aeba4c22 100644
 --- a/packages/client/ui-settings-account/README.md
 +++ b/packages/client/ui-settings-account/README.md
+@@ -30,7 +30,7 @@ A new account-model sign-in-required event displays “Model unavailable. Please
+ 
+ Settings, feedback and sign-in actions use 14px shared Regular icons with 1px strokes. The package-local logout icon uses the same size and fixed stroke weight without a separately positioned inner SVG. The sign-in dialog aligns the trailing edges of its close button and footer actions with a shared 24px inset.
+ 
+-Desktop and plain Web clients both mount the sidebar account launcher, Account settings, the sign-in step of model onboarding, and the account-state subscription. Desktop main opens the authorization page in the system browser. A plain Web client, identified by the absent Desktop preload bridge, sends `login_source` web with its own origin as the callback origin, preopens a tab during the sign-in click, navigates it to the authorization URL with the same `theme` parameter once its attempt receives one, and closes it on failure, expiry, or cancellation; a blocked popup leaves the copy-link route. Embedded Platform pages, Desktop onboarding, and the native device reader stay Desktop-only, so Web Platform links open new tabs.
++Desktop and plain Web clients both mount the sidebar account launcher, Account settings, the sign-in step of model onboarding, and the account-state subscription. Desktop main opens the authorization page in the system browser. A plain Web client, identified by the absent Desktop preload bridge, sends `login_source` web with its own origin as the callback origin, preopens a tab during the sign-in click, navigates it to the authorization URL with the same `theme` parameter once its attempt receives one, and closes it on failure, expiry, cancellation, or a success whose callback origin is not this page's; a blocked popup leaves the copy-link route. Embedded Platform pages, Desktop onboarding, and the native device reader stay Desktop-only, so Web Platform links open new tabs.
+ 
+ While the Peer may watch the account, the plugin provides the Client service `accountSignIn`, whose `open()` shows the sign-in dialog and starts a browser attempt; callers invoke it from a click so a plain Web client can preopen the authorization tab. Revoking account access withdraws the service.
+ 
 @@ -79,9 +79,9 @@ The desktop controller writes progress to `ui-settings-account` through Host set
  
  The [credentials subsystem](../../../docs/subsystems/credentials.md) owns storage APIs; the [architecture](../../../docs/architecture.md) explains application composition.
  
 -Account login uses a dismissible dialog before the model onboarding credential editor. The dialog uses a compact, right-aligned action row with the primary action last. The sidebar displays the profile name, falling back to the server-masked phone number or email when the name is absent; it stays blank while the profile is loading. Dialog copy and the sidebar account label are not text-selectable; the copy-link button remains available and restores its label two seconds after each successful copy. Clipboard failures show Copy failed on the link for two seconds without interrupting sign-in. Waiting shows a copyable authorization link and a loading indicator; timeout and failure require an explicit retry. The dialog's Copy sign-in link and the Settings Open link append the resolved application palette as `theme=light` or `theme=dark` from the live theme snapshot, so both routes reach the Platform page in the current application theme without changing the theme preference Platform has saved. Sign-in failures render in that dialog; a failed sign-out keeps the menu open so the user can try again, and the launcher shows no failure of its own. Closing a waiting dialog cancels its Host attempt. The sidebar can reopen the same API-key editor through the settings coordinator.
-+Account login uses a dismissible dialog before the model onboarding credential editor. The dialog uses a compact, right-aligned action row with the primary action last. The sidebar displays the profile name, falling back to the server-masked phone number or email when the name is absent; it stays blank while the profile is loading. Dialog copy and the sidebar account label are not text-selectable; the copy-link button remains available and restores its label two seconds after each successful copy. Clipboard failures show Copy failed on the link for two seconds without interrupting sign-in. Waiting shows a copyable authorization link and a loading indicator; timeout and failure require an explicit retry. While a Web attempt's callback origin differs from this page's origin — a LAN address, a reverse proxy, or an attempt another client started — the dialog offers one callback field beside the waiting copy, labelled with the fixed origin and path the Host accepts. The dialog's Copy sign-in link and the Settings Open link append the resolved application palette as `theme=light` or `theme=dark` from the live theme snapshot, so both routes reach the Platform page in the current application theme without changing the theme preference Platform has saved. Sign-in failures render in that dialog; a failed sign-out keeps the menu open so the user can try again, and the launcher shows no failure of its own. Closing a waiting dialog cancels its Host attempt. The sidebar can reopen the same API-key editor through the settings coordinator.
++Account login uses a dismissible dialog before the model onboarding credential editor. The dialog uses a compact, right-aligned action row with the primary action last. The sidebar displays the profile name, falling back to the server-masked phone number or email when the name is absent; it stays blank while the profile is loading. Dialog copy and the sidebar account label are not text-selectable; the copy-link button remains available and restores its label two seconds after each successful copy. Clipboard failures show Copy failed on the link for two seconds without interrupting sign-in. Waiting shows a copyable authorization link and a loading indicator; timeout and failure require an explicit retry. While a Web attempt's callback origin differs from this page's origin — a LAN address, a reverse proxy, or an attempt another client started — the dialog offers one callback field beside the waiting copy, labelled with the fixed origin and path the Host accepts. Origins are compared after URL normalization, so a default port and its omission name the same origin. That attempt's success closes the authorization tab, so the initiating tab stays on the address the user opened. The dialog's Copy sign-in link and the Settings Open link append the resolved application palette as `theme=light` or `theme=dark` from the live theme snapshot, so both routes reach the Platform page in the current application theme without changing the theme preference Platform has saved. Sign-in failures render in that dialog; a failed sign-out keeps the menu open so the user can try again, and the launcher shows no failure of its own. Closing a waiting dialog cancels its Host attempt. The sidebar can reopen the same API-key editor through the settings coordinator.
  
 -A terminal account-state stream failure appears in the sign-in dialog or Account settings. Plugin unload suppresses late failure reports.
 +A terminal account-state stream failure appears in the sign-in dialog or Account settings. While the account state is unknown — no frame yet or a failed carrier — the Account section reports that DeepSeek cannot be reached, says the sign-in is kept, and offers Try again, which re-reads the account state once and hands control back to the stream; an unknown state never offers a fresh sign-in. Plugin unload suppresses late failure reports.
@@ -3004,15 +3024,24 @@ index 8adb7342..2b7847e5 100644
  - The Platform view’s dialog marks every other document child inert, including the Desktop-owned caption menu host, so the Application and Edit menu stays visible but cannot be operated until the view closes. Exempting that host needs an inertness contract owned by the Desktop.
  
 diff --git a/packages/client/ui-settings-account/README.zh.md b/packages/client/ui-settings-account/README.zh.md
-index 37904849..af22e101 100644
+index 37904849..3f708b0c 100644
 --- a/packages/client/ui-settings-account/README.zh.md
 +++ b/packages/client/ui-settings-account/README.zh.md
+@@ -30,7 +30,7 @@ kind: "package-reference"
+ 
+ 设置、意见反馈和登录操作使用共享的 14px Regular 图标，描边为 1px。包内的退出登录图标采用相同的尺寸和固定描边粗细，无需单独定位内层 SVG。 登录弹窗的关闭按钮与底部操作按钮按外框右边缘对齐，共用 24px 内缩。
+ 
+-Desktop 与普通 Web 客户端都挂载侧边栏账号菜单、账号设置、模型引导中的登录步骤，并订阅账号状态。Desktop 主进程在系统浏览器中打开授权页面。普通 Web 客户端（以缺少 Desktop preload 桥接识别）以 `login_source` web 发起登录，并以自身 origin 作为回调 origin；它在点击登录时预先打开一个标签页，本次尝试获得授权 URL 后带上相同的 `theme` 参数导航该标签页，并在失败、过期或取消时关闭它；弹窗被拦截时仍可使用复制链接。内嵌 Platform 页面、Desktop 引导和原生设备信息读取器仅在 Desktop 中提供，因此 Web 中的 Platform 链接在新标签页打开。
++Desktop 与普通 Web 客户端都挂载侧边栏账号菜单、账号设置、模型引导中的登录步骤，并订阅账号状态。Desktop 主进程在系统浏览器中打开授权页面。普通 Web 客户端（以缺少 Desktop preload 桥接识别）以 `login_source` web 发起登录，并以自身 origin 作为回调 origin；它在点击登录时预先打开一个标签页，本次尝试获得授权 URL 后带上相同的 `theme` 参数导航该标签页，并在失败、过期、取消，或本次尝试的回调 origin 不是本页 origin 的成功时关闭它；弹窗被拦截时仍可使用复制链接。内嵌 Platform 页面、Desktop 引导和原生设备信息读取器仅在 Desktop 中提供，因此 Web 中的 Platform 链接在新标签页打开。
+ 
+ 当前 Peer 可以观察账号时，插件提供 Client 服务 `accountSignIn`，其 `open()` 显示登录弹窗并发起一次浏览器登录；调用方应在点击处理中调用，以便普通 Web 客户端预先打开授权标签页。撤销账号访问权限时该服务随之撤回。
+ 
 @@ -79,9 +79,9 @@ Desktop preload 标记在账号凭证已存储后启用引导。进度属于本
  
  [凭证子系统](../../../docs/subsystems/credentials.zh.md)定义存储接口；[架构](../../../docs/architecture.zh.md)说明应用组合。
  
 -账号登录在模型引导的凭证编辑器之前显示可关闭的弹窗。弹窗底部采用紧凑的右对齐横排操作，主操作位于末尾。侧边栏优先显示昵称，缺少昵称时显示服务端返回的脱敏手机号或邮箱；资料加载期间保持留空。 弹窗文字和侧边栏账号状态文字不可选中，复制登录链接按钮始终可用，并在每次复制成功两秒后恢复原文案。剪贴板失败时，链接原位显示“复制失败”两秒，不中断登录。等待状态提供可复制的授权链接和加载图标；超时和失败均须用户手动重试。弹窗的“复制登录链接”和设置页的“打开”链接会从当前主题快照读取应用生效配色，追加 `theme=light` 或 `theme=dark`，使两条路径都以当前应用主题打开 Platform 页面，且不改变 Platform 已保存的主题偏好。登录失败在该弹窗内呈现；退出登录失败时菜单保持展开以便重试，入口本身不展示失败提示。关闭等待弹窗会取消对应 Host 登录流程。侧边栏通过设置协调器重新打开同一个 API Key 编辑器。
-+账号登录在模型引导的凭证编辑器之前显示可关闭的弹窗。弹窗底部采用紧凑的右对齐横排操作，主操作位于末尾。侧边栏优先显示昵称，缺少昵称时显示服务端返回的脱敏手机号或邮箱；资料加载期间保持留空。 弹窗文字和侧边栏账号状态文字不可选中，复制登录链接按钮始终可用，并在每次复制成功两秒后恢复原文案。剪贴板失败时，链接原位显示“复制失败”两秒，不中断登录。等待状态提供可复制的授权链接和加载图标；超时和失败均须用户手动重试。当 Web 尝试的回调 origin 与当前页面不同时——局域网地址、反向代理，或由其他客户端发起的尝试——弹窗会在等待文案旁提供一个回调输入框，并按 Host 接受的固定 origin 与路径标注。弹窗的“复制登录链接”和设置页的“打开”链接会从当前主题快照读取应用生效配色，追加 `theme=light` 或 `theme=dark`，使两条路径都以当前应用主题打开 Platform 页面，且不改变 Platform 已保存的主题偏好。登录失败在该弹窗内呈现；退出登录失败时菜单保持展开以便重试，入口本身不展示失败提示。关闭等待弹窗会取消对应 Host 登录流程。侧边栏通过设置协调器重新打开同一个 API Key 编辑器。
++账号登录在模型引导的凭证编辑器之前显示可关闭的弹窗。弹窗底部采用紧凑的右对齐横排操作，主操作位于末尾。侧边栏优先显示昵称，缺少昵称时显示服务端返回的脱敏手机号或邮箱；资料加载期间保持留空。 弹窗文字和侧边栏账号状态文字不可选中，复制登录链接按钮始终可用，并在每次复制成功两秒后恢复原文案。剪贴板失败时，链接原位显示“复制失败”两秒，不中断登录。等待状态提供可复制的授权链接和加载图标；超时和失败均须用户手动重试。当 Web 尝试的回调 origin 与当前页面不同时——局域网地址、反向代理，或由其他客户端发起的尝试——弹窗会在等待文案旁提供一个回调输入框，并按 Host 接受的固定 origin 与路径标注。origin 比较会先做 URL 规范化，因此默认端口及其省略形式视为同一 origin。该尝试成功后授权标签页会关闭，发起登录的标签页保持在用户打开的地址。弹窗的“复制登录链接”和设置页的“打开”链接会从当前主题快照读取应用生效配色，追加 `theme=light` 或 `theme=dark`，使两条路径都以当前应用主题打开 Platform 页面，且不改变 Platform 已保存的主题偏好。登录失败在该弹窗内呈现；退出登录失败时菜单保持展开以便重试，入口本身不展示失败提示。关闭等待弹窗会取消对应 Host 登录流程。侧边栏通过设置协调器重新打开同一个 API Key 编辑器。
  
 -账户状态流的终止错误会显示在登录对话框或账户设置中。插件卸载后不再报告延迟到达的错误。
 +账户状态流的终止错误会显示在登录对话框或账户设置中。当账号状态未知——尚未收到帧或载波失败——时，账号设置分区会提示暂时无法连接 DeepSeek、说明登录信息已保留，并提供“重试”：它重新读取一次账号状态后把控制权交回状态流；未知状态绝不提供新的登录入口。插件卸载后不再报告延迟到达的错误。
@@ -3183,7 +3212,7 @@ index f9e5a031..d8b709f8 100644
 +.relayHint { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary); }
 +.relayError { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-state-error-primary); }
 diff --git a/packages/client/ui-settings-account/src/client/SignInDialog.tsx b/packages/client/ui-settings-account/src/client/SignInDialog.tsx
-index 6c8207f0..0b5c0b70 100644
+index 6c8207f0..8e78243e 100644
 --- a/packages/client/ui-settings-account/src/client/SignInDialog.tsx
 +++ b/packages/client/ui-settings-account/src/client/SignInDialog.tsx
 @@ -1,19 +1,35 @@
@@ -3195,7 +3224,8 @@ index 6c8207f0..0b5c0b70 100644
 -import type { SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account/types'
 +import type { SignInAttemptId, SignInRelayOutcome } from '@deepseek-ai/dsh-deepseek-account/types'
  import type { AccountKey } from './locales.ts'
- import { authorizeUrlWithTheme } from './authorize-url.ts'
+-import { authorizeUrlWithTheme } from './authorize-url.ts'
++import { authorizeUrlWithTheme, sameOrigin } from './authorize-url.ts'
  import css from './SignInDialog.module.css'
  
 +/** Relay rejection keys, rendered under the paste field without ending the attempt. */
@@ -3254,12 +3284,12 @@ index 6c8207f0..0b5c0b70 100644
      && phase === 'failed' && attempt?.errorCode === 'no-response' ? 'noResponse' : 'failed'
    const waiting = active && !error
    const committing = phase === 'committing'
-+  // The Host publishes where this attempt's callback lands. A page on that exact
-+  // origin delivers it automatically, so only a different origin needs the relay —
-+  // including a client that joined an attempt started somewhere else. Every other
-+  // phase renders no field at all.
++  // The Host publishes where this attempt's callback lands. A page on that origin
++  // delivers it automatically, so only a different one needs the relay — including
++  // a client that joined an attempt started somewhere else. Every other phase
++  // renders no field at all.
 +  const relay = attempt?.callbackOrigin !== undefined && attempt.callbackPath !== undefined
-+    && attempt.callbackOrigin !== pageOrigin && attempt.phase === 'waiting-browser' && !error ? attempt : undefined
++    && !sameOrigin(attempt.callbackOrigin, pageOrigin) && attempt.phase === 'waiting-browser' && !error ? attempt : undefined
    useEffect(() => { if (account.view?.status === 'credential-stored') close() }, [account.view?.status, close])
    const run = async (action: () => Promise<void>) => {
      setBusy(true)
@@ -3316,8 +3346,87 @@ index 6c8207f0..0b5c0b70 100644
      </div>
      <div className={css.actions}>
        <Button variant="outline" className={css.secondaryButton} disabled={committing || busy}
+diff --git a/packages/client/ui-settings-account/src/client/authorize-url.ts b/packages/client/ui-settings-account/src/client/authorize-url.ts
+index 3e701b9d..c0888e31 100644
+--- a/packages/client/ui-settings-account/src/client/authorize-url.ts
++++ b/packages/client/ui-settings-account/src/client/authorize-url.ts
+@@ -1,4 +1,4 @@
+-/** Platform authorization links that carry the active application palette into the login page. */
++/** Platform authorization links that carry the active application palette into the login page, and origin comparison for its callback. */
+ 
+ /**
+  * Add the resolved application palette to a Platform authorization link without
+@@ -12,3 +12,25 @@ export function authorizeUrlWithTheme(authorizeUrl: string, colorScheme: 'light'
+   url.searchParams.set('theme', colorScheme)
+   return url.href
+ }
++
++/**
++ * Compare two browser origins after URL normalization, so a default port and its
++ * omission — `http://host` and `http://host:80` — name the same origin.
++ * @param left - origin of the page or of an attempt's callback.
++ * @param right - the other origin.
++ * @returns whether both serialize to the same URL origin; a value that is not an absolute URL matches nothing.
++ */
++export function sameOrigin(left: string, right: string): boolean {
++  const origin = normalizedOrigin(left)
++  return origin !== undefined && origin === normalizedOrigin(right)
++}
++
++/**
++ * @param value - absolute URL or origin.
++ * @returns its serialized origin; undefined for a value that is not an absolute URL.
++ */
++function normalizedOrigin(value: string): string | undefined {
++  try { return new URL(value).origin }
++  // A value that is not a URL names no origin, so it can share none.
++  catch (_invalidUrl) { return undefined }
++}
+diff --git a/packages/client/ui-settings-account/src/client/browser-login.ts b/packages/client/ui-settings-account/src/client/browser-login.ts
+index 3d03d1a9..65dc3280 100644
+--- a/packages/client/ui-settings-account/src/client/browser-login.ts
++++ b/packages/client/ui-settings-account/src/client/browser-login.ts
+@@ -1,5 +1,6 @@
+ /** Browser tab ownership for one UI-initiated authorization attempt. */
+ import type { AccountView, SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account/types'
++import { sameOrigin } from './authorize-url.ts'
+ 
+ /** Keeps a preopened browser tab separate from Host authorization state. */
+ export class BrowserLogin {
+@@ -7,8 +8,15 @@ export class BrowserLogin {
+   private navigated = false
+   private attempt: SignInAttemptId | undefined
+ 
+-  /** @param destination - maps the Host authorization URL to the page the tab opens, read when the tab navigates. */
+-  constructor(private readonly destination: (authorizeUrl: string) => string) {}
++  /**
++   * @param destination - maps the Host authorization URL to the page the tab opens, read when the tab navigates.
++   * @param pageOrigin - origin of the page that owns the tab; an attempt whose callback lands elsewhere
++   * cannot complete in the tab, so a success on another callback origin closes it.
++   */
++  constructor(
++    private readonly destination: (authorizeUrl: string) => string,
++    private readonly pageOrigin: string,
++  ) {}
+ 
+   /**
+    * Preopen a tab and bind it to the attempt returned by the Host.
+@@ -55,8 +63,11 @@ export class BrowserLogin {
+       return
+     }
+     if (attempt?.phase === 'succeeded') {
+-      // A tab that never reached the authorization page stays blank; the Host finished without it.
+-      if (!this.navigated) this.popup?.close()
++      // A tab that never reached the authorization page stays blank, and a tab whose
++      // attempt completes on another callback origin is parked on a page this one cannot
++      // receive; close both. A tab on this page's own origin stays for the Platform page.
++      const otherOrigin = attempt.callbackOrigin !== undefined && !sameOrigin(attempt.callbackOrigin, this.pageOrigin)
++      if (!this.navigated || otherOrigin) this.popup?.close()
+       this.popup = null
+       this.attempt = undefined
+       return
 diff --git a/packages/client/ui-settings-account/src/client/index.ts b/packages/client/ui-settings-account/src/client/index.ts
-index 60ccca80..7cba05f6 100644
+index 60ccca80..39c55b4c 100644
 --- a/packages/client/ui-settings-account/src/client/index.ts
 +++ b/packages/client/ui-settings-account/src/client/index.ts
 @@ -10,7 +10,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
@@ -3329,7 +3438,20 @@ index 60ccca80..7cba05f6 100644
  import type { OnboardingChange } from './onboarding-contract.ts'
  import type { PlatformBridge } from './PlatformOverlay.tsx'
  import { ContactConfig, CONTACT_CONFIG_GLOBAL } from '../contact-config.ts'
-@@ -108,8 +108,13 @@ export function apply(ctx: Context): void {
+@@ -66,8 +66,11 @@ export function apply(ctx: Context): void {
+   let snapshot: AccountSnapshot = {
+     view: undefined, details: undefined, avatar: undefined, failed: false, loginVisible: false, desktopOnboardingVisible: desktop,
+   }
++  // Stable for the page's lifetime; a callback on any other origin needs the relay, and its
++  // tab closes when the Host reports that attempt's success.
++  const pageOrigin = window.location.origin
+   // Desktop main opens the authorization page natively; a plain browser opens it in a tab it owns.
+-  const browser = new BrowserLogin(url => authorizeUrlWithTheme(url, ctx.theme.getTheme().active.colorScheme))
++  const browser = new BrowserLogin(url => authorizeUrlWithTheme(url, ctx.theme.getTheme().active.colorScheme), pageOrigin)
+   ctx.effect(() => () => { browser.dispose() }, 'account: pending browser window')
+   const listeners = new Set<() => void>()
+   const publish = (value: AccountSnapshot) => { snapshot = value; for (const listener of listeners) listener() }
+@@ -108,8 +111,13 @@ export function apply(ctx: Context): void {
      return request
    }
    ctx.effect(() => () => { revision++ }, 'account: details request lifetime')
@@ -3343,7 +3465,7 @@ index 60ccca80..7cba05f6 100644
      const stream = ctx.remote.$stream<AccountUpdate>({
        name: 'account', open: signal => ctx.remote.account.watch(signal), ended: () => new Error('account stream ended'),
        carrierFailed: () => {
-@@ -118,8 +123,6 @@ export function apply(ctx: Context): void {
+@@ -118,8 +126,6 @@ export function apply(ctx: Context): void {
        },
      })
      let accountGeneration = 0
@@ -3352,7 +3474,7 @@ index 60ccca80..7cba05f6 100644
      // Revocation clears shared account state before another access grant can start.
      yield () => {
        grant.ended = true
-@@ -178,6 +181,20 @@ export function apply(ctx: Context): void {
+@@ -178,6 +184,20 @@ export function apply(ctx: Context): void {
      avatar.retry()
      await Promise.all([refresh(), ctx.parallel('account-ui/refresh')])
    }
@@ -3373,12 +3495,11 @@ index 60ccca80..7cba05f6 100644
    /**
     * Narrow the shared channel to one surface's post-return read: only a viewer
     * returning from top-up re-reads, so a superseded page or a plugin teardown
-@@ -191,11 +208,14 @@ export function apply(ctx: Context): void {
+@@ -191,11 +211,13 @@ export function apply(ctx: Context): void {
        if (reason === 'returned' && page === 'top-up') void refreshAfterReturn(refreshing, reRead)
      })
    const operations: AccountSectionInjected = {
-+    // Stable for the page's lifetime; a callback on any other origin needs the relay.
-+    pageOrigin: window.location.origin,
++    pageOrigin,
      avatarFailed: (value) => { avatar.failed(value) },
      subscribeSessionExpired: listener => ctx.remote.$on('deepseek-account/session-expired', listener),
      subscribeModelSignInRequired: listener => ctx.remote.$on('deepseek-account/model-sign-in-required', listener),
@@ -3388,7 +3509,7 @@ index 60ccca80..7cba05f6 100644
      contactUs() {
        // Sample the account, build and environment before awaiting native information, so
        // a profile the read outlasts cannot replace the UID this click reported.
-@@ -254,6 +274,18 @@ export function apply(ctx: Context): void {
+@@ -254,6 +276,18 @@ export function apply(ctx: Context): void {
        }
      },
      async cancel(id) { const result = await ctx.remote.account.cancelSignIn(id); if (!result.ok) throw new Error('account cancel failed') },
@@ -3407,7 +3528,7 @@ index 60ccca80..7cba05f6 100644
      async hasRunningAccountTasks() {
        const result = await ctx.remote.account.hasRunningAccountTasks()
        if (!result.ok) throw new Error('account task query failed')
-@@ -336,7 +368,9 @@ export function apply(ctx: Context): void {
+@@ -336,7 +370,9 @@ export function apply(ctx: Context): void {
    ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('settings.section', () => {
      let unregister: (() => void) | undefined
      const update = () => {
@@ -3874,6 +3995,124 @@ index 3f59a9e1..8619ac35 100644
  })
  
  it('dismisses a collapsed menu and hands its login dialog to the API-key onboarding step', async () => {
+diff --git a/packages/client/ui-settings-account/tests/browser-login.client.spec.ts b/packages/client/ui-settings-account/tests/browser-login.client.spec.ts
+index 7d27c3d3..ecd67e28 100644
+--- a/packages/client/ui-settings-account/tests/browser-login.client.spec.ts
++++ b/packages/client/ui-settings-account/tests/browser-login.client.spec.ts
+@@ -3,13 +3,27 @@
+ import { afterEach, expect, it, vi } from 'vitest'
+ import type { AccountView, SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account/types'
+ import { BrowserLogin } from '../src/client/browser-login.ts'
++import { sameOrigin } from '../src/client/authorize-url.ts'
+ 
+ afterEach(() => { vi.restoreAllMocks() })
+-function view(phase: NonNullable<AccountView['attempt']>['phase'], authorizeUrl?: string): AccountView {
++/** Origin of the page under test; an attempt on another callback origin cannot finish in its tab. */
++const PAGE_ORIGIN = 'http://192.168.0.100:3080'
++/** Host loopback callback origin this page cannot reach. */
++const CALLBACK_ORIGIN = 'http://127.0.0.1:3079'
++function view(
++  phase: NonNullable<AccountView['attempt']>['phase'],
++  authorizeUrl?: string,
++  callbackOrigin?: string,
++): AccountView {
+   return { status: 'signed-out', links: { usageUrl: '', topUpUrl: '' },
+-    attempt: { id: 'attempt' as SignInAttemptId, phase, ...(authorizeUrl ? { authorizeUrl } : {}) } }
++    attempt: {
++      id: 'attempt' as SignInAttemptId,
++      phase,
++      ...(authorizeUrl ? { authorizeUrl } : {}),
++      ...(callbackOrigin ? { callbackOrigin, callbackPath: '/oauth/callback' as const } : {}),
++    } }
+ }
+-function setup() {
++function setup(pageOrigin = PAGE_ORIGIN) {
+   const close = vi.fn()
+   const replace = vi.fn()
+   const popup: { closed: boolean; opener: unknown; close: typeof close; location: { replace: typeof replace } } = {
+@@ -28,7 +42,7 @@ function setup() {
+       return Reflect.set(target, property, value, receiver)
+     },
+   }))
+-  const browser = new BrowserLogin(url => url)
++  const browser = new BrowserLogin(url => url, pageOrigin)
+   browser.begin()
+   return { browser, popup, close, replace }
+ }
+@@ -52,11 +66,19 @@ it('closes the blank tab on request failure without later navigating it', () =>
+ })
+ it('retains the manual link route when popup opening is blocked', () => {
+   vi.spyOn(window, 'open').mockReturnValue(null)
+-  const browser = new BrowserLogin(url => url)
++  const browser = new BrowserLogin(url => url, PAGE_ORIGIN)
+   browser.begin()
+   expect(() => { browser.follow(view('waiting-browser', 'https://platform.deepseek.com/dsh/authorize')) }).not.toThrow()
+ })
+ 
++it('closes a blocked popup attempt that succeeds on another callback origin', () => {
++  vi.spyOn(window, 'open').mockReturnValue(null)
++  const browser = new BrowserLogin(url => url, PAGE_ORIGIN)
++  browser.begin()
++  browser.follow(view('waiting-browser', 'https://platform.deepseek.com/dsh/authorize', CALLBACK_ORIGIN))
++  expect(() => { browser.update(view('succeeded', undefined, CALLBACK_ORIGIN)) }).not.toThrow()
++})
++
+ it('closes the pending tab when the authenticated start request rejects', async () => {
+   const { browser, close, replace } = setup()
+   close.mockClear()
+@@ -76,13 +98,42 @@ it.each(['failed', 'expired', 'cancelled'] as const)('closes an already navigate
+   browser.update(view(phase))
+   expect(close).toHaveBeenCalledOnce()
+ })
+-it('leaves success completion to the Platform page', () => {
++it("leaves success completion on this page's callback origin to the Platform page", () => {
++  const { browser, close } = setup()
++  browser.follow(view('waiting-browser', 'https://platform.deepseek.com/dsh/authorize', PAGE_ORIGIN))
++  browser.update(view('succeeded', undefined, PAGE_ORIGIN))
++  browser.dispose()
++  expect(close).not.toHaveBeenCalled()
++})
++it('leaves success completion to the Platform page when the attempt names no callback origin', () => {
+   const { browser, close } = setup()
+   browser.follow(view('waiting-browser', 'https://platform.deepseek.com/dsh/authorize'))
+   browser.update(view('succeeded'))
+   browser.dispose()
+   expect(close).not.toHaveBeenCalled()
+ })
++it('keeps the Platform page when a default port names the same origin', () => {
++  const { browser, close } = setup('http://127.0.0.1')
++  browser.follow(view('waiting-browser', 'https://platform.deepseek.com/dsh/authorize', 'http://127.0.0.1:80'))
++  browser.update(view('succeeded', undefined, 'http://127.0.0.1:80'))
++  browser.dispose()
++  expect(close).not.toHaveBeenCalled()
++})
++it('normalizes origins before comparing them', () => {
++  expect(sameOrigin('http://127.0.0.1', 'http://127.0.0.1:80')).toBe(true)
++  expect(sameOrigin('https://example.test:443', 'https://example.test')).toBe(true)
++  expect(sameOrigin('http://127.0.0.1:3079', 'http://127.0.0.1')).toBe(false)
++  expect(sameOrigin('not a url', 'http://127.0.0.1')).toBe(false)
++  expect(sameOrigin('not a url', 'also not a url')).toBe(false)
++})
++it('closes the navigated tab when the attempt succeeds on another callback origin', () => {
++  const { browser, close, replace } = setup()
++  browser.follow(view('waiting-browser', 'https://platform.deepseek.com/dsh/authorize', CALLBACK_ORIGIN))
++  expect(replace).toHaveBeenCalledOnce()
++  browser.update(view('succeeded', undefined, CALLBACK_ORIGIN))
++  browser.dispose()
++  expect(close).toHaveBeenCalledOnce()
++})
+ it('closes a blank tab when the Host finishes before it navigates', () => {
+   const { browser, close } = setup()
+   browser.follow(view('exchanging'))
+@@ -92,7 +143,7 @@ it('closes a blank tab when the Host finishes before it navigates', () => {
+ })
+ it('opens the destination mapped from the authorization URL', () => {
+   const { replace } = setup()
+-  const browser = new BrowserLogin(url => `${url}?theme=dark`)
++  const browser = new BrowserLogin(url => `${url}?theme=dark`, PAGE_ORIGIN)
+   browser.begin()
+   browser.follow(view('waiting-browser', 'https://platform.deepseek.com/dsh/authorize'))
+   expect(replace).toHaveBeenCalledExactlyOnceWith('https://platform.deepseek.com/dsh/authorize?theme=dark')
 diff --git a/packages/client/ui-settings-account/tests/expected/login-relay-en.txt b/packages/client/ui-settings-account/tests/expected/login-relay-en.txt
 new file mode 100644
 index 00000000..0be58554
@@ -3921,10 +4160,10 @@ index 53237b09..702a1937 100644
      hasRunningAccountTasks: async () => false,
      contactUs: () => {}, showLogin: () => {}, setOnboarding: () => {},
 diff --git a/packages/client/ui-settings-account/tests/sign-in-dialog.client.spec.tsx b/packages/client/ui-settings-account/tests/sign-in-dialog.client.spec.tsx
-index 47e25c4d..babb4106 100644
+index 47e25c4d..7a0a03d0 100644
 --- a/packages/client/ui-settings-account/tests/sign-in-dialog.client.spec.tsx
 +++ b/packages/client/ui-settings-account/tests/sign-in-dialog.client.spec.tsx
-@@ -2,18 +2,20 @@
+@@ -2,22 +2,25 @@
  /** Login choices, timeout recovery, and manual cancellation. */
  import { cleanup, fireEvent, render, screen, act } from '@testing-library/react'
  import { afterEach, expect, it, vi } from 'vitest'
@@ -3947,8 +4186,15 @@ index 47e25c4d..babb4106 100644
 +  return { start, cancel, close, useApiKey, completeRelay, pageOrigin, colorScheme, t: (key: keyof typeof en) => copy[key],
      account: { view: { status: 'signed-out' as const, attempt, links: { usageUrl: 'https://platform.deepseek.com/usage', topUpUrl: 'https://platform.deepseek.com/top_up' } }, details: undefined, avatar: undefined, failed: false } }
  }
- function mount(attempt: AccountView['attempt'], copy: typeof en | typeof zh = en, colorScheme: 'light' | 'dark' = 'dark') {
-@@ -212,3 +214,133 @@ it('does not reuse network advice for a subsequent start failure', async () => {
+-function mount(attempt: AccountView['attempt'], copy: typeof en | typeof zh = en, colorScheme: 'light' | 'dark' = 'dark') {
+-  const props = dialogProps(attempt, copy, colorScheme)
++function mount(attempt: AccountView['attempt'], copy: typeof en | typeof zh = en, colorScheme: 'light' | 'dark' = 'dark',
++  pageOrigin = 'http://localhost:3000') {
++  const props = dialogProps(attempt, copy, colorScheme, pageOrigin)
+   render(<SignInDialog {...props} />)
+   return props
+ }
+@@ -212,3 +215,141 @@ it('does not reuse network advice for a subsequent start failure', async () => {
    expect(screen.getByText(en.failed)).toBeTruthy()
    expect(screen.queryByText(en.noResponse)).toBeNull()
  })
@@ -3971,6 +4217,14 @@ index 47e25c4d..babb4106 100644
 +  mount(local, copy)
 +  expect(screen.queryByLabelText(copy.relayLabel)).toBeNull()
 +  expect(screen.getByRole('button', { name: copy.copyLink })).toBeTruthy()
++  cleanup()
++  // A default port and its omission are one origin, so that page stays automatic.
++  mount({ ...remote, callbackOrigin: 'http://127.0.0.1:80' }, copy, 'dark', 'http://127.0.0.1')
++  expect(screen.queryByLabelText(copy.relayLabel)).toBeNull()
++  cleanup()
++  // The same page needs the relay for a callback on another port.
++  mount(remote, copy, 'dark', 'http://127.0.0.1')
++  expect(screen.getByLabelText(copy.relayLabel)).toBeTruthy()
 +  cleanup()
 +  // A different page origin needs the relay, and the field names the fixed callback.
 +  const props = mount(remote, copy)

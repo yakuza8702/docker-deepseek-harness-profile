@@ -238,7 +238,9 @@ that upstream `0.2.3-alpha.3` (commit `841f76d3`) still gets wrong:
   the dialog offers a one-time callback field: authorize in the new tab, copy the
   address that tab fails to open, paste it, and the Host offers it to the same
   official handler that validates state/PKCE, exchanges the code, and commits the
-  grant. Localhost and Desktop stay automatic.
+  grant. That success closes the authorization tab, so the page the user started
+  from stays the only tab on their own address. Localhost and Desktop stay
+  automatic.
 
 **Which channel carries what.** The localhost-through-proxy fix is *not* in the
 patch: `docker/proxy.mjs` belongs to this image and ships on **every** channel, so
@@ -283,14 +285,17 @@ field while such an attempt waits:
    `http://127.0.0.1:3079/oauth/callback?code=…&state=…` — that is expected.
 3. Copy that address from the tab's address bar and paste it into the dialog.
 4. The Host accepts it once and completes the same official exchange; the dialog
-   closes when the account stream reports the stored credential.
+   closes when the account stream reports the stored credential, and the
+   authorization tab is closed for you instead of staying parked on the loopback
+   address.
 
 The relay is part of the **source patch**. A stock `npm` image, or a source build
 with `DSH_AUTH_FIX=0`, still gets the proxy's localhost callback fix but has no
 relay: a LAN or reverse-proxy page there shows the generic failure and needs a
 patched image (or an API key). The field appears only when the page's own origin
 differs from the attempt's callback origin (a LAN page, a reverse proxy, or a
-client that joined an attempt someone else started). The link is validated strictly — exact callback origin and
+client that joined an attempt someone else started); the two are compared as URL
+origins, so a default port and its omission agree. The link is validated strictly — exact callback origin and
 path, exactly one `code` and `state`, no extra parameters, bounded length — and is
 discarded by the Host after the submission. It never enters DSH logs, persisted
 state, returned errors, or test snapshots; it does exist transiently in the

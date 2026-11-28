@@ -14,7 +14,7 @@ them.
 
 | Patch | Base commit | Tag | Files |
 |---|---|---|---|
-| [`auth-fix.patch`](auth-fix.patch) | `841f76d3c51966375ebed9b25512ebce4ac02079` | `dsh-v0.2.3-alpha.3` | 47 files, +2551 / −190 |
+| [`auth-fix.patch`](auth-fix.patch) | `841f76d3c51966375ebed9b25512ebce4ac02079` | `dsh-v0.2.3-alpha.3` | 50 files, +2666 / −210 |
 
 ## `auth-fix.patch` — what it fixes
 
@@ -82,7 +82,11 @@ relay — are Host-side and need this patch:
    an HTTP callback and a relayed one cannot both consume an attempt. State/PKCE
    validation, `auth_exchange`, and the grant commit remain on the official
    callback path; nothing is replayed to a caller-supplied destination, and the
-   URL is never logged, persisted, returned, or snapshotted.
+   URL is never logged, persisted, returned, or snapshotted. A successful attempt
+   whose callback origin differs from the page's — compared as URL origins, so a
+   default port and its omission agree — closes the authorization tab, so the
+   initiating tab stays on the user's own address; a local attempt keeps the
+   Platform completion page.
 
 It also **bounds the read rate against a destination that rejects every request**
 (the 202 `stage=parse-json` storm a WAF/edge challenge produced in the field):
