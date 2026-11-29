@@ -171,9 +171,12 @@ function buildConfig() {
   // THE SCOPES THE DEVICE FLOW ASKS FOR. `POST /login/device/code` accepts an
   // OPTIONAL space-delimited `scope`; OMITTED, GitHub issues an IDENTITY-ONLY
   // token — private reads fall back anonymously and `git push` answers 403.
+  // `offline_access` is the renewal grant: it makes GitHub issue an EXPIRING
+  // access token plus a refresh token even for an OAuth App that has not enabled
+  // expiring tokens, which is what lets the host renew without a re-login.
   // Public configuration (it travels in the request body), never a secret.
   const githubRequestedScopes = z.string().default(GITHUB_DEFAULT_SCOPES).description(
-    'Space-separated GitHub OAuth scopes the device flow requests at consent (default "repo workflow": private reads + push). Non-secret. Empty = an IDENTITY-ONLY token: private reads fall back anonymously and git push answers 403 until you re-Login with repo.',
+    'Space-separated GitHub OAuth scopes the device flow requests at consent (default "repo workflow offline_access": private reads + push + a refresh token). Non-secret. Keep offline_access or the login cannot renew itself. Empty = an IDENTITY-ONLY token: private reads fall back anonymously and git push answers 403 until you re-Login with repo.',
   )
   // The Cloudflare OAuth client is a PUBLIC client (PKCE, `token_endpoint_auth_method:
   // none`), so it has a client id and NOTHING ELSE: no secret exists to store.
@@ -233,7 +236,8 @@ export const Config = z === undefined ? undefined : buildConfig()
  *     Gitea capability probes) and the login/scope-403 answer;
  *   * the one ordering rule that prevents wasted calls (`connector_status` first).
  *
- * Measured budget: this section is 1496 characters (1303 before the refresh
+ * Measured budget: this section is 1718 characters (1496 before the remedy ORDER
+ * moved to "the host renews first, Login only on refusal"; 1303 before the refresh
  * clause said ALL THREE providers renew once, then retry; 1129 before the
  * LIVE-token clause and the liveness hint). The measurement is re-taken on every
  * edit to this array, so it cannot drift silently.
@@ -244,9 +248,9 @@ export const Config = z === undefined ? undefined : buildConfig()
 const CONNECTOR_PROMPT = [
   'Connector (`connector_*`) on GitHub/Gitea/Cloudflare, through DSH credential REFERENCES: an alias names one (`GITHUB_TOKEN`) that DSH resolves per call. Never ask the user for a credential, never repeat one — no value is returned, never derived; `connector_status` prints the reference name only.',
   '`READ ✓` unrestricted; `WRITE ⚠` approval-gated (approval policy: state what changes and why). Slots: provider, alias (default: provider default), owner, repo, action; ids 32-hex, Cloudflare `owner` = account id and `repo` = Pages project. `no value in or out`.',
-  'Writes require a LIVE token — if status marks the token dead, direct the user to Login; never route github pushes through arbitrary git remotes.',
+  'Writes require a LIVE token — the host renews a stored refresh token by itself (status and the push preflight renew at expiry, and 5 min before); press Login only when automatic renewal is refused or unavailable (status `refresh.available:false`), never routing github pushes through arbitrary git remotes.',
   '`connector_status` first (liveness flags a dead token; rateLimit:false skips the probes). `connector_file`: read_tree/read_file read, put_file commits (sha replaces, else creates). `connector_repo_actions`: 8 reads, the rest write — issue/label/assignee/branch/tag/PR edits, run_dispatch/run_cancel/run_rerun/delete_run, pr_merge.',
-  'Cloudflare verbs outside `connector_cloudflare` are unsupported; Gitea capability-detects (Swagger), the rest is explicit unsupported; `connector_push` = wrangler deploy there, dryRun:false. 401 or an "invalid token" 403 = token expired: GitHub, Gitea and Cloudflare each refresh once automatically, then retry; a refused refresh clears the pair, so Login is the answer then. A plain 403 = scope not granted; unresolved reference or OAuth: Connector page Login.',
+  'Cloudflare verbs outside `connector_cloudflare` are unsupported; Gitea capability-detects (Swagger), the rest is explicit unsupported; `connector_push` = wrangler deploy there, dryRun:false. 401 or an "invalid token" 403 = token expired: GitHub, Gitea and Cloudflare each refresh once automatically, then retry; a transient refresh failure keeps the login (retry), and only a REFUSED refresh clears the pair — Login is the answer then. A plain 403 = scope not granted; unresolved reference or OAuth: Connector page Login.',
 ].join(' ')
 
 /**

@@ -77,7 +77,16 @@ const ANONYMOUS_NOTE = 'note: served anonymously (your token could not authentic
 
 /** Liveness labels — the vocabulary the status line and the tests share. */
 const LIVENESS_LIVE = 'live'
-const LIVENESS_DEAD = 'EXPIRED/DEAD — reads may fall back anonymously; press Login on the Connector page to refresh'
+/**
+ * THE DEAD LABEL — truthful about the ORDER of the remedies.
+ *
+ * The host renews a stored refresh token by itself (status and the push preflight
+ * both do it), so "press Login" as the FIRST instruction sent users back through
+ * consent for logins that were about to heal on their own. This label says what
+ * actually happened — automatic renewal failed — and makes Login the fallback for
+ * the case where it keeps failing.
+ */
+const LIVENESS_DEAD = 'EXPIRED — automatic renewal unavailable or failed; press Login only if it keeps failing'
 
 /**
  * Render one alias's liveness verdict.
@@ -93,6 +102,36 @@ function livenessSuffix(liveness) {
   const state = liveness.state ?? 'unreported'
   const why = typeof liveness.reason === 'string' && liveness.reason !== '' ? ` — ${liveness.reason}` : ''
   return ` · liveness unknown (${state})${why}`
+}
+
+/**
+ * The AUTO-RENEW suffix for one alias line — public facts only.
+ *
+ * `row.refresh.available` is the host's own verdict (a refresh reference resolves
+ * AND the provider's client id is configured), `accessExpiresAt` is the in-memory
+ * deadline when one is known, and `lastFailure` is a short reason a renewal was
+ * unavailable. No token, no length, no prefix: the caller may print this line
+ * verbatim to a user.
+ *
+ * @param row - one alias row from `status`.
+ * @returns a leading-space suffix, or the empty string.
+ */
+function autoRenewSuffix(row) {
+  const refresh = row?.refresh
+  if (refresh === undefined || refresh === null || row.resolved !== true) return ''
+  const parts = []
+  if (refresh.available === true) parts.push('auto-renew ready')
+  else {
+    const why = typeof refresh.reason === 'string' && refresh.reason !== '' ? ` (${refresh.reason})` : ''
+    parts.push(`auto-renew unavailable${why}`)
+  }
+  if (typeof refresh.accessExpiresAt === 'string' && refresh.accessExpiresAt !== '') {
+    parts.push(`access expires ${refresh.accessExpiresAt}`)
+  }
+  if (typeof refresh.lastFailure === 'string' && refresh.lastFailure !== '') {
+    parts.push(`last attempt failed (${refresh.lastFailure})`)
+  }
+  return parts.length === 0 ? '' : ` · ${parts.join(' · ')}`
 }
 
 /**
@@ -129,7 +168,9 @@ function aliasLines(report) {
       const state = row.resolved
         ? `resolved${row.source === undefined ? '' : ` (${row.source})`}${livenessSuffix(row.liveness)}`
         : `not resolved — store this credential in DSH${livenessSuffix(row.liveness)}`
-      lines.push(`${provider.provider} · ${row.alias} · ref ${row.credentialRef || '(none set)'} · ${state}`)
+      // ONE LINE per alias: the renewal facts ride the same line, so a model that
+      // reads only this output still learns whether the host can renew the login.
+      lines.push(`${provider.provider} · ${row.alias} · ref ${row.credentialRef || '(none set)'} · ${state}${autoRenewSuffix(row)}`)
     }
     if (provider.rateLimit !== undefined) {
       const budget = provider.rateLimit
@@ -190,8 +231,11 @@ export function createTools({ operations }) {
   return [
     {
       name: 'connector_status',
-      // Read-only. FIRST call: tells the model which alias/ref to use before any other tool.
-      description: `${READ_MARK}. First call: per alias ref name, resolved?, token LIVE/EXPIRED, budget, OAuth state; rateLimit:false or liveness:false skips the probes.`,
+      // Read-only. FIRST call: tells the model which alias/ref to use before any
+      // other tool. It RENEWS an expired/last-minute login (the same single
+      // refresh a 401 would spend, rotating the pair it already had), which is why
+      // the output can say `renewed automatically` instead of `press Login`.
+      description: `${READ_MARK}. First call: per alias ref name, resolved?, token LIVE/EXPIRED (auto-renewed when a refresh token is stored), budget, OAuth state; rateLimit:false or liveness:false skips the probes.`,
       parameters: {
         type: 'object',
         additionalProperties: false,

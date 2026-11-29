@@ -130,7 +130,8 @@ const ROUTES = { ...READ_ROUTES, ...WRITE_ROUTES, ...MIXED_ROUTES }
  *         write before anything was sent, so the page can say "press Login"
  *   400 — the caller's input or configuration is wrong (TypeError, our code)
  *   503 — this host mounted no credential store
- *   424 — the provider or its network refused; the request itself was fine
+ *   424 — the provider or its network refused (including a TRANSIENT refresh
+ *         failure: the stored login is intact, so retrying is the fix)
  *   500 — anything truly unexpected, including a bug in this plugin
  *
  * @param error - whatever the operation threw.
@@ -145,6 +146,10 @@ function statusOf(error) {
   // honest answer — not 401 ("log in"), not 424 ("the provider broke").
   if (error?.code === 'CONNECTOR_PUSH_FORBIDDEN') return 403
   if (error?.code === 'CONNECTOR_BAD_REQUEST' || error instanceof TypeError) return 400
+  // A TRANSIENT renewal failure is a provider/network answer, not "this login is
+  // dead" (401) and not a bug: 424 says the request was fine and the caller may
+  // retry. It is checked beside `CONNECTOR_PROVIDER_ERROR` because both are 424.
+  if (error?.code === 'CONNECTOR_REFRESH_UNAVAILABLE') return 424
   if (error?.code === 'CONNECTOR_PROVIDER_ERROR') return 424
   return 500
 }

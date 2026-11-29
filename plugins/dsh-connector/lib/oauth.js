@@ -315,6 +315,23 @@ function providerText(value, { secret = '', refresh_token: refreshToken = '', co
 }
 
 /**
+ * The OAuth `error` field as a CODE, never as prose.
+ *
+ * Codes are a fixed vocabulary (`invalid_grant`, `bad_refresh_token`, …), so this
+ * accepts only that shape and drops anything else. Running the generic secret
+ * scrubber over this field is unsafe: a short client secret that happens to be a
+ * substring of a code would mutate the code (`bad_refre[secret]h_token`) and the
+ * terminal/transient classification would silently stop matching.
+ *
+ * @param value - the raw `error` field.
+ * @returns the code, or `''` when the value is not a plausible code.
+ */
+export function oauthErrorCode(value) {
+  const text = typeof value === 'string' ? value.trim() : ''
+  return /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/u.test(text) ? text : ''
+}
+
+/**
  * The Gitea failure reasons this plugin can tell apart on the failure page.
  *
  * Each one names a DIFFERENT fix, which is the whole point: the owner's report was
@@ -680,7 +697,7 @@ export async function exchangeCloudflareCode({ clientId, code, redirectUri, code
  * @param options.refreshToken - the refresh token resolved at call time.
  * @param options.request - injected HTTP function.
  * @param options.origin - OAuth origin (defaults to the dashboard host).
- * @returns `{ ok, status, accessToken?, refreshToken?, expiresIn?, reason? }`.
+ * @returns `{ ok, status, accessToken?, refreshToken?, expiresIn?, reason?, errorCode?, errorDescription? }`.
  */
 export async function refreshCloudflareToken({ clientId, refreshToken, request, origin = CLOUDFLARE_OAUTH_ORIGIN }) {
   const answer = await request(`${String(origin).replace(/\/+$/u, '')}/oauth2/token`, {
@@ -693,7 +710,27 @@ export async function refreshCloudflareToken({ clientId, refreshToken, request, 
     }).toString(),
   })
   const body = answer.json ?? {}
-  if (!answer.ok) return { ok: false, status: Number(answer.status ?? 0), reason: 'the refresh was refused' }
+  /**
+   * THE ERROR FIELD IS THE VERDICT, NOT THE STATUS. A token endpoint may answer
+   * 200 with `{ error: … }` (or an error object beside a proxy's own status), and
+   * reading only `answer.ok` would then report "no access_token" and lose the
+   * code that decides whether the login survives. Both values are scrubbed
+   * against the refresh token this request presented: a provider is allowed to
+   * quote what it was sent.
+   */
+  // The CODE is a fixed identifier: never run the secret scrubber over it (see
+  // `oauthErrorCode`), only over the free-form description.
+  const errorCode = oauthErrorCode(body.error)
+  const errorDescription = providerText(body.error_description ?? body.message, { refresh_token: refreshToken })
+  if (!answer.ok || errorCode !== '') {
+    return {
+      ok: false,
+      status: Number(answer.status ?? 0),
+      reason: 'the refresh was refused',
+      ...(errorCode === '' ? {} : { errorCode }),
+      ...(errorDescription === '' ? {} : { errorDescription }),
+    }
+  }
   const accessToken = typeof body.access_token === 'string' ? body.access_token : ''
   if (accessToken === '') return { ok: false, status: Number(answer.status ?? 200), reason: 'the refresh answered without an access_token' }
   return {
@@ -706,7 +743,7 @@ export async function refreshCloudflareToken({ clientId, refreshToken, request, 
 }
 
 /**
- * Renew a Gitea access token (`grant_type=refresh_token`, confidential client).
+ * Renew a Gitea access token (`grant_type=refresh_token`).
  *
  * This is the Gitea analogue of {@link refreshCloudflareToken}, with the two
  * differences the instance imposes:
@@ -714,8 +751,10 @@ export async function refreshCloudflareToken({ clientId, refreshToken, request, 
  *   * the endpoint lives on the INSTANCE origin (`https://git.example.com/
  *     login/oauth/access_token`), which is what {@link giteaWebOrigin} derives —
  *     the configured `apiBase` is the API root and may carry `/api/v1`;
- *   * Gitea is a CONFIDENTIAL client, so the same `client_id`/`client_secret`
- *     pair as the code exchange travels in the body.
+ *   * a CONFIDENTIAL Gitea client repeats the same `client_id`/`client_secret`
+ *     pair as the code exchange — but a PUBLIC client has no secret at all, so
+ *     the secret is OPTIONAL: absent, the field is omitted rather than sent
+ *     empty (an empty `client_secret` is a mismatched secret, not "none").
  *
  * The caller must store the refresh token from the answer when one is present
  * (Gitea rotates it) and keep the old one only when it is not. A refusal keeps
@@ -727,7 +766,7 @@ export async function refreshCloudflareToken({ clientId, refreshToken, request, 
  * @param options - wiring.
  * @param options.apiBase - the configured Gitea base URL.
  * @param options.clientId - the public OAuth2 client id.
- * @param options.clientSecret - the SECRET, resolved at call time.
+ * @param options.clientSecret - the SECRET (confidential clients only), resolved at call time.
  * @param options.refreshToken - the refresh token resolved at call time.
  * @param options.request - injected HTTP function.
  * @returns `{ ok, status, accessToken?, refreshToken?, expiresIn?, reason?, errorCode?, errorDescription? }`.
@@ -740,24 +779,28 @@ export async function refreshGiteaToken({ apiBase, clientId, clientSecret, refre
     error.code = 'CONNECTOR_BAD_REQUEST'
     throw error
   }
+  const hasSecret = typeof clientSecret === 'string' && clientSecret !== ''
   const answer = await request(`${origin}/login/oauth/access_token`, {
     method: 'POST',
     headers: { accept: 'application/json', 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       grant_type: 'refresh_token',
       client_id: clientId,
-      client_secret: clientSecret,
+      // OMITTED for a public client: see the note above.
+      ...(hasSecret ? { client_secret: clientSecret } : {}),
       refresh_token: refreshToken,
     }).toString(),
   })
   const body = answer.json ?? {}
-  if (!answer.ok) {
+  const errorCode = oauthErrorCode(body.error)
+  // A 200 carrying `error` is a refusal too — Gitea answers that shape from some
+  // proxies and on a few grant errors, and the code is what classifies it.
+  if (!answer.ok || errorCode !== '') {
     // BOTH values are scrubbed at the source: the confidential client's secret
     // AND the refresh token this request presented. A token endpoint is allowed
     // to quote what it was sent ("refresh token ... is invalid"), and that quote
     // would otherwise ride into `refused.detail` — a place a page reads. Nothing
     // here is measured or echoed back: the needles only ever DELETE text.
-    const errorCode = providerText(body.error, { secret: clientSecret, refresh_token: refreshToken })
     const errorDescription = providerText(
       body.error_description ?? body.message,
       { secret: clientSecret, refresh_token: refreshToken },

@@ -214,8 +214,13 @@ window.__ModuleLoader__.load({
       // LIVENESS: `resolved` is about the reference; a token that no longer
       // authenticates gets its own verdict so it can never read as healthy.
       'status.live': 'live',
-      'status.dead': 'EXPIRED — press Login',
-      'status.deadHint': 'this token no longer authenticates: reads may fall back anonymously. Press Login to refresh it. A stored refresh token renews automatically; Login is only needed after a refused refresh.',
+      // THE REMEDY ORDER, stated truthfully: the host renews a stored refresh
+      // token by itself (status and the push preflight do it), so Login is the
+      // fallback for a renewal that keeps failing — not the first instruction.
+      'status.dead': 'EXPIRED — automatic renewal unavailable or failed',
+      'status.deadHint': 'automatic renewal could not restore this login: reads may fall back anonymously. Renewal is attempted automatically (and 5 minutes before expiry), so press Login only if it keeps failing.',
+      'status.renewed': 'renewed automatically',
+      'status.autoRenew': 'auto-renew on',
       'status.noRef': '(no reference set)',
       'status.noAlias': 'This provider has no alias yet.',
       'status.setRef': 'Set reference',
@@ -1414,6 +1419,10 @@ window.__ModuleLoader__.load({
                 note += ` ${t('login.scopesGranted').split('{scopes}').join(granted.join(' '))}`
               }
               if (typeof answer.warning === 'string' && answer.warning !== '') note += ` ${answer.warning}`
+              // THE RENEWAL FACT, when the token expires but came without a
+              // refresh token: a second sentence, because it is a different fix
+              // (the OAuth App's expiring tokens / the offline_access grant).
+              if (typeof answer.refreshWarning === 'string' && answer.refreshWarning !== '') note += ` ${answer.refreshWarning}`
               setLocal(note)
               await onChanged()
               return
@@ -1958,6 +1967,20 @@ window.__ModuleLoader__.load({
               style: S.badge(row.resolved === true && row.liveness?.state !== 'unreachable'),
               'data-connector-liveness': row.liveness?.state ?? 'unprobed',
             }, row.resolved ? t('status.resolved') : t('status.unresolved')),
+          /**
+           * THE RENEWAL FACTS beside the badge. `renewed` means this status read
+           * just rotated the pair (so the badge is live, not "press Login"), and
+           * `refresh.available` means the host CAN renew this login by itself.
+           * Both are public booleans the host computed — no token is involved.
+           */
+          row.renewed === true && h('span', {
+            'data-connector-renewed': 'true',
+            style: { ...S.muted, fontSize: 12 },
+          }, t('status.renewed')),
+          row.refresh?.available === true && h('span', {
+            'data-connector-auto-renew': 'ready',
+            style: { ...S.muted, fontSize: 12 },
+          }, t('status.autoRenew')),
           row.liveness?.state === 'expired' && h('span', {
             'data-connector-dead-hint': 'true',
             style: { ...S.muted, fontSize: 12, color: T.warning },
