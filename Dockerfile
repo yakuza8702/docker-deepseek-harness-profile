@@ -1,4 +1,7 @@
 # syntax=docker/dockerfile:1
+# check=skip=SecretsUsedInArgOrEnv
+# DSH_AUTH_FIX is a build switch, not a credential: the Dockerfile linter reads "AUTH"
+# as a secret-bearing name. It carries "0" or "1" only, so the rule is skipped above.
 # =====================================================================
 # seek-harness — hardened DeepSeek Harness container
 #
@@ -45,13 +48,59 @@ ARG DSH_SOURCE_REF
 WORKDIR /opt/dsh
 RUN mkdir -p /opt/dsh /src
 
+# ---------------------------------------------------------------------
+# Auth durability fix — patches/auth-fix.patch, applied to the SOURCE build.
+#
+# Upstream 0.2.3-alpha.3 (commit 841f76d3) carries the sign-in defects the npm
+# release has too: the account identity is re-read from the Platform at every
+# boot (an unreachable Platform at startup reads as signed out), ONE HTTP 401
+# removes the stored grant irreversibly (a proxy, a clock skew or a platform edge
+# is enough — the "logged out after restart" and 403 storms), the settings card
+# can stay blank while the account is unreachable, a page reload can exit the
+# Host, and a Web page on a LAN address or reverse proxy cannot complete the
+# loopback callback. The patch makes the identity durable beside the grant, turns
+# one rejection into a strike that only a second rejection at least a request
+# deadline later confirms, mounts the account section in the unknown state with a
+# shared-handle retry, contains an aborted carrier, and adds the one-time relay
+# that completes a remote sign-in through the official callback path.
+#
+# The localhost callback-Host fix is NOT in this patch: docker/proxy.mjs ships in
+# every image on every channel. This patch is the Host-side work only.
+#
+# A source patch can only reach the SOURCE channel (`DSH_SOURCE_REF=<tag>`), which
+# is why it is applied here, between clone and `pnpm run build` — the npm channel
+# installs compiled JavaScript. The applier is idempotent (`git apply --check`
+# decides: pending → apply, already applied → skip) and FAILS THE BUILD when a
+# hunk no longer applies or when the compiled Host lib lacks the patch's markers,
+# so an upstream refactor can never silently ship the old behaviour.
+#
+#   DSH_AUTH_FIX=1 (default)  apply + verify on the source channel: the shipped image
+#                             keeps the durable sign-in fix the user asked for
+#   DSH_AUTH_FIX=0            ship STOCK upstream: no patch, markers verified absent,
+#                             provenance/status "off" — the escape hatch that makes a
+#                             stock 0.2.3-alpha.3 image possible without editing files
+#
+# The switch is read by the applier too (`--auth-fix`), so a 0 build proves the compiled
+# artifact carries none of the patch's markers instead of trusting the build log.
+# Base commit and the full story: patches/README.md.
+# ---------------------------------------------------------------------
+ARG DSH_AUTH_FIX=1
+COPY --chmod=0644 patches/auth-fix.patch /tmp/auth-fix.patch
+COPY --chmod=0644 tools/apply-dsh-source-patches.mjs /tmp/apply-dsh-source-patches.mjs
+
 # npm channel
 RUN if [ -z "${DSH_SOURCE_REF}" ]; then \
       npm init -y >/dev/null 2>&1 \
    && npm install --omit=dev --no-audit --no-fund "@deepseek-ai/dsh@${DSH_VERSION}" \
    && node -p "require('/opt/dsh/node_modules/@deepseek-ai/dsh/package.json').version" > /opt/dsh/.dsh-version \
    && echo "fetched @deepseek-ai/dsh $(cat /opt/dsh/.dsh-version) (npm)" \
-   && /opt/dsh/node_modules/.bin/dsh --version; \
+   && /opt/dsh/node_modules/.bin/dsh --version \
+   && if [ "${DSH_AUTH_FIX}" = "1" ]; then \
+        echo "NOTE: npm channel — @deepseek-ai/dsh ships compiled JavaScript, so patches/auth-fix.patch cannot be applied."; \
+        echo "      Build with DSH_SOURCE_REF=dsh-v0.2.3-alpha.3 (workflow channel=github-tag) to ship the auth fix."; \
+      else \
+        echo "auth fix: off (DSH_AUTH_FIX=0) — npm channel is stock upstream anyway"; \
+      fi; \
     fi
 
 # source channel (github tag, incl. pre-releases/alphas missing from npm)
@@ -59,10 +108,18 @@ RUN if [ -n "${DSH_SOURCE_REF}" ]; then \
       apt-get update && apt-get install -y --no-install-recommends git python3 \
    && rm -rf /var/lib/apt/lists/* \
    && git clone --depth 1 --branch "${DSH_SOURCE_REF}" https://github.com/deepseek-ai/deepseek-harness.git /src \
-   && npm install -g --no-audit --no-fund pnpm@10 \
+   && npm install -g --no-audit --no-fund pnpm@11.28.5 \
+   && if [ "${DSH_AUTH_FIX}" = "1" ]; then \
+        node /tmp/apply-dsh-source-patches.mjs /src \
+          --patch /tmp/auth-fix.patch --expect-base 841f76d3 --auth-fix 1; \
+      else \
+        echo "auth fix: off (DSH_AUTH_FIX=0) — built WITHOUT patches/auth-fix.patch"; \
+      fi \
    && cd /src \
    && (pnpm install --frozen-lockfile || pnpm install) \
    && pnpm run build \
+   && node /tmp/apply-dsh-source-patches.mjs /src \
+        --verify-built --patch /tmp/auth-fix.patch --auth-fix "${DSH_AUTH_FIX}" \
    && node -p "require('/src/package.json').version" > /src/.dsh-version \
    && echo "built @deepseek-ai/dsh $(cat /src/.dsh-version) (source ${DSH_SOURCE_REF})" \
    && node /src/apps/cli/lib/bin.js --version; \
@@ -74,7 +131,9 @@ RUN if [ -n "${DSH_SOURCE_REF}" ]; then \
 FROM ${NODE_IMAGE}
 ARG DSH_VERSION=latest
 ARG DSH_SOURCE_REF
-ARG PNPM_VERSION=10
+# Keep in step with the upstream packageManager; alpha.3 pins pnpm 11.28.5, and
+# pnpm 10 cannot install its lockfile (ERR_PNPM_LOCKFILE_CONFIG_MISMATCH).
+ARG PNPM_VERSION=11.28.5
 ARG TARGETARCH=amd64
 LABEL org.opencontainers.image.title="seek-harness" \
       org.opencontainers.image.description="Hardened DeepSeek Harness container — smanx devtools + 0.0.0.0 reverse-proxy fix + runzhliu hardening + docker.sock/TCP support + official Browser Use with a visible Brave desktop on the SAME port (path-routed, human takeover)" \
@@ -104,37 +163,42 @@ ENV NPM_CONFIG_CACHE=/tmp/.npm-cache \
 #                           xdpyinfo (the entrypoint waits for the display with
 #                           it) and the fonts keep real web pages readable,
 #                           including CJK.
-RUN set -eux; \
-    install -m 0755 -d /etc/apt/keyrings; \
-    curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc; \
-    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian trixie stable" \
-      > /etc/apt/sources.list.d/docker.list; \
-    apt-get update; \
-    apt-get install -y --no-install-recommends \
-      nano jq unzip vim zip htop tmux tree openssl python3 bash-completion \
-      less ripgrep rsync procps ca-certificates \
-      tini bubblewrap \
-      docker-ce-cli docker-compose-plugin docker-buildx-plugin \
-      xvfb x11vnc x11-utils openbox websockify novnc \
-      fonts-liberation fonts-noto-cjk; \
-    rm -rf /var/lib/apt/lists/*
-
-# Optional: a virgl-capable QEMU. cua provisions its own QEMU, but that build
-# has no virtio-gpu-gl-pci (verified: "This QEMU was built without
-# virglrenderer"), so the personal VM is limited to software GL. Installing the
-# distro build lets `cua sb create --gpu virgl` hand the guest a virgl context;
-# the supervisor points cua's wrapper at this binary when DSH_CUA_VM_GPU=virgl.
-# Off by default: it costs ~200 MB and needs /dev/dri (or the NVIDIA toolkit)
-# on the host to be worth anything.
-ARG WITH_VIRGL_QEMU=0
-RUN set -eux; \
-    if [ "$WITH_VIRGL_QEMU" = "1" ]; then \
-      apt-get update; \
-      apt-get install -y --no-install-recommends \
-        qemu-system-x86 qemu-system-modules-opengl libvirglrenderer1 libegl1 libgl1-mesa-dri; \
-      rm -rf /var/lib/apt/lists/*; \
-    fi
-
+# ---------------------------------------------------------------------
+# ONE apt transaction for the whole system layer.
+#
+# WHY ONE: each `apt-get update` + `rm -rf /var/lib/apt/lists/*` pair is a full
+# index download, a package-cache write and (because the lists are deleted)
+# a layer nobody can reuse. This used to be FIVE rounds — devtools/docker, the
+# Windows QEMU set, the virgl QEMU set, Brave, and LibreOffice (which sat next to
+# the office wrappers it feeds, ~780 lines down) — so a build paid five index
+# downloads and carried five list layers that were immediately thrown away.
+# The two QEMU sets stay behind their `WITH_*` switches, which is what the
+# `if` blocks below are: they select PACKAGE NAMES, never a second update.
+# The third-party repos (Docker, Brave) are added before the one `update`.
+#
+# imagemagick is the GUI's crop engine (`cua_vm_gui` with a `region`), and the
+# only reason it is here: the supervisor reads a PNG's size from its own IHDR
+# (zero dependency) and never needs `identify` for coordinates. --no-install-
+# recommends keeps the ~120 MB of documentation/ghostscript fonts out; the
+# convert(1) path used here needs nothing beyond libmagickcore.
+#
+# mtools builds the FAT32 answer-file disk (`setup.img`) Windows Setup reads
+# from — the dockur/windows mechanism. It is a RUNTIME dependency, not a build
+# convenience: every Windows create runs mformat/mcopy, and verifySetupImage
+# runs mdir/mtype before QEMU starts. The base image has no ISO authoring tool
+# and does not need one, but it does need mtools.
+# The Windows computer is a DIRECT QEMU here (see docker/cua-vm-windows-qemu.mjs):
+# it needs the firmware, a software TPM and qemu-img, and no container runtime at
+# all. On by default because DSH_CUA_VM_WINDOWS=0 is the switch that removes the
+# feature — an image that cannot run it should not advertise it.
+#
+# The optional virgl QEMU: cua provisions its own QEMU, but that build has no
+# virtio-gpu-gl-pci (verified: "This QEMU was built without virglrenderer"), so
+# the personal VM is limited to software GL. Installing the distro build lets
+# `cua sb create --gpu virgl` hand the guest a virgl context; the supervisor
+# points cua's wrapper at this binary when DSH_CUA_VM_GPU=virgl. Off by default:
+# it costs ~200 MB and needs /dev/dri (or the NVIDIA toolkit) on the host.
+#
 # Brave — the browser the desktop runs (user's choice; it is also the browser
 # they use locally). Installed from Brave's official APT repository, added here
 # explicitly with its keyring rather than via a curl|bash installer.
@@ -142,16 +206,29 @@ RUN set -eux; \
 #   * Chrome Web Store extensions still install normally
 #   * ANY Debian Chromium fork would work; swap this block for
 #     `apt-get install chromium` to drop the third-party repo.
+# ---------------------------------------------------------------------
+ARG WITH_WINDOWS_QEMU=1
+ARG WITH_VIRGL_QEMU=0
 ARG BRAVE_APT_URL=https://brave-browser-apt-release.s3.brave.com
 RUN set -eux; \
-    install -m 0755 -d /usr/share/keyrings; \
+    install -m 0755 -d /etc/apt/keyrings /usr/share/keyrings; \
+    curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc; \
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian trixie stable" \
+      > /etc/apt/sources.list.d/docker.list; \
     curl -fsSL --retry 3 -o /usr/share/keyrings/brave-browser-archive-keyring.gpg \
       "${BRAVE_APT_URL}/brave-browser-archive-keyring.gpg"; \
     chmod 0644 /usr/share/keyrings/brave-browser-archive-keyring.gpg; \
     echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/brave-browser-archive-keyring.gpg] ${BRAVE_APT_URL}/ stable main" \
       > /etc/apt/sources.list.d/brave-browser-release.list; \
+    pkgs="nano jq unzip vim zip htop tmux tree openssl python3 bash-completion less ripgrep rsync procps ca-certificates tini bubblewrap docker-ce-cli docker-compose-plugin docker-buildx-plugin xvfb x11vnc x11-utils openbox websockify novnc fonts-liberation fonts-noto-cjk imagemagick brave-browser libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw python3-docx python3-openpyxl"; \
+    if [ "$WITH_WINDOWS_QEMU" = "1" ]; then \
+      pkgs="$pkgs qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools mtools"; \
+    fi; \
+    if [ "$WITH_VIRGL_QEMU" = "1" ]; then \
+      pkgs="$pkgs qemu-system-x86 qemu-system-modules-opengl libvirglrenderer1 libegl1 libgl1-mesa-dri"; \
+    fi; \
     apt-get update; \
-    apt-get install -y --no-install-recommends brave-browser; \
+    apt-get install -y --no-install-recommends $pkgs; \
     rm -rf /var/lib/apt/lists/*; \
     brave-browser --version
 
@@ -176,6 +253,47 @@ RUN if [ -f /opt/dsh/node_modules/.bin/dsh ]; then \
    && echo "installed @deepseek-ai/dsh $(cat /opt/dsh-src/.dsh-version) (source)"; \
     fi \
  && dsh --version
+
+# ---------------------------------------------------------------------
+# Auth fix provenance — the patch itself plus the status the entrypoint reads.
+#
+# `patches/auth-fix.patch` is a SOURCE patch (base commit 841f76d3 = tag
+# dsh-v0.2.3-alpha.3; see patches/README.md): the source channel applies it to the
+# cloned monorepo before `pnpm run build`, so it exists in this image only there.
+# The status is derived from WHAT IS IN THE IMAGE — the compiled Host lib, not the
+# build arguments — because that is the only thing that answers "does the harness
+# I am about to run carry the fix?":
+#
+#   applied=841f76d3    source channel, fix compiled into the Host lib
+#   applied=off+source source channel built with DSH_AUTH_FIX=0 (stock; a notice at boot)
+#   applied=no + npm    the stock npm image (expected; the entrypoint stays quiet)
+#
+# The entrypoint logs one line from it on every boot (report_auth_fix).
+#
+# /opt/seek-harness IS CREATED BY THE FIRST COPY INTO IT, and `--chmod=0644`
+# stamps the directories that copy invents — measured on this base image:
+# `644 root:root /opt/seek-harness`. The image ends `USER node`, so a 0644
+# /opt/seek-harness hides EVERYTHING beneath it from the runtime user: the
+# entrypoint could not even read proxy.mjs, and the uid-1000 gate in the CUA
+# section failed with "EACCES: /opt/seek-harness/cua-check is not traversable by
+# uid 1000 (dir mode 755 root:root)" — the leaf was 0755, the parent was not.
+# Create the directory (and its subdir) 0755 BEFORE the first copy, the same
+# `install -d` treatment windows-oem, office-skills and ocr-tools get.
+# ---------------------------------------------------------------------
+RUN install -d -m 0755 /opt/seek-harness /opt/seek-harness/patches
+COPY --chmod=0644 patches/auth-fix.patch /opt/seek-harness/patches/auth-fix.patch
+RUN set -eu; \
+    libdir=/opt/dsh-src/packages/account/deepseek-account/lib; \
+    if grep -rq expiryConfirmed "$libdir" 2>/dev/null; then \
+      printf 'applied=841f76d3\nchannel=source\n' > /opt/seek-harness/patches/auth-fix.status; \
+    elif [ -d /opt/dsh-src/packages ]; then \
+      printf 'applied=off\nchannel=source\n' > /opt/seek-harness/patches/auth-fix.status; \
+    elif [ -f /opt/dsh/node_modules/.bin/dsh ]; then \
+      printf 'applied=no\nchannel=npm\n' > /opt/seek-harness/patches/auth-fix.status; \
+    else \
+      printf 'applied=no\nchannel=unknown\n' > /opt/seek-harness/patches/auth-fix.status; \
+    fi; \
+    cat /opt/seek-harness/patches/auth-fix.status
 
 # ---------------------------------------------------------------------
 # Official Browser Use — the model-facing half of the browser stack.
@@ -326,7 +444,12 @@ RUN printf '%s\n' \
 # guard block there): pnpm refuses a lockfile tarball resolution without an
 # integrity unless the URL is git-hosted, so one Market install of a curated
 # release-archive plugin bricks every install in that profile.
-COPY docker/proxy.mjs docker/entrypoint.sh docker/recovery.mjs docker/lockfile-integrity.mjs /opt/seek-harness/
+# egress-router.mjs: the loopback selective proxy the harness (and the embedded
+# browser) use for the Platform hosts. It must be readable by uid 1000 because the
+# entrypoint starts it as the runtime user, and it is started ONLY when
+# DSH_EGRESS_PROXY (or HTTPS_PROXY/ALL_PROXY) is set — see apply_egress_proxy.
+COPY docker/proxy.mjs docker/entrypoint.sh docker/recovery.mjs docker/lockfile-integrity.mjs \
+     docker/egress-router.mjs /opt/seek-harness/
 # The MCP tool-catalogue trimmer (see docker/mcp-slim.mjs): one proxy in front of
 # the two browser MCP servers, dropping the verbs the other one already offers and
 # compressing what is left. Its gate runs here so a policy that drops a tool the
@@ -339,9 +462,11 @@ RUN DSH_SLIM_BIN=/opt/seek-harness/mcp-slim.mjs DSH_SLIM_POLICIES=/opt/seek-harn
 # bottom of this stage, after the plugin exists, because it asserts the plugin
 # surface as well as the guest script and the supervisor.
 COPY --chmod=0644 tools/check-cua-rea.mjs /opt/seek-harness/check-cua-rea.mjs
+COPY --chmod=0644 tools/check-cua-vm.mjs /opt/seek-harness/check-cua-vm.mjs
 # Hide the image-owned MCP rows from a user-installed MCP manager (see the file).
 COPY --chmod=0644 tools/patch-mcp-manager.mjs /opt/seek-harness/patch-mcp-manager.mjs
 RUN chmod 0755 /opt/seek-harness/proxy.mjs /opt/seek-harness/entrypoint.sh /opt/seek-harness/recovery.mjs \
+      /opt/seek-harness/egress-router.mjs \
  && ln -sfn /opt/seek-harness/entrypoint.sh /usr/local/bin/entrypoint.sh
 
 # The lockfile guard must recognise exactly the shapes pnpm accepts without an
@@ -350,6 +475,17 @@ RUN chmod 0755 /opt/seek-harness/proxy.mjs /opt/seek-harness/entrypoint.sh /opt/
 # is a build gate: well-formed fixtures in, expected classifications out, plus
 # the exact rewritten line pnpm itself writes. Offline — no network in the gate.
 RUN node /opt/seek-harness/lockfile-integrity.mjs --self-test
+
+# OFFLINE SELF-TEST OF THE ANCHOR CONTRACT. The two bundle patches below are
+# content-anchored and fail the build when upstream moves the code — correct, but
+# the first signal used to be a red image build (0.2.2-rc.3 shipped a minified
+# bundle and this step was 394). This replays both directions on committed
+# fixtures: the patch applies to the minified shape, and it still REFUSES when an
+# anchor is renamed. No network.
+COPY --chmod=0644 tools/check-anchors.mjs /opt/seek-harness/tools/check-anchors.mjs
+COPY --chmod=0644 tools/fixtures/plugin-manager-client.min.js tools/fixtures/sidebar-client.min.js /opt/seek-harness/tools/fixtures/
+COPY --chmod=0644 tools/patch-plugin-manager-page.mjs tools/patch-sidebar-footer.mjs tools/probe-anchors.mjs /opt/seek-harness/tools/
+RUN node /opt/seek-harness/tools/check-anchors.mjs
 
 # Gate the recovery page's inline JavaScript BEFORE it can ship.
 #
@@ -419,6 +555,16 @@ COPY plugins/dsh-brave-devtools-mcp /opt/dsh-brave-devtools-mcp
 COPY plugins/dsh-plugins-page-extras /opt/dsh-plugins-page-extras
 COPY plugins/dsh-office /opt/dsh-office-bundle
 COPY plugins/dsh-connector /opt/dsh-connector
+# The mode fix at the end of this RUN is one loop over one path list: the 16-argument
+# `chmod -R a+rX` (two 8-path continuation lines) is now a `for dir in …` loop, so each
+# install path is written once and a missing directory is tolerated per entry instead
+# of somewhere in a 16-argument list.
+#
+# It iterates full paths rather than a bare name list over both roots because
+# `tools/check-connector.mjs` asserts the literal string
+# `/opt/dsh/node_modules/dsh-connector` (and the source-root twin) appears in this
+# Dockerfile; a `"$root/$name"` loop drops it and fails 2 of its 47 checks (measured).
+# The gate is the contract, so the paths stay spelled out.
 RUN set -eux; \
     installed=0; \
     for target in /opt/dsh/node_modules /opt/dsh-src/node_modules; do \
@@ -436,32 +582,15 @@ RUN set -eux; \
     done; \
     [ "$installed" = "1" ] || { echo "ERROR: no DSH installation node_modules found"; exit 1; }; \
     rm -rf /opt/dsh-profile-switcher /opt/dsh-browser-desktop /opt/dsh-workspace-browser /opt/dsh-browser-mcp /opt/dsh-brave-devtools-mcp /opt/dsh-plugins-page-extras /opt/dsh-office-bundle /opt/dsh-connector; \
-    chmod -R a+rX \
+    for dir in \
       /opt/dsh/node_modules/dsh-profile-switcher /opt/dsh/node_modules/dsh-browser-desktop /opt/dsh/node_modules/dsh-workspace-browser /opt/dsh/node_modules/dsh-browser-mcp /opt/dsh/node_modules/dsh-brave-devtools-mcp /opt/dsh/node_modules/dsh-plugins-page-extras /opt/dsh/node_modules/dsh-office /opt/dsh/node_modules/dsh-connector \
-      /opt/dsh-src/node_modules/dsh-profile-switcher /opt/dsh-src/node_modules/dsh-browser-desktop /opt/dsh-src/node_modules/dsh-workspace-browser /opt/dsh-src/node_modules/dsh-browser-mcp /opt/dsh-src/node_modules/dsh-brave-devtools-mcp /opt/dsh-src/node_modules/dsh-plugins-page-extras /opt/dsh-src/node_modules/dsh-office /opt/dsh-src/node_modules/dsh-connector 2>/dev/null || true
+      /opt/dsh-src/node_modules/dsh-profile-switcher /opt/dsh-src/node_modules/dsh-browser-desktop /opt/dsh-src/node_modules/dsh-workspace-browser /opt/dsh-src/node_modules/dsh-browser-mcp /opt/dsh-src/node_modules/dsh-brave-devtools-mcp /opt/dsh-src/node_modules/dsh-plugins-page-extras /opt/dsh-src/node_modules/dsh-office /opt/dsh-src/node_modules/dsh-connector; do \
+      chmod -R a+rX "$dir" 2>/dev/null || true; \
+    done
 # The workspace plugin's own suite, kept in the image so the ported host logic can
 # be re-verified in place: docker exec <c> node --test /opt/dsh/node_modules/dsh-workspace-browser/workspace.test.js
 
 
-# Declare the plugins in the DSH installation's own manifest. This is what makes
-# their bare row names resolvable at boot: the launcher builds a module-resolution
-# table by walking the installation package's dependency closure (a package that
-# merely sits in node_modules is invisible to the loader — it fails with
-# "failed to import"), and `client-modules` scans loader entries for packages
-# declaring `dsh.client`, which needs the specifier to be a package name.
-#
-# It is ALSO what puts a bundle on the Plugins page: the plugin manager builds that
-# list from `dsh.profile.bundles` ∪ the profile's dependencies ∪ the INSTALLATION's
-# dependencies, and gives every entry with a `dsh.bundle.patch` a switch that
-# selects/deselects it. `dsh-browser-mcp` relies on exactly that — declare it here
-# or it is invisible in the UI no matter what else is done.
-RUN set -eux; \
-    for spec in "/opt/dsh/node_modules/@deepseek-ai/dsh/package.json:/opt/dsh/node_modules" "/opt/dsh-src/apps/cli/package.json:/opt/dsh-src/node_modules"; do \
-      anchor="${spec%%:*}"; root="${spec##*:}"; \
-      [ -f "$anchor" ] || continue; \
-      [ -d "$root/dsh-browser-desktop" ] || continue; \
-      node -e 'const fs = require("node:fs"); const a = process.argv[1]; const r = process.argv[2]; const m = JSON.parse(fs.readFileSync(a, "utf8")); const v = (n) => { try { return JSON.parse(fs.readFileSync(r + "/" + n + "/package.json", "utf8")).version; } catch { return null; } }; const deps = { ...(m.dependencies ?? {}) }; for (const n of ["dsh-profile-switcher", "dsh-browser-desktop", "dsh-workspace-browser", "dsh-browser-mcp", "dsh-brave-devtools-mcp", "dsh-plugins-page-extras", "dsh-office", "dsh-connector", "@deepseek-ai/dsh-browser-use", "@deepseek-ai/dsh-experimental-browser-use-playwright-mcp"]) { const ver = v(n); if (ver) { deps[n] = ver; console.log("declared", n, ver); } else { console.log("NOT declaring", n, "- not installed in", r); } } m.dependencies = deps; fs.writeFileSync(a, JSON.stringify(m, null, 2) + "\n"); console.log("updated", a);' "$anchor" "$root"; \
-    done
 COPY --chmod=0644 docker/profile-switcher.overlay.yml /opt/seek-harness/profile-switcher.overlay.yml
 COPY --chmod=0644 docker/browser-use.overlay.yml /opt/seek-harness/browser-use.overlay.yml
 COPY --chmod=0644 docker/workspace-browser.overlay.yml /opt/seek-harness/workspace-browser.overlay.yml
@@ -588,9 +717,10 @@ RUN MCP_SLIM=0 node /tmp/check-brave-mcp.mjs /usr/local/bin/dsh-brave-devtools-m
 #
 # WHY IT IS IN THE IMAGE
 # The harness ships the whole feature and mounts none of it in a plain container:
-# `@deepseek-ai/dsh-skill-office` carries the three skills (office-docx,
-# office-pptx, office-xlsx) plus the standard-library check_office.py structural
-# checker, and `@deepseek-ai/libreoffice-kit` carries the rendering engine
+# `@deepseek-ai/dsh-skill-office` carries the Office skills — split skills
+# (office-docx, office-pptx, office-xlsx) plus the combined `office` skill through
+# 0.2.2, `office` alone from 0.2.3 — and `@deepseek-ai/libreoffice-kit` carries the
+# rendering engine
 # (LibreOffice compiled to WebAssembly — a prebuilt dependency, nothing to
 # apt-install and nothing to run as a service). What is missing is the interpreter
 # the skills are told to use: they call `load_workspace_dependencies` and run the
@@ -603,7 +733,7 @@ RUN MCP_SLIM=0 node /tmp/check-brave-mcp.mjs /usr/local/bin/dsh-brave-devtools-m
 #      python-docx, python-pptx, openpyxl, XlsxWriter, Pillow, lxml, numpy, pandas,
 #      and this image's two additions: pypdf and PyMuPDF, which are what make
 #      reading a PDF's text and embedded images possible.
-#   2. /opt/dsh-office/office-skills/pdf-documents — this repository's fourth skill,
+#   2. /opt/dsh-office/office-skills/pdf-documents — this repository's extra skill,
 #      for PDFs, discovered through DSH_BUNDLED_SKILL_DIR (set in the entrypoint).
 #   3. the bundle that mounts both rows, so the Plugins page has one switch for it.
 #
@@ -611,10 +741,11 @@ RUN MCP_SLIM=0 node /tmp/check-brave-mcp.mjs /usr/local/bin/dsh-brave-devtools-m
 # the target is derived from the platform actually being built.
 #
 # The gate EXECUTES the payload and the engine — the interpreter imports every
-# library, the checker passes on a document the payload itself wrote, the engine
-# converts that document to a real PDF and renders a page to a real PNG, and the
-# four declarations that have to agree (bundle patch row, Plugins-page row host
-# table, duplicate-card suppression, entrypoint switch) are read out of the files.
+# library, the release's own skill bodies are validated against the registry's
+# rules, the engine converts that document to a real PDF and renders a page to a
+# real PNG, and the four declarations that have to agree (bundle patch row,
+# Plugins-page row host table, duplicate-card suppression, entrypoint switch) are
+# read out of the files.
 # See tools/check-office.mjs.
 COPY --chmod=0644 docker/office-runtime.lock.json tools/build-office-payload.mjs /tmp/office/
 RUN set -eux; \
@@ -630,7 +761,15 @@ RUN set -eux; \
       --cache /tmp/office-cache \
       --version "dsh-$dsh_version"; \
     rm -rf /tmp/office /tmp/office-cache
-COPY --chmod=0644 office-skills /opt/dsh-office/office-skills
+# Same directory-mode trap as windows-oem (see the CUA section): a
+# `--chmod=0644` on a DIRECTORY source leaves `office-skills/` non-traversable,
+# and the entrypoint exports DSH_BUNDLED_SKILL_DIR to it — a skill tree that
+# exists and cannot be opened. Create it 0755 first, copy the files in.
+RUN install -d -m 0755 /opt/dsh-office/office-skills
+COPY --chown=1000:1000 --chmod=0644 office-skills /opt/dsh-office/office-skills
+# The tree has SUBDIRECTORIES (pdf-documents/), which the COPY above also stamps
+# 0644 — non-traversable, so the skill would be found and unreadable.
+RUN chmod -R a+rX /opt/dsh-office/office-skills
 # The gate needs the four declarations, not the whole repository.
 COPY --chmod=0644 plugins/dsh-office/cordis.patch.yml /tmp/office-repo/dsh-office.cordis.patch.yml
 COPY --chmod=0644 plugins/dsh-plugins-page-extras/index.js /tmp/office-repo/plugins-page-extras.index.js
@@ -724,13 +863,17 @@ RUN node /tmp/check-connector.mjs --repo /tmp/connector-repo /opt/dsh/node_modul
 # in trixie fails the build loudly at install time, and the wrappers' behaviour
 # is exercised by whoever first runs them against a real file.
 # ---------------------------------------------------------------------
+# Same directory-mode trap (see windows-oem): the COPY below is what CREATES
+# /opt/office-native, so `--chmod=0644` would leave that directory non-traversable
+# for uid 1000 — the office-swap-pages wrapper execs a file inside it. Create it
+# 0755 first; the file itself stays 0644 (it is run through an interpreter).
+RUN install -d -m 0755 /opt/office-native
 COPY --chmod=0644 tools/office-swap-pages.py /opt/office-native/office-swap-pages.py
+# The engine itself comes from the ONE apt transaction at the top of this stage
+# (search "ONE apt transaction"): libreoffice-writer/calc/impress/draw and the
+# python3-docx/python3-openpyxl bindings are in that package list. This block only
+# writes the wrappers and proves the binaries answer.
 RUN set -eux; \
-    apt-get update; \
-    apt-get install -y --no-install-recommends \
-      libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw \
-      python3-docx python3-openpyxl; \
-    rm -rf /var/lib/apt/lists/*; \
     soffice --version; \
     printf '%s\n' \
       '#!/bin/sh' \
@@ -796,6 +939,10 @@ ARG OCR_TESSDATA_TIER=best
 
 COPY --chmod=0755 docker/ocr-toolchain.sh /tmp/ocr-toolchain.sh
 COPY --chmod=0755 docker/ocr-tools.sh /usr/local/bin/ocr-tools
+# /opt/ocr-tools is created by THIS copy when the toolchain script has not made it
+# yet, and a `--chmod=0644`-created directory is not traversable by uid 1000 —
+# `ocr-tools --check` would open nothing. Explicit 0755 here, files 0644.
+RUN install -d -m 0755 /opt/ocr-tools
 COPY --chmod=0644 tools/ocr-pdf.py /opt/ocr-tools/ocr-pdf.py
 RUN set -eux; \
     OCR_TESSDATA_TIER="${OCR_TESSDATA_TIER}" \
@@ -855,7 +1002,19 @@ RUN node /opt/ocr-tools/check.mjs
 #
 # SIZE: ~45 MB compressed for the CLI binary; QEMU ~200 MB in the volume, once.
 # ---------------------------------------------------------------------
-ARG CUA_CLI_VERSION=0.7.0
+# ---------------------------------------------------------------------
+# WHICH RELEASE. `latest` (the default) is resolved at BUILD time: the newest
+# `cua-sdk-v*` tag is taken from the GitHub releases API and the tarball is
+# fetched from that tag. The API lists releases newest-first, so the first
+# matching tag is the newest release; the `cua-sdk-v` prefix is stripped and
+# the remainder is the version the asset names use. Any other value is used
+# verbatim, which is what a reproducible or air-gapped build passes:
+#     docker build --build-arg CUA_CLI_VERSION=0.7.0 .
+# Resolution FAILS the build when the API does not answer or carries no
+# `cua-sdk-v*` tag: silently falling back to a frozen version is how an image
+# says "latest" while shipping a year-old CLI.
+# ---------------------------------------------------------------------
+ARG CUA_CLI_VERSION=latest
 RUN set -eux; \
     arch="$(dpkg --print-architecture)"; \
     case "$arch" in \
@@ -863,7 +1022,15 @@ RUN set -eux; \
       arm64) cua_asset="arm64" ;; \
       *) echo "cua: unsupported architecture $arch"; exit 1 ;; \
     esac; \
-    url="https://github.com/trycua/cua/releases/download/cua-sdk-v${CUA_CLI_VERSION}/cua-cli-${CUA_CLI_VERSION}-linux-${cua_asset}.tar.gz"; \
+    cua_version="${CUA_CLI_VERSION}"; \
+    if [ "$cua_version" = "latest" ]; then \
+      cua_api="$(curl -fsSL --retry 3 -H 'Accept: application/vnd.github+json' 'https://api.github.com/repos/trycua/cua/releases?per_page=100')" || { echo "cua: the GitHub releases API did not answer; pass --build-arg CUA_CLI_VERSION=<version> to build without it"; exit 1; }; \
+      cua_version="$(printf '%s\n' "$cua_api" | grep -o '"tag_name"[[:space:]]*:[[:space:]]*"cua-sdk-v[^"]*"' | head -n 1 | sed -e 's/.*"cua-sdk-v//' -e 's/"$//')"; \
+      [ -n "$cua_version" ] || { echo "cua: no cua-sdk-v* release in the GitHub releases API response (has the tag scheme changed?)"; exit 1; }; \
+      echo "cua: CUA_CLI_VERSION=latest resolved to ${cua_version}"; \
+    fi; \
+    url="https://github.com/trycua/cua/releases/download/cua-sdk-v${cua_version}/cua-cli-${cua_version}-linux-${cua_asset}.tar.gz"; \
+    echo "cua: fetching ${url}"; \
     curl -fsSL --retry 3 -o /tmp/cua.tgz "$url"; \
     tar -xzf /tmp/cua.tgz -C /usr/local/bin cua; \
     chmod 0755 /usr/local/bin/cua; \
@@ -878,6 +1045,42 @@ RUN set -eux; \
     chmod 0755 /usr/local/bin/cua; \
     /usr/local/bin/cua.real --version
 COPY --chmod=0755 docker/cua-vm-supervisor.mjs /usr/local/bin/cua-vm-supervisor
+COPY --chmod=0755 docker/cua-vnc-clip.mjs /usr/local/bin/cua-vnc-clip.mjs
+COPY --chown=1000:1000 --chmod=0644 docker/cua-clip-agent.ps1 /usr/local/share/cua-vm/windows-oem/cua-clip-agent.ps1
+COPY --chown=1000:1000 --chmod=0644 docker/cua-mcp-relay.py /usr/local/share/cua-vm/windows-oem/cua-mcp-relay.py
+# The supervisor's ESM modules, next to it: `import './cua-vm-space.mjs'`
+# resolves relative to /usr/local/bin, so they are not optional copies. The
+# Windows backend is qemu + these two files; there is no Docker API layer left.
+# The power-op lock is its own module (`import * as VM_LOCK from
+# './cua-vm-lock.mjs'`), so it is staged next to the supervisor like the rest:
+# a missing module is a supervisor that cannot even start, not a soft failure.
+COPY --chmod=0644 docker/cua-vm-space.mjs docker/cua-vm-kvm.mjs docker/cua-vm-windows-qemu.mjs docker/cua-vm-lock.mjs /usr/local/bin/
+# The unattended answer file and the first-boot script the supervisor copies into
+# $STORE/windows/<name>/oem/ — data files, so they live outside the JS.
+#
+# THE DIRECTORY MODE IS NOT WHAT `--chmod` SAYS, AND THAT WAS THE BUG.
+# `COPY --chmod=0644 src/ dest/` applies 0644 to EVERY entry it copies, the
+# directories it creates included — measured on this base image: the destination
+# arrived as `drw-r--r-- root:root`, and so did the `/usr/local/share/cua-vm`
+# parent that the same COPY invented. A directory without an execute bit cannot
+# be traversed, so uid 1000 (the runtime user, see the final `USER node`) got
+# `ls: Permission denied` on a payload that WAS in the image, and every Windows
+# create failed in writeOemPayload on readFileSync. Worse, `existsSync` answers
+# false on EACCES, so the failure even read as "the OEM payload is missing".
+#
+# So: create the parent with an explicit 0755, copy with the runtime uid/gid, and
+# then normalise the copy's own directory modes with `chmod -R a+rX` (a+rX adds
+# execute ONLY where it is needed to traverse). Files stay 0644 — the payload is
+# data, never exec. The proof that this holds is the uid-1000 RUN below, which
+# drops privileges and reads these exact paths.
+RUN install -d -m 0755 /usr/local/share/cua-vm
+COPY --chown=1000:1000 --chmod=0644 docker/windows-oem/ /usr/local/share/cua-vm/windows-oem/
+# --chmod=0644 also lands on the destination DIRECTORY above (and on any
+# subdirectory a future payload file adds), so the copy's own directory modes are
+# normalised right after it: a+rX = readable everywhere, executable only on
+# directories (and on files that already were). This is the same `chmod -R a+rX`
+# the plugin staging above uses, and it is idempotent.
+RUN chmod -R a+rX /usr/local/share/cua-vm/windows-oem
 # Guest provisioning runs INSIDE the VM, piped through `sudo bash` by the
 # supervisor. Kept as real files (not a base64 blob in the supervisor) so
 # they can be read, diffed and run by hand to debug a guest. rea is its own
@@ -894,13 +1097,149 @@ RUN set -eux; \
     done; \
     [ "$installed" = "1" ] || { echo "ERROR: no DSH installation node_modules found"; exit 1; }; \
     rm -rf /opt/dsh-cua-vm; \
-    chmod -R a+rX /opt/dsh/node_modules/dsh-cua-vm /opt/dsh-src/node_modules/dsh-cua-vm 2>/dev/null || true; \
+    chmod -R a+rX /opt/dsh/node_modules/dsh-cua-vm /opt/dsh-src/node_modules/dsh-cua-vm 2>/dev/null || true
+# Its manifest row comes from the ONE declaration block right below (the
+# `dsh-cua-vm` entry in its package list). It runs after this copy on purpose: the
+# block resolves every name against a node_modules root, so the package must be
+# installed before it can be declared.
+#
+# Declare EVERY installed plugin in the DSH installation's own manifest, in ONE
+# block. This is what makes their bare row names resolvable at boot: the launcher
+# builds a module-resolution table by walking the installation package's
+# dependency closure (a package that merely sits in node_modules is invisible to
+# the loader — it fails with "failed to import"), and `client-modules` scans
+# loader entries for packages declaring `dsh.client`, which needs the specifier to
+# be a package name.
+#
+# It is ALSO what puts a bundle on the Plugins page: the plugin manager builds that
+# list from `dsh.profile.bundles` ∪ the profile's dependencies ∪ the INSTALLATION's
+# dependencies, and gives every entry with a `dsh.bundle.patch` a switch that
+# selects/deselects it. `dsh-browser-mcp` relies on exactly that — declare it here
+# or it is invisible in the UI no matter what else is done.
+#
+# ONE block, at the END of plugin staging, because a declaration made earlier only
+# covers the packages installed earlier: this used to be two blocks, and the
+# second one (for `dsh-cua-vm`) re-derived the anchor from scratch. The package
+# list is the contract — `check-connector.mjs` pins the `for (const n of [`
+# line, and a package missing from it is a bundle that resolves on one install
+# root and not the other.
+RUN set -eux; \
     for spec in "/opt/dsh/node_modules/@deepseek-ai/dsh/package.json:/opt/dsh/node_modules" "/opt/dsh-src/apps/cli/package.json:/opt/dsh-src/node_modules"; do \
       anchor="${spec%%:*}"; root="${spec##*:}"; \
       [ -f "$anchor" ] || continue; \
-      [ -d "$root/dsh-cua-vm" ] || continue; \
-      node -e 'const fs=require("node:fs");const a=process.argv[1];const r=process.argv[2];const m=JSON.parse(fs.readFileSync(a,"utf8"));const v=JSON.parse(fs.readFileSync(r+"/dsh-cua-vm/package.json","utf8")).version;m.dependencies={...(m.dependencies??{}),"dsh-cua-vm":v};fs.writeFileSync(a,JSON.stringify(m,null,2)+"\n");console.log("declared dsh-cua-vm",v,"in",a)' "$anchor" "$root"; \
+      [ -d "$root/dsh-browser-desktop" ] || continue; \
+      node -e 'const fs = require("node:fs"); const a = process.argv[1]; const r = process.argv[2]; const d0 = JSON.parse(fs.readFileSync(a, "utf8")).dependencies ?? {}; const deps = { ...d0 }; for (const n of ["dsh-profile-switcher", "dsh-browser-desktop", "dsh-workspace-browser", "dsh-browser-mcp", "dsh-brave-devtools-mcp", "dsh-plugins-page-extras", "dsh-office", "dsh-connector", "dsh-cua-vm", "@deepseek-ai/dsh-browser-use", "@deepseek-ai/dsh-experimental-browser-use-playwright-mcp"]) { let ver = null; try { ver = JSON.parse(fs.readFileSync(r + "/" + n + "/package.json", "utf8")).version; } catch { ver = null; } if (ver) { deps[n] = ver; console.log("declared", n, ver); } else { console.log("NOT declaring", n, "- not installed in", r); } } const m = JSON.parse(fs.readFileSync(a, "utf8")); m.dependencies = deps; fs.writeFileSync(a, JSON.stringify(m, null, 2) + "\n"); console.log("updated", a);' "$anchor" "$root"; \
     done
+# ---------------------------------------------------------------------
+# OPENCODE — the CLI that `dsh-opencode-connect` drives. THE PLUGIN ITSELF IS
+# NOT IN THIS IMAGE, ON PURPOSE.
+#
+# THE SPLIT. dsh-opencode-connect (https://github.com/sanser9/dsh-opencode-connect)
+# is a third-party bundle the USER installs from the Plugins page after boot. It
+# is not vendored, not declared in either installation manifest, not seeded into
+# a profile and has no card of its own: this image's whole obligation to it is a
+# WORKING CLI, because the plugin spawns `opencode serve --port 40961` itself and
+# talks the v1 HTTP API to it (`POST /session`, `GET /config/providers`,
+# `GET /event`).
+#
+# THE LOOKUP ORDER the plugin walks, which is why the binary goes to a SYSTEM
+# path and not under a $HOME (the image runs with HOME=/workspace):
+#     ~/.local/share/dsh-opencode-connect/bin/opencode
+#     ~/.local/bin/opencode
+#     /usr/local/bin/opencode                <- installed here
+#     opencode on $PATH
+#
+# V1 ONLY, AND THAT IS THE WHOLE TRICK. The plugin was written against the v1
+# root paths; OpenCode 2 moved the API under `/api/...` and ships its own client.
+# A 2.x CLI would be a CLI whose probe, catalog and message calls all fail. So
+# `latest` resolves the newest `v1.*` tag and SKIPS every v2 tag, pre-releases
+# included — the same rule opencode's own installer applies (`curl -fsSL
+# https://opencode.ai/install`) — and a pinned 2.x value is REJECTED with a
+# message instead of quietly shipping a CLI the plugin cannot drive.
+#
+# WHERE THE BINARY COMES FROM: the official GitHub release tarball, which is
+# what that installer downloads for headless Linux —
+# `opencode-linux-<x64|arm64>[-baseline][-musl].tar.gz`, one `opencode` file at
+# the archive root. No npm step, no postinstall script, nothing fetched at
+# runtime.
+#
+# WHY `--location`: github.com/sst/opencode now redirects to its new home and
+# the API answers `301 Moved Permanently` with a JSON body instead of the
+# release list. Without `-L` the tag grep matches nothing and the build fails
+# saying "no v1.* release" — true, but for the wrong reason.
+#
+# BASELINE / MUSL. A container reports the HOST's CPU, not its own, so a host
+# without AVX2 must take the release's `-baseline` build or the CLI dies with
+# SIGILL on its first vector op; a musl libc takes its own build. Both are the
+# installer's own `needs_baseline` / `is_musl` detection, reduced to the two
+# probes that matter here (`/proc/cpuinfo`, `ldd --version`).
+#
+# SIZE: the v1.19.6 x64 asset is 76 MiB compressed, 206 MiB unpacked (the CLI is
+# one self-contained binary, so there is nothing to strip back out).
+# ---------------------------------------------------------------------
+# ---------------------------------------------------------------------
+# WHICH RELEASE. `latest` (the default) is resolved at BUILD time: the newest
+# `v1.*` tag is taken from the GitHub releases API and the tarball is fetched
+# from that tag. The API lists releases newest-first, so the first v1 match is
+# the newest v1 release. Any other value is used as given (a leading `v` is
+# tolerated), which is what a reproducible or air-gapped build passes:
+#     docker build --build-arg OPENCODE_VERSION=1.19.6 .
+# Resolution FAILS the build when the API does not answer, when the payload
+# carries no v1 tag, when the resolved or pinned version is below the plugin's
+# 1.18.0 floor, or when a pinned value is a v2 release. Silently falling back is
+# how an image says "latest" while shipping a CLI the plugin cannot talk to.
+#
+# tools/check-opencode-cli.mjs executes THIS RUN's resolution fragment against a
+# fixture, offline, so the rules above are proved without a docker daemon.
+#
+# `0` IS NOT A VERSION — IT IS THE OFF SWITCH. `--build-arg OPENCODE_VERSION=0`
+# (what the workflows' `opencode` toggle sends when it is unchecked) means "build
+# this image WITHOUT the CLI": the RUN below echoes one line and exits 0 before
+# it touches the network, so that image simply has no /usr/local/bin/opencode and
+# dsh-opencode-connect reports it as missing instead of spawning a broken binary.
+# Every other value — "latest", a pin, a leading-`v` tag — keeps the resolution
+# rules above unchanged; only the literal `0` short-circuits.
+# ---------------------------------------------------------------------
+ARG OPENCODE_VERSION=latest
+RUN set -eux; \
+    if [ "${OPENCODE_VERSION}" = "0" ]; then \
+      echo "opencode: OPENCODE_VERSION=0 — skipping the OpenCode CLI (disabled for this build)"; \
+      exit 0; \
+    fi; \
+    arch="$(dpkg --print-architecture)"; \
+    case "$arch" in \
+      amd64) oc_asset="x64" ;; \
+      arm64) oc_asset="arm64" ;; \
+      *) echo "opencode: unsupported architecture $arch"; exit 1 ;; \
+    esac; \
+    oc_version="${OPENCODE_VERSION}"; \
+    if [ "$oc_version" = "latest" ]; then \
+      oc_api="$(curl -fsSL --retry 3 --location -H 'Accept: application/vnd.github+json' 'https://api.github.com/repos/sst/opencode/releases?per_page=100')" || { echo "opencode: the GitHub releases API did not answer; pass --build-arg OPENCODE_VERSION=<version> to build without it"; exit 1; }; \
+      oc_v2="$(printf '%s\n' "$oc_api" | grep -oE '"tag_name"[[:space:]]*:[[:space:]]*"v[2-9][0-9]*\.[0-9][^"]*"' | sed -e 's/.*"v//' -e 's/"$//' | paste -sd' ' -)"; \
+      oc_version="$(printf '%s\n' "$oc_api" | grep -oE '"tag_name"[[:space:]]*:[[:space:]]*"v1\.[0-9][^"]*"' | head -n 1 | sed -e 's/.*"v//' -e 's/"$//')"; \
+      [ -n "$oc_version" ] || { echo "opencode: no v1.* release in the GitHub releases API response (has the tag scheme changed?)"; exit 1; }; \
+      echo "opencode: OPENCODE_VERSION=latest resolved to ${oc_version} (v1 API; skipped v2 tags: ${oc_v2:-none})"; \
+    else \
+      oc_version="${oc_version#v}"; \
+    fi; \
+    case "$oc_version" in \
+      2.*|[3-9]*|[1-9][0-9]*) echo "opencode: OPENCODE_VERSION=${oc_version} is an OpenCode 2 (or later) release and dsh-opencode-connect speaks the v1 API; drop the pin to take the newest v1 tag"; exit 1 ;; \
+    esac; \
+    [ "$(printf '%s\n%s\n' '1.18.0' "$oc_version" | sort -V | head -n 1)" = '1.18.0' ] || { echo "opencode: ${oc_version} is below the 1.18.0 floor dsh-opencode-connect needs for the free models"; exit 1; }; \
+    oc_target="${oc_asset}"; \
+    if [ "$oc_asset" = "x64" ] && ! grep -qw avx2 /proc/cpuinfo 2>/dev/null; then oc_target="${oc_target}-baseline"; fi; \
+    if ldd --version 2>&1 | grep -qi musl; then oc_target="${oc_target}-musl"; fi; \
+    url="https://github.com/sst/opencode/releases/download/v${oc_version}/opencode-linux-${oc_target}.tar.gz"; \
+    echo "opencode: fetching ${url}"; \
+    curl -fsSL --retry 3 --location -o /tmp/opencode.tgz "$url"; \
+    tar -xzf /tmp/opencode.tgz -C /usr/local/bin opencode; \
+    chmod 0755 /usr/local/bin/opencode; \
+    rm -f /tmp/opencode.tgz; \
+    oc_reported="$(/usr/local/bin/opencode --version)"; \
+    [ -n "$oc_reported" ] || { echo "opencode: /usr/local/bin/opencode --version printed nothing"; exit 1; }; \
+    [ "$oc_reported" = "$oc_version" ] || { echo "opencode: /usr/local/bin/opencode reports ${oc_reported}, the tarball was ${oc_version}"; exit 1; }; \
+    [ "$(printf '%s\n%s\n' '1.18.0' "$oc_reported" | sort -V | head -n 1)" = '1.18.0' ] || { echo "opencode: ${oc_reported} is below the 1.18.0 floor dsh-opencode-connect needs"; exit 1; }; \
+    echo "opencode: /usr/local/bin/opencode ${oc_reported} (v1 API; plugin floor 1.18.0)"
 
 # ---------------------------------------------------------------------
 # REA GATE. The kit is five files joined only by strings: the shell script the
@@ -909,10 +1248,55 @@ RUN set -eux; \
 # or a dropped field ships a plain desktop that reads like a RE workstation.
 # The copies below are flat (pick() in the checker handles both layouts) and
 # the Dockerfile is copied only for the length of this RUN.
+#
+# THE COPY LIST IS THE GATE'S INPUT SET, NOT A SUBSET OF IT. check-cua-vm.mjs
+# also asserts the Android provisioner and plugins/dsh-cua-vm/win-mcp.js, and a
+# gate that cannot open a file it asserts is a FAILED build, not a skipped
+# needle (this RUN died on 43729614226 precisely because the tree was one file
+# short). When a needle class is added to either gate, its file is added here in
+# the same commit; `node tools/check-cua-vm.mjs --root <tree>` is the check that
+# the two lists still agree.
+#
+# THIS TREE IS ALSO A RUNTIME FALLBACK (WINDOWS_OEM_FALLBACK_DIRS in the
+# supervisor), so it has the same directory-mode trap as windows-oem: a
+# `--chmod=0644` COPY would leave /opt/seek-harness/cua-check non-traversable
+# and turn the self-healing path into a second EACCES. The directory is created
+# 0755 first; the files stay 0644 and world-readable, which is what uid 1000
+# needs (and root, which runs the gate below, is unaffected either way).
 # ---------------------------------------------------------------------
-COPY --chmod=0644 docker/cua-guest-rea.sh docker/cua-vm-supervisor.mjs Dockerfile /opt/seek-harness/cua-check/
-COPY --chmod=0644 plugins/dsh-cua-vm/client.js plugins/dsh-cua-vm/index.js /opt/seek-harness/cua-check/
+RUN install -d -m 0755 /opt/seek-harness/cua-check
+COPY --chmod=0644 docker/cua-guest-rea.sh docker/cua-guest-android.sh docker/cua-vm-supervisor.mjs docker/cua-vm-space.mjs docker/cua-vm-kvm.mjs docker/cua-vm-windows-qemu.mjs docker/cua-vm-lock.mjs docker/cua-guest-provision.sh docs/windows-iso-sources.md docker/cua-vnc-clip.mjs Dockerfile /opt/seek-harness/cua-check/
+COPY --chmod=0644 docker/windows-oem/Autounattend.xml docker/windows-oem/setupcomplete.cmd docker/windows-oem/cua-firstboot.ps1 docker/windows-oem/Unattend.vbs docker/windows-oem/cua-relay-guard.ps1 docker/cua-mcp-relay.py docker/cua-clip-agent.ps1 /opt/seek-harness/cua-check/
+COPY --chmod=0644 plugins/dsh-cua-vm/client.js plugins/dsh-cua-vm/index.js plugins/dsh-cua-vm/win-mcp.js /opt/seek-harness/cua-check/
+COPY --chmod=0644 docker/proxy.mjs compose.yaml compose.windows.yaml .env.example /opt/seek-harness/cua-check/
+# THE PERMISSION PROOF, AS THE RUNTIME USER. This is what the needle list cannot
+# say: that a DIRECTORY is traversable and a FILE is readable by uid 1000 after
+# the COPY layers above. It runs as root (the build user) and DROPS to 1000 for
+# the checks, so a `--chmod=0644` on a directory — the exact defect that made
+# `ls /usr/local/share/cua-vm/windows-oem/` answer "Permission denied" on a
+# hardened container while the files were demonstrably in the image — fails the
+# BUILD here instead of the first Windows create. Both the runtime path and the
+# fallback tree are read, because the supervisor uses either.
+RUN set -eux; \
+    for dir in /usr/local/share/cua-vm/windows-oem /opt/seek-harness/cua-check; do \
+      setpriv --reuid=1000 --regid=1000 --clear-groups sh -c "test -x '$dir' && test -r '$dir'" \
+        || { echo "EACCES: $dir is not traversable by uid 1000 (dir mode $(stat -c '%a %U:%G' "$dir"))"; \
+             stat -c '  ancestor: %a %U:%G %n' "$(dirname "$dir")" "$(dirname "$(dirname "$dir")")" 2>/dev/null || true; \
+             exit 1; }; \
+    done; \
+    for f in Autounattend.xml setupcomplete.cmd cua-firstboot.ps1 Unattend.vbs cua-clip-agent.ps1 cua-mcp-relay.py cua-relay-guard.ps1; do \
+      setpriv --reuid=1000 --regid=1000 --clear-groups sh -c "test -r '/usr/local/share/cua-vm/windows-oem/$f' && test -s '/usr/local/share/cua-vm/windows-oem/$f'" \
+        || { echo "EACCES: /usr/local/share/cua-vm/windows-oem/$f is unreadable by uid 1000"; exit 1; }; \
+      setpriv --reuid=1000 --regid=1000 --clear-groups sh -c "test -r '/opt/seek-harness/cua-check/$f'" \
+        || { echo "EACCES: the fallback copy /opt/seek-harness/cua-check/$f is unreadable by uid 1000"; exit 1; }; \
+    done; \
+    for f in windows-iso-sources.md cua-vm-lock.mjs; do \
+      setpriv --reuid=1000 --regid=1000 --clear-groups sh -c "test -r '/opt/seek-harness/cua-check/$f' && test -s '/opt/seek-harness/cua-check/$f'" \
+        || { echo "EACCES: the fallback copy /opt/seek-harness/cua-check/$f is unreadable by uid 1000"; exit 1; }; \
+    done; \
+    stat -c '%a %U:%G %n' /opt/seek-harness /usr/local/share/cua-vm /usr/local/share/cua-vm/windows-oem /opt/seek-harness/cua-check
 RUN node /opt/seek-harness/check-cua-rea.mjs --root /opt/seek-harness/cua-check \
+ && node /opt/seek-harness/check-cua-vm.mjs --root /opt/seek-harness/cua-check \
  && rm -f /opt/seek-harness/cua-check/Dockerfile
 
 ENV NODE_ENV=production \

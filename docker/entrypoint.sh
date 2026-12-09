@@ -70,6 +70,216 @@ record_ready_log() {
   ) &
 }
 # ---------------------------------------------------------------------
+# Auth durability fix provenance (patches/auth-fix.patch, base 841f76d3).
+#
+# The fix is a SOURCE patch: it is applied to the cloned monorepo while the image
+# builds (/opt/dsh-src) and compiled into the Host lib there. An image built on
+# the npm channel ships upstream's compiled JavaScript and cannot carry it, so
+# this function reads the status the Dockerfile wrote from what is ACTUALLY in the
+# image instead of assuming what the build intended:
+#
+#   applied=841f76d3   the built Host lib carries the two-strike expiry + durable
+#                      identity (one informational line)
+#   applied=off        STOCK upstream, requested with DSH_AUTH_FIX=0 — a notice,
+#                      not a warning: the operator asked for the unpatched tree
+#   applied=no+source  a source-channel image that skipped the patch without the
+#                      switch recorded — a WARN, because a sign-in can then be
+#                      lost on restart and a single 401 still removes the grant
+#   npm                 silent on purpose: the stock image, expected, and the
+#                      README says so. Nothing to warn about on every boot.
+# ---------------------------------------------------------------------
+report_auth_fix() {
+  # The reverse proxy ships on EVERY channel: it forwards the browser-facing Host for
+  # the exact sign-in callback, so localhost Web sign-in works through this proxy even
+  # on an npm build or with DSH_AUTH_FIX=0. The remote-sign-in relay and the durable
+  # account work are Host-side and exist only in a patched source build.
+  log "sign-in: proxy keeps the browser-facing Host for GET /oauth/callback (all channels)"
+  local status=/opt/seek-harness/patches/auth-fix.status
+  [[ -f "$status" ]] || return 0
+  local applied channel
+  applied="$(sed -n 's/^applied=//p' "$status" 2>/dev/null | head -1)"
+  channel="$(sed -n 's/^channel=//p' "$status" 2>/dev/null | head -1)"
+  if [[ "$applied" == "841f76d3" ]]; then
+    log "auth fix: active — two-strike 401 expiry, durable account identity, and the remote sign-in relay are in the built Host lib (base 841f76d3)"
+  elif [[ "$applied" == "off" ]]; then
+    log "auth fix: off — stock upstream 0.2.3-alpha.3, requested with DSH_AUTH_FIX=0 (no relay in this image; localhost sign-in is unaffected)"
+  elif [[ "$channel" == "source" ]]; then
+    log "WARN: this source-channel image was built WITHOUT patches/auth-fix.patch (DSH_AUTH_FIX=0?):"
+    log "      a sign-in can still be lost on restart, ONE HTTP 401 still removes the stored grant,"
+    log "      and a LAN/reverse-proxy page has no callback relay (localhost sign-in still works)."
+    log "      Rebuild with DSH_AUTH_FIX=1 (default) — see patches/README.md."
+  fi
+}
+# ---------------------------------------------------------------------
+# EGRESS — SELECTIVE, never global.
+#
+# THE STORY (2026-11-27/28, both halves measured from this image)
+# ---------------------------------------------------------------
+# chat.deepseek.com's edge answers a request from a container egress with a 403
+# "Request blocked" page (curl AND a real Brave navigation — measured), and a
+# browser User-Agent only turns that into a 202 with an EMPTY body. The Platform
+# account read (`GET https://platform.deepseek.com/auth-api/v0/users/current`)
+# answers the same way, so `[deepseek-account]` fails at `parse-json` and sign-in
+# cannot complete. The SAME build on the host (VPN/proxy egress) works, so the
+# difference is the egress path.
+#
+# The first fix exported HTTPS_PROXY/HTTP_PROXY/ALL_PROXY to the whole container.
+# That was worse than the disease: ONE bad proxy address became the egress path
+# for EVERY socket (Node's fetch with NODE_USE_ENV_PROXY=1, curl, apt, git, and
+# the embedded browser — Chromium honours the upper-case spellings too: measured,
+# `HTTPS_PROXY` alone makes Brave issue `CONNECT example.com:443`). If the proxy
+# is unreachable — and `host.docker.internal` does NOT resolve inside a plain
+# Linux/dind network, measured here — the container loses the ENTIRE internet and
+# every cloud model fails to load. "The proxy is down" must never mean "the
+# container has no internet".
+#
+# THE SHAPE OF THE FIX
+# --------------------
+#   * egress-router.mjs (loopback, started here) is the ONLY proxy the container
+#     is told about. It sends the two Platform hosts to the operator's proxy and
+#     tunnels everything else DIRECT — api.deepseek.com, npmjs, git, the model
+#     routes all keep working when the proxy does not;
+#   * the upstream is PROBED first. An unreachable or wrong-address proxy is
+#     reported and the proxy env is simply NOT exported: the container stays on
+#     direct egress instead of losing the internet;
+#   * each routed request falls back to DIRECT if the upstream refuses it, so a
+#     dead/half-working proxy degrades one host, never the whole container
+#     (`DSH_EGRESS_STRICT=1` turns that fallback into a hard 502);
+#   * the embedded Brave is pointed at the same router (see start_desktop), so the
+#     sign-in browser leg uses the same route as the server side. `--no-proxy-server`
+#     via DSH_DESKTOP_PROXY=direct opts the browser back out.
+#
+# WHY THE ROUTER IS NOT JUST `HTTPS_PROXY=<upstream>`: there is no per-host
+# spelling of the proxy env. Routing the harness through the upstream and the
+# browser direct (or vice versa) is only expressible with a local hop.
+# ---------------------------------------------------------------------
+EGRESS_ROUTER="${EGRESS_ROUTER:-/opt/seek-harness/egress-router.mjs}"
+EGRESS_ROUTER_PORT="${EGRESS_ROUTER_PORT:-3090}"
+EGRESS_ROUTER_LOG="${EGRESS_ROUTER_LOG:-/tmp/dsh-egress-router.log}"
+EGRESS_ROUTE_HOSTS="${DSH_EGRESS_ROUTE_HOSTS:-chat.deepseek.com,platform.deepseek.com}"
+EGRESS_ROUTER_URL=""
+EGRESS_PID=""
+
+# 0 = something is listening on that loopback port right now.
+port_open() {
+  node -e 'const net=require("node:net");const s=net.connect(+process.argv[1],"127.0.0.1");s.on("connect",()=>{s.destroy();process.exit(0)});s.on("error",()=>process.exit(1))' "$1" 2>/dev/null
+}
+
+# Wait until a loopback port accepts a TCP connection; 1 = never opened.
+wait_for_port() {
+  local port="$1" tries="${2:-100}"
+  local i
+  for ((i = 0; i < tries; i++)); do
+    port_open "$port" && return 0
+    sleep 0.1
+  done
+  return 1
+}
+
+apply_egress_proxy() {
+  local upstream="${DSH_EGRESS_PROXY:-${HTTPS_PROXY:-${https_proxy:-${ALL_PROXY:-${all_proxy:-}}}}}"
+  [[ -n "$upstream" ]] || return 0
+
+  if [[ "$EGRESS_ROUTER_PORT" == "$DSH_PORT" || "$EGRESS_ROUTER_PORT" == "$PROXY_PORT" ]]; then
+    log "WARN: egress: EGRESS_ROUTER_PORT (${EGRESS_ROUTER_PORT}) collides with a service port — keeping DIRECT egress"
+    return 0
+  fi
+  if [[ ! -f "$EGRESS_ROUTER" ]]; then
+    log "WARN: egress: ${EGRESS_ROUTER} is missing from this image — keeping DIRECT egress (no proxy env exported)"
+    return 0
+  fi
+
+  # PROBE FIRST. This is the difference between "the proxy is broken" and "the
+  # container is offline": an address the container cannot reach must not become
+  # the egress path for everything.
+  # `|| rc=$?` is load-bearing: this script runs under `set -e`, and a bare
+  # assignment from a failing command substitution would KILL THE ENTRYPOINT —
+  # i.e. the very case this probe exists to survive (an unusable proxy) would
+  # abort the boot instead of falling back to direct egress.
+  local probe rc=0
+  probe="$(EGRESS_UPSTREAM="$upstream" EGRESS_ROUTE_HOSTS="$EGRESS_ROUTE_HOSTS" \
+           EGRESS_TIMEOUT_MS="${EGRESS_TIMEOUT_MS:-6000}" \
+           timeout 25 node "$EGRESS_ROUTER" --probe 2>&1)" || rc=$?
+  case "$rc" in
+    0)
+      log "egress: upstream ${upstream} reachable — routing ${EGRESS_ROUTE_HOSTS} through it, everything else DIRECT"
+      ;;
+    3)
+      log "WARN: egress: ${upstream} is reachable but REFUSES the Platform CONNECT:"
+      printf '%s\n' "$probe" | sed 's/^/      /' >&2
+      log "WARN: egress: routed hosts will fall back to DIRECT (set DSH_EGRESS_STRICT=1 to forbid that)"
+      ;;
+    *)
+      log "WARN: egress: ${upstream} is NOT usable from this container:"
+      printf '%s\n' "$probe" | sed 's/^/      /' >&2
+      log "WARN: egress: NOT exporting the proxy env — the container keeps DIRECT egress,"
+      log "      so cloud models, package installs and git keep working (this is the"
+      log "      regression that made EVERY model unreachable when the proxy was exported)."
+      log "      Fix the address and restart. Common causes:"
+      log "        * host.docker.internal does not resolve on a plain Linux/dind network —"
+      log "          add 'extra_hosts: [\"host.docker.internal:host-gateway\"]' (compose.yaml)"
+      log "          or use an address the container can actually reach (the host's LAN IP);"
+      log "        * the proxy is bound to 127.0.0.1 on the host only (it must listen on the"
+      log "          docker bridge/gateway interface for the container to reach it);"
+      log "        * the proxy needs auth: http://user:pass@host:port."
+      return 0
+      ;;
+  esac
+
+  # A port that is ALREADY taken is not "our router": exporting a proxy env that
+  # points at some other listener would be the same class of failure this whole
+  # change removes. Stay direct and say so.
+  if port_open "$EGRESS_ROUTER_PORT"; then
+    log "WARN: egress: 127.0.0.1:${EGRESS_ROUTER_PORT} is already in use (leftover router or another process) —"
+    log "      not starting a second one and not exporting the proxy env; keeping DIRECT egress."
+    log "      Set EGRESS_ROUTER_PORT to a free port to use the upstream proxy."
+    return 0
+  fi
+
+  # Supervisor loop: the router is the egress path for the harness AND the
+  # browser, so it must come back if it ever dies.
+  (
+    while :; do
+      EGRESS_UPSTREAM="$upstream" \
+      EGRESS_ROUTE_HOSTS="$EGRESS_ROUTE_HOSTS" \
+      EGRESS_ROUTER_HOST=127.0.0.1 \
+      EGRESS_ROUTER_PORT="$EGRESS_ROUTER_PORT" \
+      EGRESS_STRICT="${DSH_EGRESS_STRICT:-0}" \
+      EGRESS_TIMEOUT_MS="${EGRESS_TIMEOUT_MS:-20000}" \
+        node "$EGRESS_ROUTER" >>"$EGRESS_ROUTER_LOG" 2>&1 && router_status=0 || router_status=$?
+      # Same reason as the probe: under `set -e` the failing node call would end
+      # the supervisor subshell, leaving the container with no router at all.
+      log "egress: router exited (status=${router_status}) — restarting in 1s"
+      sleep 1
+    done
+  ) &
+  EGRESS_PID=$!
+
+  if ! wait_for_port "$EGRESS_ROUTER_PORT" 120; then
+    log "WARN: egress: the router never opened 127.0.0.1:${EGRESS_ROUTER_PORT} — keeping DIRECT egress"
+    log "      (last lines of ${EGRESS_ROUTER_LOG}:)"
+    tail -n 5 "$EGRESS_ROUTER_LOG" 2>/dev/null | sed 's/^/      /' >&2 || true
+    # The supervisor is a subshell wrapping the node process: signal both, or a
+    # router that never opened its port stays behind holding nothing useful.
+    pkill -TERM -P "$EGRESS_PID" 2>/dev/null || true
+    kill "$EGRESS_PID" 2>/dev/null || true
+    EGRESS_PID=""
+    return 0
+  fi
+
+  EGRESS_ROUTER_URL="http://127.0.0.1:${EGRESS_ROUTER_PORT}"
+  export HTTPS_PROXY="$EGRESS_ROUTER_URL" HTTP_PROXY="$EGRESS_ROUTER_URL" ALL_PROXY="$EGRESS_ROUTER_URL"
+  export https_proxy="$EGRESS_ROUTER_URL" http_proxy="$EGRESS_ROUTER_URL" all_proxy="$EGRESS_ROUTER_URL"
+  # Node's fetch ignores the proxy env without this (measured on Node 24.22.3).
+  export NODE_USE_ENV_PROXY="${NODE_USE_ENV_PROXY:-1}"
+  # Loopback must never be proxied: the reverse proxy, the web server, the MCP
+  # relays and the desktop stack all live on 127.0.0.1 inside this container.
+  export NO_PROXY="${NO_PROXY:-127.0.0.1,localhost,::1}"
+  export no_proxy="$NO_PROXY"
+  log "egress: harness egress -> ${EGRESS_ROUTER_URL} (NODE_USE_ENV_PROXY=${NODE_USE_ENV_PROXY}); ${EGRESS_ROUTE_HOSTS} -> ${upstream}, all other hosts DIRECT"
+}
+
+# ---------------------------------------------------------------------
 # `~/.dsh` must BE the harness home (fresh-start trap).
 #
 # This image keeps HOME=/workspace on purpose (the Web UI's directory picker
@@ -530,7 +740,7 @@ seed_brave_devtools_bundle() {
 #
 # Same contract as its three siblings above, and for the same reason: the rows live
 # in the bundle's own patch (a row mounted by a launcher overlay re-declares itself
-# enabled every boot and no switch can win), and `skill-office` puts three skill
+# enabled every boot and no switch can win), and `skill-office` puts the Office skill
 # descriptions into every session's catalog, i.e. a context cost while it is on.
 #
 # The payload is the difference: this feature is useless without
@@ -585,7 +795,7 @@ seed_office_bundle() {
   case "$how" in
     selected|already-selected)
       printf '%s\n' "$how" > "$marker" 2>/dev/null || true
-      log "office: \"$OFFICE_BUNDLE\" is selected for profile \"$PROFILE\" ($how) — switch it off in the Plugins page under \"Office documents\" to release the three Office skills"
+      log "office: \"$OFFICE_BUNDLE\" is selected for profile \"$PROFILE\" ($how) — switch it off in the Plugins page under \"Office documents\" to release the Office skills"
       ;;
     existing-home) ;;
     unreadable|no-profile-block) log "WARN: could not select \"$OFFICE_BUNDLE\" ($how) — enable it by hand in the Plugins page" ;;
@@ -770,6 +980,13 @@ if [[ "$DSH_PORT" == "$PROXY_PORT" ]]; then
   fatal "DSH_PORT (${DSH_PORT}) must differ from PROXY_PORT (${PROXY_PORT})."
 fi
 
+# Auth fix provenance — one line on every boot (patches/README.md).
+report_auth_fix
+
+# Route the harness's outbound calls through the operator's proxy, if any: Node's
+# fetch ignores the env without NODE_USE_ENV_PROXY (see apply_egress_proxy).
+apply_egress_proxy
+
 # ---------------------------------------------------------------------
 # Docker access diagnostics (non-fatal — purely informational)
 # ---------------------------------------------------------------------
@@ -858,7 +1075,7 @@ export DSH_REAL_HOME
 # DSH_BUNDLED_SKILL_DIR when the row has no explicit `bundledSkillDir`, and treats it
 # as a trusted bundled root — the same rank as the skills that ship inside packages,
 # so `pdf-documents` (this image's own PDF skill, see office-skills/) is discovered
-# exactly like the three Office ones. An explicit value always wins.
+# exactly like the harness's Office skills. An explicit value always wins.
 if [[ "${DSH_OFFICE:-1}" != "0" && -d /opt/dsh-office/office-skills ]]; then
   export DSH_BUNDLED_SKILL_DIR="${DSH_BUNDLED_SKILL_DIR:-/opt/dsh-office/office-skills}"
 fi
@@ -912,9 +1129,11 @@ else
   # home.
   seed_browser_desktop_bundle
   # …and Office documents as a FOURTH (see seed_office_bundle): the harness's own
-  # office-docx/office-pptx/office-xlsx skills on the payload this image bakes in,
-  # with one card in the Plugins page. Same reason as the others — the skills are
-  # catalog context in every request, so the switch that releases them is the point.
+  # Office skills — `office` from 0.2.3, split skills plus `office` through 0.2.2 —
+  # on the payload this image bakes in, with one card in the Plugins page. Same
+  # reason as the others —
+  # the skills are catalog context in every request, so the switch that releases
+  # them is the point.
   seed_office_bundle
   # …and the personal VM as a FIFTH (see plugins/dsh-cua-vm): build/test inside
   # a Linux VM whose disk lives outside the workspace, with the shell staying
@@ -1106,12 +1325,45 @@ start_desktop() {
     log "desktop: /dev/shm is only $((shm_kb / 1024)) MB — starting the browser with --disable-dev-shm-usage (set shm_size on the service to remove this)"
   fi
 
+  # EGRESS FOR THE BROWSER — the same selective policy as the harness, never the
+  # raw upstream. Chromium does read the proxy env in its UPPER-CASE spelling
+  # (measured on this image's Brave 158: `HTTPS_PROXY` alone made it emit
+  # `CONNECT example.com:443`), so an unqualified export would drag the browser
+  # through whatever the harness uses — a second consumer of a hop that already
+  # proved able to take the whole container offline. Point the browser at the same
+  # loopback router while it exists: the Platform hosts take the upstream route
+  # (the sign-in authorize page is on chat.deepseek.com, which the container's own
+  # address cannot load: measured 403 CloudFront block page in a real Brave), and
+  # everything else — noVNC, the harness UI, the WebSocket event streams — is
+  # tunneled DIRECT. A dead proxy therefore costs one host, never the desktop.
+  #   DSH_DESKTOP_PROXY=direct   force DIRECT (--no-proxy-server)
+  #   DSH_DESKTOP_PROXY=<url>    force that proxy for the whole browser
+  declare -a browser_proxy=()
+  local desktop_proxy="${DSH_DESKTOP_PROXY:-router}"
+  if [[ "$desktop_proxy" == "direct" ]]; then
+    browser_proxy+=(--no-proxy-server)
+    desktop_proxy="direct (forced)"
+  elif [[ "$desktop_proxy" == "router" ]]; then
+    if [[ -n "${EGRESS_ROUTER_URL:-}" ]]; then
+      browser_proxy+=(--proxy-server="${EGRESS_ROUTER_URL}")
+      desktop_proxy="${EGRESS_ROUTER_URL} (selective: ${EGRESS_ROUTE_HOSTS} -> upstream, rest DIRECT)"
+    else
+      browser_proxy+=(--no-proxy-server)
+      desktop_proxy="direct (no egress router)"
+    fi
+  else
+    browser_proxy+=(--proxy-server="${desktop_proxy}")
+  fi
+  log "desktop: browser egress = ${desktop_proxy}"
+
   # Supervise the browser: a crash must not take the desktop (and with it the
   # panel and the model's browser tools) down for the rest of the container's
   # life.
   (
     while :; do
-      desktop_env brave-desktop \
+      desktop_env env -u HTTPS_PROXY -u HTTP_PROXY -u ALL_PROXY \
+                     -u https_proxy -u http_proxy -u all_proxy -u NODE_USE_ENV_PROXY \
+        brave-desktop \
         --user-data-dir="$DESKTOP_PROFILE" \
         --password-store=basic \
         --remote-debugging-address=127.0.0.1 \
@@ -1120,6 +1372,7 @@ start_desktop() {
         --window-size="${DSH_DESKTOP_WIDTH},${DSH_DESKTOP_HEIGHT}" \
         --no-first-run --no-default-browser-check --hide-crash-restore-bubble \
         ${browser_extra[@]+"${browser_extra[@]}"} \
+        ${browser_proxy[@]+"${browser_proxy[@]}"} \
         "${DSH_DESKTOP_START_URL:-about:blank}" >>"$DESKTOP_TMP/logs/brave.log" 2>&1
       log "desktop: browser exited (status=$?) — restarting"
       sleep 1

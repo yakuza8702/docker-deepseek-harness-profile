@@ -22,8 +22,8 @@ There are **two** model-facing tool surfaces, each with its own switch:
 `browser-mcp` (**Browser tools**) *drives* the page, and `brave-devtools-mcp`
 (**Browser tools brave**) *diagnoses* it — console, network, CSS, performance,
 Lighthouse, heap. Turn either off when you do not want to pay for its tools — see
-[Browser tools as a switchable plugin row](#browser-tools-as-a-switchable-plugin-row)
-and [Browser troubleshooting](#browser-troubleshooting-as-a-switchable-plugin).
+[Browser tools as a switchable plugin row](docs/integrated-plugins.md#browser-tools-as-a-switchable-plugin)
+and [Browser troubleshooting](docs/integrated-plugins.md#browser-troubleshooting-as-a-switchable-plugin).
 
 ```
         your browser
@@ -75,7 +75,7 @@ Switches:
 | `DSH_BRAVE_DEVTOOLS_MCP` | `1` | `0` = a deployment-level opt-out: the bundle is never selected and the row is disabled by its own patch (the Plugins page still *shows* it, off) |
 | `DSH_BROWSER_USE_PROVIDER` | `0` | `1` = use the official Browser Use **provider** rows instead of the MCP row (do not enable both — same tool names twice) |
 | `DSH_BROWSER_USE_ENABLED` | `1` | `0` = no model-facing browser tools, panel still available |
-| `DSH_BROWSER_USE_EXCLUSIVE` | `0` | provider only: `0` = **every** Session drives the same visible browser (this image's default, see below); `1` = upstream's single-owner attachment |
+| `DSH_BROWSER_USE_EXCLUSIVE` | `0` | provider only: `0` = **every** Session drives the same visible browser (this image's default, see [One browser, every Session](docs/integrated-plugins.md#one-browser-every-session-provider-path--this-fork-patches-upstream)); `1` = upstream's single-owner attachment |
 | `DSH_BROWSER_MCP_TIMEOUT` | `60000` | per-tool-call timeout for the browser MCP row, in ms |
 | `DSH_BRAVE_MCP_TIMEOUT` | `120000` | per-tool-call timeout for the DevTools row, in ms — longer on purpose, Lighthouse and performance traces legitimately run long |
 | `DSH_DESKTOP_PREFIX` | `desktop` | path the proxy serves the desktop on (`/desktop/…`) |
@@ -84,329 +84,37 @@ Switches:
 | `DSH_DESKTOP_WIDTH` / `DSH_DESKTOP_HEIGHT` | `1440` / `900` | virtual display size |
 | `DSH_DESKTOP_START_URL` | `about:blank` | first page the browser opens |
 
-## The top of the Plugins page — the integrated features + the market selector
+## Contents
 
-Two groups render **above the "Official" group**, arranged the way DSH Desktop
-arranges its own features there (`dsh-plugins-page-extras`):
+This file is the overview and the quick start. The long operational chapters are one
+document per theme, so a change lands in one place:
 
-```
-Plugin market         Only one can be enabled at a time            (on)
-  ┌ dsh-community-market  Beta ┐   ┌ dsh-market ┐
-  └───────────────────────────┘   └────────────┘
-  Browser tools                                                      (on)
-  Browser tools brave                                                (on)
-  Browser Use                                  [Open panel]          (on)
-Official 8
-```
-
-* **Plugin market** — a master switch plus one card per market, only one of which
-  can be on at a time; mirrors Desktop's `MARKET_OPTIONS` and links the same
-  repositories. `dsh-market` (npm `dshmarket`) is fully wired — the card installs
-  it into the profile (pnpm) and enables it. `dsh-community-market` is listed with
-  its Desktop provenance, but its card explains rather than pretends: npm carries
-  only a 719-byte reserved-name stub, the real package being a Desktop-only
-  TypeScript workspace that is not published.
-* **Browser tools / Browser tools brave / Browser Use** — one row per feature, no
-  group heading (Desktop has none above its own rows), each with the 48px icon
-  tile, title, description and switch of the page's own official cards. They are
-  three rows and not one because they cost three different things: the Playwright
-  tools (24 definitions), the Brave DevTools tools (30) and the `browser_open`
-  hand-off (one tool + a prompt section). The **Open panel** button belongs to the
-  desktop row. Every switch writes the same state the page's own cards would,
-  because both go through the plugin manager.
-
-The upstream page offers **no extension point above its groups** (you can only
-contribute a card INTO "Official"), so `tools/patch-plugin-manager-page.mjs` adds
-the `plugins.page.top` slot to `@deepseek-ai/dsh-client-ui-plugin-manager` at image
-build time — content-anchored, idempotent, and it **fails the build** if upstream
-moves either anchor. Desktop patches the same package for the same reason.
-
-## Browser tools as a switchable plugin
-
-The model-facing browser tools are **one plugin you switch on and off** — on the
-**Plugins page**, next to the shipped plugins:
-
-```
-Plugins page → Browser tools → off      # server gone, tools gone, tokens gone
-Plugins page → Browser tools → on       # 24 browser_* tools, attached to the visible Brave
-```
-
-| | |
+| Document | What is in it |
 |---|---|
-| Bundle / package | `dsh-browser-mcp` (title "Browser tools") |
-| Plugin row it mounts | `browser-mcp` → `@deepseek-ai/dsh-mcp-client` |
-| Server name | `playwright-mcp` → tools `mcp__playwright-mcp__browser_*` |
-| Attaches to | the visible Brave desktop, over CDP (`127.0.0.1:$DSH_CDP_PORT`) |
-| Applies | at the next boot (bundle selection is read when the tree is composed) |
+| **[README.md](README.md)** (this file) | overview, quick start (compose and `docker run`), environment variables, image coordinates, credits |
+| [docs/integrated-plugins.md](docs/integrated-plugins.md) | the Plugins page rows: Browser tools, Browser troubleshooting, Office, OpenCode, OCR, the Files entry |
+| [docs/profiles-and-data.md](docs/profiles-and-data.md) | profile switching, `~/.dsh` / `$DSH_HOME` / `/workspace`, the in-app profile pill |
+| [docs/docker-engine.md](docs/docker-engine.md) | Docker engine access: mounted socket, socket proxy over TCP, dind and sysbox |
+| [docs/personal-vm.md](docs/personal-vm.md) | the Personal VM (`cua`): one computer two kinds, the Windows install and its tools, the loopback MCP relay, the clipboard, `/dev/kvm`, GPU, coordinates, the store, provenance |
+| [docs/troubleshooting.md](docs/troubleshooting.md) | host-side edits that "do not reflect", the Plugin Market lockfile refusal, GitHub plugin installs |
+| [docs/operations.md](docs/operations.md) | auto-update workflow and release channels, security model, read-only-rootfs debugging, smoke test, factory reset |
+| [docs/overrides.md](docs/overrides.md) | the `overrides/` directory and its build-time rule |
+| [docs/windows-iso-sources.md](docs/windows-iso-sources.md) | ISO provenance and the source chain per Windows code |
+| [docs/cua-capability-roadmap.md](docs/cua-capability-roadmap.md) | what the Personal VM can and cannot do yet |
+| [docs/compose-hardening.md](docs/compose-hardening.md) | the compose hardening notes |
+| [plugins/dsh-cua-vm/README.md](plugins/dsh-cua-vm/README.md) | the Personal VM plugin's own architecture, tools and limits |
+| [patches/README.md](patches/README.md) | the source patches applied to the upstream monorepo — the auth fix: what it fixes, its base commit `841f76d3`, how the build applies and verifies it |
 
-**Why this matters:** the tool definitions cost roughly 10k tokens of static
-context in every Session, and they used to be unavoidable — a row mounted by a
-launcher **overlay** is applied *after* the profile layer, so it re-declares itself
-enabled and no switch can turn it off (measured: a profile-level `disabled: false`
-override on an overlay row is ignored, `--dump-config` shows why). The row now
-ships **inside a bundle**, which is the unit the Plugins page lists and toggles
-(`listBundles()` builds that list from `dsh.profile.bundles` ∪ the profile's
-dependencies ∪ the **installation's** dependencies, and gives every entry with a
-`dsh.bundle.patch` a switch). Two further wins: **one** MCP process for the whole
-harness instead of one per activated Session (~110-130 MB each), and no need for
-the exclusivity patch below — a plain MCP client has no single-owner attach mode.
+Sections that stayed in this file:
 
-The bundle is selected for the active profile **once per home** by the entrypoint
-(marker `.browser-mcp-bundle-seeded`), so switching it off is a decision the image
-never overrides. `DSH_BROWSER_MCP=0` skips the selection entirely — the plugin
-then shows up as *available* (off) rather than selected. A profile patch that
-still carries the row an earlier image spliced in is migrated away automatically
-(exact text match, validated with the launcher's own YAML parser before writing).
-
-The official provider is still in the image and still one flag away
-(`DSH_BROWSER_USE_PROVIDER=1`), for anyone who wants per-Session tools.
-
-## Browser troubleshooting as a switchable plugin
-
-Driving a page and **diagnosing** one are different jobs, so they are different
-rows with different switches. The second one is `dsh-brave-devtools-mcp`, titled
-**Browser tools brave** on the Plugins page, sitting between the other two:
-
-```
-Plugins page → Browser tools brave → off   # 30 DevTools tools gone, server gone
-Plugins page → Browser tools brave → on    # console, network, CSS, perf, Lighthouse, heap
-```
-
-| | |
-|---|---|
-| Bundle / package | `dsh-brave-devtools-mcp` (title "Browser tools brave") |
-| Plugin row it mounts | `brave-devtools-mcp` → `@deepseek-ai/dsh-mcp-client` |
-| Server name | `brave-devtools` → tools `mcp__brave-devtools__*` |
-| Server behind them | [`brave-mcp`](https://github.com/triuzzi/brave-devtools-mcp) — Brave-native, full Chrome DevTools MCP parity, pinned in the image |
-| Attaches to | the same visible Brave desktop, over **loopback** CDP (`127.0.0.1:$DSH_CDP_PORT`) |
-| Switch | **Plugins page → Browser tools brave → off/on** (live, no restart) |
-
-**Why it is worth 30 more tool definitions.** The Playwright row can navigate and
-click; it cannot tell you *why* the result was wrong. This one reads the console
-(with source-mapped stacks), lists every request with its status and body, matches
-CSS rules and reports which one won the cascade, records a performance trace with
-insight sets, runs Lighthouse, and snapshots the heap. On a self-hosted stack
-behind a reverse proxy that is the difference between "the page looks broken" and
-"`/dsh-market/api/v1/updates` returned 502 because the upstream socket was reset".
-
-**Why "attach", and why loopback.** The row starts the server with
-`--browserUrl=http://127.0.0.1:$DSH_CDP_PORT`, i.e. against the browser this
-container already runs. `start_desktop` launches Brave with
-`--remote-debugging-address=127.0.0.1 --remote-debugging-port=$DSH_CDP_PORT`, so
-**CDP is on by default and bound to loopback**: the MCP can only reach a browser
-inside this container, nothing on the LAN can attach to it, no second browser is
-launched or downloaded, and the model shares your tabs, cookies and logins — you
-will see what it is doing in the noVNC panel. Both MCP rows attach to that same
-browser; Chrome accepts several CDP clients, and the two switches stay
-independent. If two sessions ever visibly fight over the active tab, turn one of
-the two rows off.
-
-**It is a pinned copy, not `npx`.** `/usr/local/bin/dsh-brave-devtools-mcp` execs
-the `brave-mcp` installed at build time (`BRAVE_MCP_VERSION`), so a boot cannot
-depend on the npm registry and `@latest` cannot move the tool surface under you.
-The privacy defaults are explicit: no usage statistics, no npm update check, and
-`--no-performance-crux` keeps a trace URL from being offered to Google's CrUX API
-(the lab trace, which is the part that finds your bug, is unaffected).
-
-**Selection, again, is once per home** (marker `.brave-devtools-bundle-seeded`),
-so switching it off is a decision the image never overrides;
-`DSH_BRAVE_DEVTOOLS_MCP=0` skips the selection entirely.
-
-### One browser, every Session (provider path — this fork patches upstream)
-
-*Applies to the official provider, which is opt-in (`DSH_BROWSER_USE_PROVIDER=1`).
-The default MCP row has no exclusive attach mode at all, so this limitation simply
-does not exist on that path.*
-
-Upstream's attach mode reserves the attached browser for **one** live Session:
-`exclusive: config.mode === "attach"`. Its own runtime README calls this out under
-*Known Limitations* — *“a busy attachment skips startup permanently for that live
-activation”* and *“releasing the attachment does not retry skipped activations”*.
-In a container that boots with sessions already open, the winner of that race is
-whichever activation happens first, which is frequently **not** the session you are
-looking at; every other session then shows no browser tools at all, silently and
-permanently, and closing the “owner” does not bring them back.
-
-This image patches that expression off (see `tools/patch-browser-use-exclusivity.mjs`
-and the Dockerfile step that applies it), so **every** Session gets its own MCP client
-attached to the same browser. The patch is content-anchored and idempotent, and it
-**fails the build** if upstream changes that line — an upstream refactor must never
-silently restore the behaviour this fork removed.
-
-The trade-off is explicit: there is one browser, so **cookies, logins, tabs and
-installed extensions are shared between Sessions**, and two Sessions driving it at the
-same time compete for the active tab. That is inherent to “one visible browser with
-your logins” — it was already true before the patch, when it simply travelled with
-ownership. Set `DSH_BROWSER_USE_EXCLUSIVE=1` to get upstream's single-owner semantics
-back (useful if you want a strict one-session-at-a-time browser).
-
-Compose already sets `shm_size: "1g"` for renderer shared memory. If you run the image
-with plain `docker run`, add `--shm-size=1g` — the entrypoint detects a small `/dev/shm`
-and falls back to `--disable-dev-shm-usage` automatically, but the properly sized path
-is faster.
-
-## Office documents — Word, PowerPoint, Excel and PDF, as one switchable card
-
-DeepSeek Harness **already ships** the Office feature; a plain container mounts none of
-it. This image mounts it, supplies the interpreter it expects, and puts a switch on it:
-
-```
-Plugins page → Office documents → on    # office-docx / office-pptx / office-xlsx / pdf-documents
-Plugins page → Office documents → off   # the four skills released from every request
-```
-
-| | |
-|---|---|
-| Bundle / package | `dsh-office` (`plugins/dsh-office`) |
-| Rows it mounts | `skill-office` → `@deepseek-ai/dsh-skill-office` · `workspace-dependencies` → `@deepseek-ai/dsh-tool-workspace-dependencies` |
-| Skills | `office-docx`, `office-pptx`, `office-xlsx` (bundled upstream) + `pdf-documents` (this image) |
-| Interpreter | `/opt/dsh-office/primary-runtime` — Python 3.12.14, 15 distributions, ~282 MiB |
-| Engine | `@deepseek-ai/libreoffice-kit` — LibreOffice, prebuilt, WebAssembly backend on Linux |
-| Switches | `DSH_OFFICE=0` · `DSH_OFFICE_RUNTIME=<dir>` |
-| Selection | once per home (marker `.office-bundle-seeded`) |
-
-**Nothing here is a third-party plugin and nothing installs at runtime.** The skills and
-the engine are ordinary dependencies of the DSH release already in the image; what the
-image adds is the payload those skills are instructed to use — `python-docx`,
-`python-pptx`, `openpyxl`, `XlsxWriter`, `Pillow`, `lxml`, `numpy`, `pandas`, and two
-wheels this repo adds on purpose: `pypdf` and `PyMuPDF`.
-
-`docker/office-runtime.lock.json` is the upstream
-`scripts/primary-runtime/lock.json` for the shipped release, pinned by SHA-256
-everywhere. `tools/build-office-payload.mjs` downloads, verifies and unpacks it at build
-time (no repository checkout needed, no compiler on the build host); `tools/check-office.mjs`
-then **executes** the result — imports all ten libraries, writes a `.docx` with the
-payload's own interpreter, runs the real `check_office.py` over it, converts it to a real
-PDF and renders a page to a real PNG with the real engine, and reads the four declarations
-that put the card on the Plugins page.
-
-What the model can do, and what proves it works:
-
-| Capability | How |
-|---|---|
-| Create, read and edit `.docx` / `.pptx` / `.xlsx` | the three bundled skills on the payload's libraries |
-| Look at a page, slide or worksheet range | the engine renders it to PNG; the core `read_image` tool hands it to the model |
-| Extract embedded pictures | `word/media/`, `ppt/media/`, `xl/media/` from the package, or PyMuPDF inside a PDF |
-| Convert to PDF | `convert` — real PDF 1.7 (measured: a one-page document in ~3.2 s) |
-| Recalculate a workbook | `recalculate`, formulas preserved |
-| Read a PDF's text, images and pages | `pypdf` + `PyMuPDF` + the engine's PDFium render path |
-| Check before delivering | `check_office.py` — OOXML packages, relationships, structure |
-
-And for the PDF that has **no text to read at all** — a scan, a photographed form, a
-deck exported as pictures — the image carries a real OCR layer (`ocr-pdf`, tesseract 5):
-it writes the recognised words back as an *invisible* text layer, so Ctrl-F and
-`extract_text` work on the result while the pages stay pixel-for-pixel what they were.
-`--verify` re-reads the output and measures that the layer sits on the glyphs, instead
-of asserting it. See [OCR for image-only PDFs](#ocr-for-image-only-pdfs--when-the-text-is-only-pixels).
-
-**What it is not:** the engine is LibreOffice, so pagination can differ from Word —
-previews are layout QA, not proof of print. A render is bounded to 100 pages and 16.7M
-pixels, and the engine is not resident (each operation starts it for ~2-3 s). PDF has no
-reflow: read, split, merge, rotate, stamp, render, or regenerate from the Office source.
-Missing fonts are reported (`missingFonts`), never silently substituted. Full detail and
-provenance: `plugins/dsh-office/README.md`.
-
-### Native LibreOffice beside the card — the compatibility exit
-
-The card's engine is LibreOffice-for-WASM: bounded (100 pages, 16.7M pixels, not
-resident). The image ALSO carries the real `soffice --headless` — Writer, Calc, Impress
-and Draw with the full import/export filters (`--no-install-recommends`, so no Java and
-no desktop menus) — plus `python-docx` and `openpyxl` bound to the system `python3`, so
-document code works in ANY shell even before the payload is found:
-
-```
-office-convert pdf report.odt           # whole-document compatibility swap, output beside the input
-office-convert docx report/*.doc        # swap legacy binary formats to OOXML
-office-swap-pages scan.pdf out.pdf 1,4,3,2   # rebuild a PDF with pages swapped/reordered (pixels byte-identical)
-office-swap-pages deck.pdf full.pdf 1-5,6:180 # ...and rotated, the same pypdf path ocr-pdf trusts
-python3 -c "import docx, openpyxl"      # the system interpreter is ready too
-```
-
-PowerPoint authoring has no Debian package, so it stays on the SHA-256-pinned payload
-interpreter (`/opt/dsh-office/primary-runtime`, full set: python-pptx, XlsxWriter,
-Pillow, pypdf, PyMuPDF…). This native layer ships WITHOUT a build-time gate on
-purpose: the apt resolution is the proof, and the wrappers are plain `sh` over
-`soffice --convert-to`.
-
-## OCR for image-only PDFs — when the text is only pixels
-
-The Office card above reads a PDF's text layer. This is what handles the PDF that has
-none: a scan, a phone photo of a form, a deck whose words were exported as pictures.
-
-```sh
-ocr-pdf --input scan.pdf --output scan-searchable.pdf
-ocr-pdf --input deck.pdf --output deck-searchable.pdf --verify --json report.json
-ocr-pdf --input book.pdf --output part.pdf --pages 1-40 --dpi 300 --text-dump part.md
-ocr-tools --check          # re-prove the stack in a running container (exit 1 = broken)
-```
-
-| | |
-|---|---|
-| Engine | tesseract 5 (LSTM) with the `tessdata_best` weights, plus `tesseract-ocr-osd` for `--rotate-pages` |
-| Driver | `tools/ocr-pdf.py` → `/usr/local/bin/ocr-pdf`, on the Office payload interpreter |
-| What it writes | an *invisible* text layer (PDF text render mode 3) over the page's own content |
-| What it never does | re-encode, re-sample or redraw the page image — the pixels are byte-identical afterwards |
-| Guide | `/opt/ocr-tools/README.md` (also `docker/ocr-pdf.md`) |
-| Gate | `tools/check-ocr-toolchain.mjs` — renders a page whose text it knows, OCRs it through the real driver, and requires the words back out of the RESULT |
-
-**One engine, on purpose.** tesseract is the fast, folder-clean option: one process per
-page, no model session, no runtime download, no Python wheels. The heavier alternatives
-(RapidOCR/PP-OCRv4 ONNX, EasyOCR, PaddleOCR) each add hundreds of MB of runtime and burn
-CPU on every run for a second opinion this image does not need, so they are not
-installed and the driver has no flag that pretends otherwise.
-
-`--verify` is the part that makes the output trustworthy. Writing a text layer is easy;
-writing it *in the right place* is the whole problem, and a layer off by a few percent
-is invisible until someone selects a line and gets the line below it. So the driver
-re-opens the result, crops the **output page** at each sampled word's own declared
-rectangle, and OCRs that crop alone: the crop contains one word's pixels only if the
-layer really is where it says it is. The report carries `matched`/`checked` per page and
-prints the mismatches verbatim, so a systematic offset reads as a pattern rather than as
-noise. The gate applies the same discipline at build time and also asserts the page's
-rendered pixels are **unchanged** by the pass.
-
-**What it is not:** OCR does not improve the picture. A scan unreadable to a human
-produces confident nonsense, and `--verify` is how that is discovered rather than
-promised over. It does not do handwriting reliably, and it does not make a scan reflow —
-PDF has no reflow. For layout questions, render the page and look at it; use OCR for
-"find the word" and a render for "what does the page look like".
-
-## Workspace file manager — the "Files" entry in the sidebar footer
-
-The image also carries **`dsh-workspace-browser`**, a file manager for `/workspace`
-that the Harness Web UI does not otherwise have. DSH's built-in file sidebar is
-read-oriented (tree, previews, open-in-local-app, diff review of Agent changes); this
-adds the write half:
-
-| In the panel | Detail |
-|---|---|
-| Navigate | Directory listing with breadcrumbs, size and modification time |
-| Preview | Bounded text preview, 512 KiB by default |
-| Edit | In-UI text editing with `Ctrl`/`Cmd`+`S`, and an mtime precondition so a save refuses to silently overwrite an outside change |
-| Create / rename / delete | Files and directories; deleting a non-empty directory asks first and is explicit about being recursive |
-
-**It writes, so read this before enabling it.** Every path is resolved under the
-configured root with `realpath` checks; `..` traversal and symlinks escaping the root
-are rejected, symlinks cannot be mutated, mutations must be same-origin JSON, and
-single writes are capped. But above that, the only boundary is who can reach the UI:
-anyone who can open the Harness can create, edit, rename and recursively delete inside
-`/workspace`. Keep it behind Pangolin/Badger, Basic Auth, or a trusted network, and
-mount only the directory you are willing to expose. `DSH_WORKSPACE_BROWSER_ENABLED=0`
-removes it entirely.
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `DSH_WORKSPACE_BROWSER_ENABLED` | `1` | `0` = no file manager row at boot |
-| `DSH_WORKSPACE_ROOT` | `/workspace` | The only directory it can touch |
-| `DSH_WORKSPACE_MAX_ENTRIES` | `2000` | Directory listing cap |
-| `DSH_WORKSPACE_MAX_PREVIEW_BYTES` | `524288` | Text preview cap |
-| `DSH_WORKSPACE_MAX_WRITE_BYTES` | `1048576` | Single write cap |
-
-Vendored from runzhliu's **unmerged** `feat/workspace-browser-crud` branch (the package
-is not on npm) and ported from the 0.1.0-rc.6 client runtime to `dsh-client-modules` for
-DSH 0.2.0 — see [`plugins/dsh-workspace-browser/README.md`](plugins/dsh-workspace-browser/README.md).
-Its own suite covers the host logic and runs in the image:
-`docker exec <container> node --test /opt/dsh/node_modules/dsh-workspace-browser/workspace.test.js`.
+- [Browser tools + a visible browser desktop — on ONE port](#browser-tools--a-visible-browser-desktop--on-one-port)
+- [Why a reverse proxy? (the 0.0.0.0 fix)](#why-a-reverse-proxy-the-0000-fix)
+- [Quick start (compose)](#quick-start-compose)
+- [Quick start (plain docker run)](#quick-start-plain-docker-run)
+- [Environment variables](#environment-variables)
+- [What's inside (smanx devtools-latest set)](#whats-inside-smanx-devtools-latest-set)
+- [Image coordinates](#image-coordinates)
+- [Credits](#credits)
 
 ## Why a reverse proxy? (the 0.0.0.0 fix)
 
@@ -426,161 +134,6 @@ docker compose pull
 DSH_WORKSPACE=/abs/path/to/project docker compose up -d
 # open http://127.0.0.1:3080/
 ```
-
-## Profile switching — this fork's one change against upstream
-
-Upstream's entrypoint hardcodes `dsh web`, so a container can only ever boot the
-`web` profile. Here the boot resolves a **stored selection** instead:
-
-```
-$DSH_HOME/active-profile.json   ->   { "version": 1, "active": "research" }
-```
-
-Rules applied at every boot (see `docker/entrypoint.sh`):
-
-* the name must match `[A-Za-z0-9][A-Za-z0-9_-]{0,63}` (no paths, no
-  `node_modules`);
-* the profile's `package.json` must parse and its `dsh.profile.bundles` must
-  contain **both** `@deepseek-ai/dsh-base` and `@deepseek-ai/dsh-web-app`;
-* anything missing, malformed or not web-capable falls back to **`web`** — a bad
-  selection can never leave the container without a Web UI;
-* the boot log states the outcome: `[seek-harness] active profile: <name>`;
-* **fresh start: the fallback is written down.** The first boot of an empty
-  `$DSH_HOME` stores `{ "active": "web" }`, so the in-app panel and the recovery
-  page show `web` as the *current* profile (its row is inert — no "Switch"
-  button) instead of reporting the active profile as `unknown`. The file is
-  visible on the host inside the mounted data directory, so the selection is a
-  fact you can read and edit, not an inference. A *stale* stored name that
-  cannot boot this build never rewrites your file: the boot falls back to `web`,
-  logs a warning, and the recovery page is where you repair it;
-* profiles share one `$DSH_HOME` (settings, sessions, credentials, skills,
-  workspace); only the **composed plugin tree** differs.
-
-Add a second profile and switch to it:
-
-```bash
-# 1. a new profile, seeded from the shipped `web` profile
-docker exec seek-harness cp -a /home/node/.dsh/profiles/web /home/node/.dsh/profiles/research
-#    (plugins installed later land in profiles/research/node_modules only:
-#     docker exec seek-harness dsh plugin --profile research add <package>)
-
-# 2. store the selection (this is exactly what a wrapper/app writes)
-docker exec seek-harness node -e \
-  'require("fs").writeFileSync("/home/node/.dsh/active-profile.json", JSON.stringify({version:1,active:"research"})+"\n")'
-
-# 3. reboot into it
-docker restart seek-harness && docker logs --tail=5 seek-harness
-#    -> [seek-harness] active profile: research
-```
-
-`tools/apply-profile-patch.mjs` re-applies the entrypoint change after syncing
-from upstream (idempotent, content-anchored: it refuses an absent or ambiguous
-anchor). A companion Electron shell that manages profiles and restarts the
-container lives outside this repo.
-
-## Where your data lives — `~/.dsh`, `$DSH_HOME` and `/workspace`
-
-DSH resolves its user data as `--dsh-home` > `$DSH_HOME` > `~/.dsh`
-(`@deepseek-ai/dsh-home-paths`). This image keeps **two** spellings of "home":
-
-| Spelling | Container path | What it is |
-|---|---|---|
-| `$DSH_HOME` | `/home/node/.dsh` | the harness home — profiles, settings, sessions, credentials, skills, the browser profile |
-| `$HOME` | `/workspace` | the **agent workspace** (the mounted project), because the Web UI's directory picker treats `HOME` as the starting point |
-
-Every guide, README and community recipe in the ecosystem says
-`~/.dsh/profiles/<name>/pnpm-workspace.yaml`, so the two spellings must be the
-same directory — and the entrypoint makes them so: it symlinks
-`$HOME/.dsh -> /home/node/.dsh` at every boot. `~/.dsh`, `/home/node/.dsh` and
-the host-side `dsh-home/profiles/...` you edit through the mount are therefore
-**one directory**, whichever way you reach it.
-
-A shell that starts without the image environment (`su -`, an ssh login, a
-console that scrubs the env) also gets `DSH_HOME` from
-`/etc/profile.d/10-dsh-home.sh` and `/etc/bash.bashrc`.
-
-> ⚠️ **Upgrading from an image built before 2026-10-02:** that alias did not
-> exist yet, so a `dsh plugin … add` run from such a shell installed into a
-> *phantom* home at `/workspace/.dsh` that the launcher never reads (symptom:
-> the plugin installs "successfully", the plugin market never appears, and a
-> `pnpm-workspace.yaml` you edit there changes nothing). On the first boot with
-> the alias in place, an existing real `/workspace/.dsh` directory is **parked**
-> as `/workspace/.dsh.orphan-<UTC>` (never deleted) and logged — inspect it, move
-> anything you still want into `profiles/<name>/`, and re-run the install.
-
-## In-app profile control — the pill beside Settings
-
-The image also carries **`dsh-profile-switcher`**: one pill in the Web UI's
-sidebar foot (slot `sidebar.footer.action`, right beside *Settings*), and in it
-exactly three things — switch profile, *New Profile…*, *Safe Mode*. No menu bar,
-no other entries.
-
-```
-sidebar footer:   ◍ Profile: research ▸      Settings
-                  ┌────────────────────────────────────────────┐
-                  │ Available Profiles                         │
-                  │ research · current    3 bundles (1 added)  │
-                  │ web                   stock bundles  [Switch]
-                  │ ─────────────────────────────────────────  │
-                  │ [ new profile name ]        [ + New Profile ]
-                  │ [ Safe Mode — boot stock bundles only ]     │
-                  └────────────────────────────────────────────┘
-                  ↓  "+ New Profile" asks before it creates
-                  ┌──────────────────────────────────────┐     ← centred dialog
-                  │ Create profile “test”                │
-                  │ How should it start?                 │
-                  │ ┌──────────────────────────────────┐ │
-                  │ │ Start New                        │ │
-                  │ │ stock bundles only, nothing copied│ │
-                  │ ├──────────────────────────────────┤ │
-                  │ │ Inherit plugins                  │ │
-                  │ │ a copy of “web” — the branch case│ │
-                  │ └──────────────────────────────────┘ │
-                  │                           [ Cancel ] │
-                  └──────────────────────────────────────┘
-```
-
-* host routes: `GET /api/dsh-profile-switcher/list`, `POST …/select`,
-  `POST …/create`, `POST …/reset`, `POST …/safe`, `POST …/restart`;
-* **creating a profile asks HOW it should start** — one click used to copy the
-  source profile, so a profile made to isolate something arrived carrying every
-  plugin of the profile it came from. *Start New* writes the **stock skeleton**
-  (the two shipped bundles, an empty dependency list and patch layer, no
-  `node_modules`) using DSH's own `initProfile`; *Inherit plugins* copies the
-  current profile — the branch case. `create` takes `mode: "new" | "inherit"`,
-  and a caller that sends no mode keeps getting the copy;
-* **every row can be reset to the shipped default** (`⟲`, whose words appear on
-  hover/focus like the trash's). It deletes everything INSIDE `profiles/<name>` —
-  plugins, pins, `node_modules`, patch layer — and writes the skeleton back, keeping
-  the folder name, its label and its list position. It is the only destructive
-  action the locked `web` profile has (it can never be deleted), and resetting the
-  profile the harness is RUNNING from restarts it, so a session stuck on a broken
-  plugin set is fixable from the panel;
-* a switch writes `active-profile.json` and asks the harness to exit — the
-  container's `restart: unless-stopped` brings it back **on the selected
-  profile** (the UI confirms first, then waits for the harness and reloads);
-* **Safe Mode** creates/boots `shell-safe` (the shipped bundles only) with an
-  empty patch layer, so a broken third-party plugin can be removed from the UI;
-* installation/removal is one file: the launcher applies
-  `/opt/seek-harness/profile-switcher.overlay.yml` as a `--patch` overlay
-  (`DSH_PROFILE_OVERLAY=` disables it, any other path replaces it). No profile
-  directory in `$DSH_HOME` is edited — the pill is mounted by the launcher, so it
-  appears in *every* profile, including Safe Mode.
-
-Two implementation details that were not obvious and are load-bearing:
-
-1. **The package must be declared in the installation manifest.**
-   `node_modules/…` alone is not enough: the launcher builds its module-resolution
-   table by walking the installation package's dependency closure, and
-   `client-modules` maps a loader row back to a *package name* to compose its
-   browser half. A package that merely sits in `node_modules` fails with
-   `failed to import`. The Dockerfile therefore adds
-   `"dsh-profile-switcher": "0.1.0"` to the dependencies of
-   `/opt/dsh/node_modules/@deepseek-ai/dsh/package.json` (and of
-   `/opt/dsh-src/apps/cli/package.json` on source-channel images).
-2. **The browser half follows the `client-modules` contract**:
-   `window.__ModuleLoader__.load({ id, factory })` where `factory(require)`
-   **returns** the exports object — there is no `exports`/`module` in that scope.
 
 ## Quick start (plain docker run)
 
@@ -610,124 +163,6 @@ docker run --rm -v "$PWD":/workspace ghcr.io/yakuza8702/docker-deepseek-harness-
 docker run --rm -it --entrypoint bash ghcr.io/yakuza8702/docker-deepseek-harness-profile:latest
 ```
 
-## Docker engine access (agent can run docker)
-
-**Option A — Docker proxy over TCP (preferred):** point `DOCKER_HOST` at a filtered socket proxy, e.g. [tecnativa/docker-socket-proxy](https://hub.docker.com/r/tecnativa/docker-socket-proxy):
-
-```yaml
-# .env
-DOCKER_HOST=tcp://docker-socket-proxy:2375
-```
-
-**Option B — host docker.sock:**
-
-```bash
-# on the HOST: get the docker group gid
-stat -c %g /var/run/docker.sock     # e.g. 999
-
-# .env
-DOCKER_GID=999
-
-# then run with the override
-docker compose -f compose.yaml -f compose.docker.yaml up -d
-```
-
-> ⚠️ Mounting `docker.sock` is root-equivalent access to the host daemon. The TCP-proxy route with a filtered proxy is the safer pattern. Both keep the rest of the hardening intact (the docker CLI needs no capabilities).
-
-**Option C — a FULL, ISOLATED engine in a sidecar (no host daemon involved):**
-
-```bash
-# .env — the two directories that survive a purge:
-#   DIND_DATA          the engine itself (scratch: cache, test containers)
-#   DIND_EXPORT        finished images as archives
-#   DIND_REGISTRY_DATA finished images pushed to the bundled registry
-# DIND_DATA MUST be a real filesystem (ext4/xfs/btrfs) — overlay2 refuses
-# to sit on top of FUSE, so never aim it at a mergerfs pool.
-DIND_DATA=/srv/<data-disk>/deepseek-harness-data/<stack>/dind
-DIND_EXPORT=/srv/<data-disk>/deepseek-harness-data/<stack>/image-export
-DIND_REGISTRY_DATA=/srv/<data-disk>/deepseek-harness-data/<stack>/dind-registry
-
-docker compose -f compose.yaml -f compose.dind.yaml up -d
-```
-
-The agent then drives its **own** dockerd (`DOCKER_HOST=tcp://dind:2375`, a private
-`harness-docker` network, never published): `docker build`, `docker compose up`,
-`docker run` — all inside the sidecar. The harness container itself stays exactly as
-hardened as before (`cap_drop ALL`, read-only rootfs, no socket), because *using* docker
-needs no capability — only the sidecar does.
-
-Getting a finished image out of the isolated engine, with no host-daemon changes:
-
-```bash
-# in the harness (DIND_EXPORT is mounted at /export)
-docker save myapp:1.0 | gzip > /export/myapp-1.0.tgz
-
-# on the HOST
-docker load < <DIND_EXPORT>/myapp-1.0.tgz
-```
-
-Or, when the bundled `registry` is published on a free loopback port
-(`DIND_REGISTRY_PORT`, default 5001 — 5000 is usually taken), the host can pull
-the image directly. **No `daemon.json` edit and no daemon reload are needed**:
-Docker treats `127.0.0.0/8` registries as insecure by default.
-
-```bash
-# in the harness
-docker tag  myapp:1.0 registry:5000/myapp:1.0
-docker push registry:5000/myapp:1.0
-
-# on the HOST
-docker pull 127.0.0.1:5001/myapp:1.0
-```
-
-Purging the isolated engine while keeping the finished images:
-
-```bash
-docker compose -f compose.yaml -f compose.dind.yaml rm -sf dind
-sudo rm -rf "$DIND_DATA"   # build cache, test containers, scratch layers — gone
-# $DIND_EXPORT and $DIND_REGISTRY_DATA are outside the engine's data root,
-# so the complete images survive by construction.
-# dockerd creates $DIND_DATA root-owned (0710): a non-root rm fails with
-# EACCES, which reads like "the purge didn't work" — use sudo.
-```
-
-> ⚠️ With `compose.dind.yaml` alone the sidecar is `privileged` — a real nested dockerd must
-> mount overlayfs and manage iptables/cgroups. It is not the host: its own PID/mount/net
-> namespaces, and exactly one host path (DIND_DATA). Mount nothing else into it.
-
-**Option C, hardened — run that engine under Sysbox (no privileges at all):**
-
-```bash
-docker compose -f compose.yaml -f compose.dind.yaml -f compose.dind-sysbox.yaml up -d
-```
-
-Two fields change (`runtime: sysbox-runc`, `privileged: false`); the network, the
-never-published 2375, the `/export` hand-off and the purge story are identical. The whole
-sidecar then runs in a user namespace with a full uid/gid mapping — container root becomes an
-unprivileged host uid (e.g. 165536), so nothing holds `CAP_SYS_ADMIN` and an escape has to beat
-the kernel rather than walk out through a capability.
-
-Host requirements (Docker install, not Kubernetes):
-
-```bash
-# sysbox-runc registered + the three units active
-docker info --format '{{json .Runtimes}}' | tr ',' '\n' | grep sysbox
-systemctl is-active sysbox.service sysbox-mgr.service sysbox-fs.service
-docker run --rm --runtime=sysbox-runc alpine:3.20 echo sysbox-ok
-```
-
-> Install note: the Sysbox `.deb` refuses to configure while containers exist **if**
-> `daemon.json` has no `bip` key — add `"bip": "172.17.0.1/16"` (today's `docker0`, so a later
-> restart changes nothing) and `dpkg --configure sysbox-ce` completes with no daemon restart:
-> the runtime entry is picked up live via SIGHUP. Removing it is `dpkg -r sysbox-ce` plus
-> restoring the `daemon.json` backup.
->
-> Without Sysbox, the privilege-free alternatives are a rootless `docker:dind-rootless`
-> (which still needs `CAP_SYS_ADMIN` + unconfined seccomp + `/dev/fuse`, i.e. no real
-> boundary) or a VM-based engine on `/dev/kvm`. Neither ships in this repo.
-
-Inside the container: `docker ps`, `docker compose version`, `docker build ...` all work via socket **or** `DOCKER_HOST`.
-
 ## Environment variables
 
 | Variable | Default | Meaning |
@@ -753,6 +188,280 @@ Inside the container: `docker ps`, `docker compose version`, `docker build ...` 
 | `DSH_PERMISSION_MODE` | unset | `read-only` / `workspace-write` / `danger-full-access` — confined modes use the Landlock launcher that ships **inside the image** (kernel ≥ 5.13) and is probe-verified at build time; nothing to mount. `bwrap` is installed too but cannot create user namespaces under this hardening, so Landlock is the backend that runs |
 | `DSH_TOOLS_MODE` | unset | `native` / `ptc` / `both` |
 | `DSH_NODE_FLAGS` | `--expose-internals` | Node flags for the DSH main process only (agent children don't inherit) |
+| `DSH_EGRESS_PROXY` | unset | Optional upstream proxy used **only** for `DSH_EGRESS_ROUTE_HOSTS`; the entrypoint probes it, starts the loopback router and leaves the env unset when it is unusable. `HTTPS_PROXY`/`ALL_PROXY` are accepted as the same knob |
+| `DSH_EGRESS_ROUTE_HOSTS` | `chat.deepseek.com,platform.deepseek.com` | Comma list of hosts that travel through `DSH_EGRESS_PROXY`; every other host is tunneled DIRECT |
+| `DSH_EGRESS_STRICT` | `0` | `1` = a failed upstream CONNECT is a 502 instead of a DIRECT fallback |
+| `DSH_DESKTOP_PROXY` | `router` | Embedded Brave egress: `router` (same selective policy as the harness), `direct` (`--no-proxy-server`) or a `http://host:port` proxy URL |
+| `EGRESS_ROUTER_PORT` | `3090` | Loopback port of the egress router (must differ from `DSH_PORT`/`PROXY_PORT`) |
+
+## Sign-in fixes — proxy callback passthrough and source-channel patch
+
+Two pieces fix the sign-in path here. `docker/proxy.mjs` ships in **every** image
+and restores the localhost callback through the bundled proxy.
+`patches/auth-fix.patch` adds the Host-side work — the remote relay, the durable
+identity, the two-strike expiry and abort survival — for the DeepSeek account code
+that upstream `0.2.3-alpha.3` (commit `841f76d3`) still gets wrong:
+
+* an account that reads as **signed out after a restart** while the Platform is
+  unreachable — the identity is now persisted beside the grant and seeded back at
+  boot, and only a *ready* Platform read replaces it;
+* a **fresh browser session, or a second device, shown as signed out** even though
+  the grant is on disk — `getProfile` now answers that persisted identity before
+  any Platform round-trip and refreshes it in the background, so a new cookie jar
+  and a restarted container both render the signed-in account while the Platform
+  is unreachable (the refresh is coalesced and shares the failure window);
+* the Host **exiting on a browser reload**: an aborted `/api` response is a normal
+  carrier teardown now — the bridge cancels with a marked `AbortError`, settles
+  without writing to the dead socket, and the fail-loud guard ignores that reason,
+  so a page reload, navigation or closed tab can never take the Host down;
+* **one HTTP 401 deleting the stored grant** (a proxy, a clock skew, a platform
+  edge is enough — the "logged out again" / 403 storms): a rejection now only
+  records a strike, and the grant is removed when a **second** rejection of the
+  same token arrives at least one `requestTimeoutMs` later and outside the boot
+  grace;
+* a settings card that stays **blank while the account cannot be reached**: the
+  account section now mounts in the unknown state with "Can't reach DeepSeek right
+  now / Try again", and the retry shares the grant handle so a revoked grant
+  starts no read.
+* a **localhost sign-in that silently does nothing through the bundled proxy**:
+  since 0.2.3-alpha.2 the account admits the callback through a `webserver/request` listener that
+  accepts it only when the received `Host` equals the origin the browser
+  registered, and `docker/proxy.mjs` rewrote every Host to `127.0.0.1:3079`. The
+  proxy now forwards the browser-facing Host for the exact `GET /oauth/callback`
+  and streams that response untouched — no HTML/JS injection, no settings
+  rewrite, no zero-auth retry — while every other route keeps its old handling
+  (Basic Auth included);
+* a **sign-in from a LAN address or an HTTPS reverse proxy that failed before any
+  browser tab opened**: the Platform only redirects to a loopback origin, and
+  upstream validates the origin before `auth_init`. A Web page on any other origin
+  now starts the attempt on the container's own validated loopback callback and
+  the dialog offers a one-time callback field: authorize in the new tab, copy the
+  address that tab fails to open, paste it, and the Host offers it to the same
+  official handler that validates state/PKCE, exchanges the code, and commits the
+  grant. That success closes the authorization tab, so the page the user started
+  from stays the only tab on their own address. Localhost and Desktop stay
+  automatic.
+
+**Which channel carries what.** The localhost-through-proxy fix is *not* in the
+patch: `docker/proxy.mjs` belongs to this image and ships on **every** channel, so
+an `npm` build and a `DSH_AUTH_FIX=0` source build get it too. The remote-sign-in
+relay, the durable identity, the two-strike expiry, the rate bound and the
+abort-survival work are Host-side and exist **only** in a patched source build.
+
+It also **bounds the account read rate** against a destination that rejects every
+request: the field failure a WAF/edge challenge produced (HTTP 202 with an empty
+body, `stage=parse-json`) used to be re-read on every client refresh, at ~1
+request/second. One unreachable answer is still retried at once; a *run* of them
+opens a doubling window (5 s → 60 s) in which profile and wallet reads replay
+their last outcome without another round trip, so a broken destination is probed
+rather than hammered.
+
+The Host-side patch is a diff against the upstream **TypeScript sources**, so it
+can only reach a **source build**: the image applies it between the clone and
+`pnpm run build` (`DSH_AUTH_FIX=1`, the default), then proves the compiled Host lib
+carries it and fails the build if the patch stops applying.
+`--build-arg DSH_AUTH_FIX=0` is the escape hatch: the source tree is built
+unpatched, the applier records `status: "off"`, and the post-build check proves the
+markers are absent — the entrypoint logs `auth fix: off` for that image.
+
+```bash
+docker build --build-arg DSH_SOURCE_REF=dsh-v0.2.3-alpha.3 -t seek-harness:auth-fix .
+# or: Actions → docker-build → Run workflow → channel = github-tag
+```
+
+### Signing in from a LAN address or a reverse proxy
+
+A browser on another device resolves the Platform's loopback redirect to *its own*
+`127.0.0.1`, so that callback can never reach the container. Upstream rejects such
+an origin before any Platform request: on the built image, signing in from
+`https://<public-host>` and from `http://192.168.0.100:3080` through the Account
+menu returned the RPC envelope `{ok:false, code:"gateway/internal",
+message:"account: protocol"}`, opened no authorization tab, and wrote no
+`deepseek-account` server log. The dialog therefore shows a **callback link**
+field while such an attempt waits:
+
+1. Sign in from the Account menu; the authorization tab opens as usual.
+2. On DeepSeek, approve the sign-in. The tab then fails to open an address like
+   `http://127.0.0.1:3079/oauth/callback?code=…&state=…` — that is expected.
+3. Copy that address from the tab's address bar and paste it into the dialog.
+4. The Host accepts it once and completes the same official exchange; the dialog
+   closes when the account stream reports the stored credential, and the
+   authorization tab is closed for you instead of staying parked on the loopback
+   address.
+
+The relay is part of the **source patch**. A stock `npm` image, or a source build
+with `DSH_AUTH_FIX=0`, still gets the proxy's localhost callback fix but has no
+relay: a LAN or reverse-proxy page there shows the generic failure and needs a
+patched image (or an API key). The field appears only when the page's own origin
+differs from the attempt's callback origin (a LAN page, a reverse proxy, or a
+client that joined an attempt someone else started); the two are compared as URL
+origins, so a default port and its omission agree. The link is validated strictly — exact callback origin and
+path, exactly one `code` and `state`, no extra parameters, bounded length — and is
+discarded by the Host after the submission. It never enters DSH logs, persisted
+state, returned errors, or test snapshots; it does exist transiently in the
+browser's address bar and history of the tab that failed to open it, which no Web
+application can prevent.
+
+The **npm channel** installs compiled JavaScript and cannot carry a source patch,
+so an image built that way keeps upstream's Host-side behaviour: no remote relay,
+no durable identity, no two-strike expiry. It still gets the **proxy callback
+fix**, because `docker/proxy.mjs` ships in every image on every channel.
+`docker logs` names exactly which combination is running: the line
+`sign-in: proxy keeps the browser-facing Host for GET /oauth/callback (all channels)`
+appears on every boot, and `auth fix: active — two-strike 401 expiry …` only on a
+patched source build. Base commit, scope and the update recipe:
+[patches/README.md](patches/README.md).
+
+## Platform egress — selective by design, never one proxy for the internet
+
+> **Optional, and unrelated to sign-in.** The proxy callback-Host fix ships in
+> every image, and the remote relay (patched source builds only) is Host-side:
+> neither needs a proxy, a VPN, an `extra_hosts` entry, or a `network_mode`
+> change. What follows is a separate, optional workaround for a
+> *different* problem: a WAF/edge that blocks the container's egress for Platform
+> reads and code exchange. On the normal deployment leave `DSH_EGRESS_PROXY`,
+> `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY`, `extra_hosts`, VPN and `network_mode`
+> unused — the container reaches the Platform directly.
+
+**Different symptom, different cause.** The failure *before* `auth_init` —
+`{ok:false, code:"gateway/internal", message:"account: protocol"}`, no
+authorization tab, no `deepseek-account` server log — is the **callback-origin
+rejection** described above, not an egress problem: the Host refuses a
+non-loopback callback origin before it ever contacts the Platform. The egress
+problem in this section appears **later**: the authorization tab opens, then the
+code exchange or a profile/wallet read fails (*could not complete the operation*,
+HTTP 202/403 from the edge) and cloud models fail to load. It was seen in the
+field as the same build working on the host (`npx dsh web`, or the source
+checkout) and failing inside the container.
+
+### What is actually measured (from a container of this image)
+
+| request | result |
+| --- | --- |
+| `GET chat.deepseek.com/auth-api/v0/users/current`, Node/`curl` UA | **403**, CloudFront "Request blocked" page |
+| the same request in a **real Brave** navigation | **403** block page (not a UA problem) |
+| the same request with a browser `User-Agent` | **202**, empty body |
+| `GET platform.deepseek.com/auth-api/v0/users/current` | **403** / **202** (never JSON) |
+| `GET platform.deepseek.com/api/v0/users/get_user_summary` | **200 JSON** `{"code":40002,"msg":"Missing Token"}` |
+| `GET api.deepseek.com/models` | **401 JSON** (the API edge is fine) |
+
+So the Platform **auth-api/pages** are what rejects a container egress; the
+inference API is not. DSH reads the account and exchanges the sign-in code on
+`platform.deepseek.com/auth-api/v0/dsh/*`, and the authorize page it opens lives
+on `chat.deepseek.com` — both are behind that rejection. `docker logs` shows it
+as `[deepseek-account] response rejected { … stage: 'parse-json' }`; the local
+state stays fine, so the UI is the only thing that looks broken.
+
+This rejection only affects requests that actually reach the Platform — the
+authorize page, `auth_init`/`auth_exchange`, and later profile/wallet reads. It
+never produces `account: protocol` before `auth_init`, because that check is
+local; a sign-in that fails with that envelope has a callback-origin cause, not an
+egress one. Where the two do meet, the difference between host and container is
+the **egress path**: a host VPN or proxy is what usually makes the host work, and
+Docker traffic does not follow it. That is a workaround for this separate WAF
+problem — not part of the login fix.
+
+### The shape of the fix (and why the obvious fix was worse)
+
+The first attempt exported `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY` to the whole
+container. That made **one** proxy address the egress path for **every** socket —
+Node fetch, curl, git, apt **and the embedded browser** (Chromium honours the
+upper-case spellings too: measured, `HTTPS_PROXY` alone made Brave issue
+`CONNECT example.com:443`). When that address was unreachable, the container lost
+its entire internet: no model, no package install, no web UI upstream. And it is
+unreachable by default — `host.docker.internal` does **not** resolve on a plain
+Linux/docker network, and inside dind it is the dind gateway, **not** the machine
+running your desktop Docker (measured: `getent hosts host.docker.internal` fails
+on both the default and a user-defined bridge).
+
+So the container is never told about the upstream directly. The entrypoint starts
+a **loopback router** (`docker/egress-router.mjs`) and points everything at it:
+
+```
+harness/browser ─► 127.0.0.1:3090 (router) ─┬─► chat.deepseek.com, platform.deepseek.com ─► upstream proxy
+                                            └─► everything else (api.deepseek.com, npm, git, …) ─► DIRECT
+```
+
+Four properties fall out of that shape:
+
+1. **General egress never depends on the proxy.** `api.deepseek.com` (the model
+   routes), npm, git and the web UI go out directly, exactly as before.
+2. **An unusable upstream is detected, not exported.** The entrypoint runs
+   `egress-router.mjs --probe` first: TCP-unreachable (or a URL that is not an
+   http(s) proxy) logs the cause and leaves the proxy env **unset** — the
+   container keeps direct egress and says why.
+3. **A routed request falls back to DIRECT** if the upstream refuses the CONNECT,
+   so a half-broken proxy degrades one host, never the container. Set
+   `DSH_EGRESS_STRICT=1` to forbid that fallback (a 502 instead).
+4. **The embedded browser uses the same route.** It is started with
+   `--proxy-server=http://127.0.0.1:3090` and the proxy env stripped, so the
+   sign-in authorize page takes the upstream route while noVNC and the harness UI
+   stay direct (the router relays WebSocket upgrades).
+
+### Configure (optional, WAF workaround only)
+
+Skip this unless Platform requests are actually being blocked. The image boots and
+signs in without any of it.
+
+```yaml
+# compose.override.yaml — local only, and only for the WAF workaround
+services:
+  seek-harness:
+    environment:
+      DSH_EGRESS_PROXY: "http://host.docker.internal:7890"   # or any HTTPS_PROXY
+      # DSH_EGRESS_ROUTE_HOSTS: "chat.deepseek.com,platform.deepseek.com"  # default
+      # DSH_EGRESS_STRICT: "0"     # 1 = no DIRECT fallback for routed hosts
+      # DSH_DESKTOP_PROXY: "router"  # router (default) | direct | http://proxy:port
+```
+
+`host.docker.internal` is mapped by `compose.yaml` (`extra_hosts:
+host.docker.internal:host-gateway`), which fixes plain Linux/docker. Under
+**dind** that name is the dind container's gateway — point `DSH_EGRESS_PROXY` at
+an address the container can really reach (the host's LAN IP, or the proxy's own
+container/service name).
+
+`network_mode: host` and VPN sidecars are **not** login steps and are **not**
+needed for the callback/relay fix. If you deliberately route this optional egress
+through a VPN interface instead of a proxy, that is an unrelated choice: give the
+container that route (`network_mode: host` or a VPN sidecar) so the Platform sees
+the source address it sees for the host. Leave it unset for the normal no-proxy
+deployment.
+
+### Verify
+
+```bash
+# 1. what the entrypoint decided (every boot):
+docker compose logs seek-harness | grep 'egress:'
+#   ok:   egress: harness egress -> http://127.0.0.1:3090 (…); chat.deepseek.com,… -> http://…, all other hosts DIRECT
+#   bad:  WARN: egress: http://… is NOT usable from this container: … (the env stays unset)
+
+# 2. probe the upstream directly (same code path the entrypoint uses):
+docker compose exec seek-harness sh -c \
+  'EGRESS_UPSTREAM=http://host.docker.internal:7890 node /opt/seek-harness/egress-router.mjs --probe'
+#   exit 0 usable · 3 reachable but CONNECT refused · 2 unreachable
+
+# 3. what the Platform actually answers (401/200 + JSON = accepted;
+#    202/403 + HTML/empty = this egress is blocked, no code change will fix it):
+docker compose exec seek-harness sh -c \
+  "curl -sS -o /dev/null -w '%{http_code} %{content_type}\\n' -H 'x-dsh-auth-token: probe' \
+     https://platform.deepseek.com/auth-api/v0/users/current"
+```
+
+### Troubleshooting
+
+| log line | cause | fix |
+| --- | --- | --- |
+| `tcp=ENOTFOUND` | `host.docker.internal` does not resolve (dind, or no `extra_hosts`) | use the host's LAN IP, or the proxy's service name |
+| `tcp=ECONNREFUSED` | the proxy listens on the host's loopback only | bind it to the docker gateway / `0.0.0.0`, or forward the port |
+| `CONNECT 407` | the proxy wants auth | `http://user:pass@host:port` |
+| `CONNECT 403/502` (verdict `upstream-reachable-but-connect-refused`) | the proxy refuses CONNECT to that host | allow CONNECT to `chat.deepseek.com:443` and `platform.deepseek.com:443` |
+| `egress: router exited … restarting` | the router crashed | report it with `/tmp/dsh-egress-router.log`; the supervisor restarts it |
+| `egress: … keeping DIRECT egress` | the probe rejected the upstream | see the two rows above; the container is still online |
+
+The router itself is small and dependency-free (`docker/egress-router.mjs`); its
+contract — routed vs direct, the DIRECT fail-safe, `EGRESS_STRICT`, the
+WebSocket relay and the probe exit codes — is pinned by
+`tests/egress-router.mjs` and runs in `node tools/ci-gates.mjs`.
 
 ## What's inside (smanx devtools-latest set)
 
@@ -764,77 +473,6 @@ so it never tries to open a host browser. The image does ship the browser stack 
 **Brave**, Xvfb, openbox, x11vnc, websockify and noVNC — because that is what Browser
 Use and human takeover run on.
 
-## Personal VM (`cua`) and `/dev/kvm`
-
-The image ships `cua`, the Linux VM the agent builds and tests in. It needs the host's
-`/dev/kvm`, which an image cannot carry; `compose.emulator.yaml` is the override that
-passes the device through — the filename is historical, it used to feed the Android
-emulator, which this image no longer ships:
-
-```bash
-docker compose -f compose.yaml -f compose.emulator.yaml up -d
-```
-
-## Auto-update workflow
-
-`.github/workflows/docker-build.yml` keeps `:latest` in sync with the official project:
-
-- **every 6h** (cron) it resolves the newest release on the selected **channel** and compares it against what's already on GHCR
-- **the version pin is empty by default**: push and cron runs follow npm's `latest`
-  dist-tag, so an upstream release lands in `:latest` with no commit here. Set the
-  `DSH_VERSION_PIN` workflow env to a version string to freeze the image instead
-  (that is how this repo ran while it was deliberately held on `0.1.7-rc.2`).
-  The browser-use packages follow whatever version is resolved — if upstream ever
-  publishes a core release before the matching browser-use release, the build
-  falls back to that package's `next` tag and says so in the log
-- build key = `dsh <version>` + this repo's commit SHA → rebuilds only when **either** upstream releases a new version **or** this repo's Dockerfile changes
-- pushes `linux/amd64` (default; arm64 opt-in via workflow input or `vars.DSH_PLATFORMS`) to `ghcr.io/<owner>/<repo>` with tags `latest`, `dsh-<version>`, `build-<version>-<sha8>`
-- manual **Run workflow** button always available (`force_build` to bypass the skip check)
-- uses only the built-in `GITHUB_TOKEN` — no secrets needed
-
-Point your docker manager (watchtower/Portainer/etc.) at `ghcr.io/yakuza8702/docker-deepseek-harness-profile:latest` and it will pick up every upstream update.
-
-### Release channels
-
-| Channel | Resolves | Build | Use when |
-|---|---|---|---|
-| `npm` (default) | `@deepseek-ai/dsh` `dist-tags.latest` on the npm registry | installs the official npm package (fast, slim, what runzhliu & smanx do) | normal operation. Caveat: GitHub-only pre-releases that were never published to npm can't be installed this way |
-| `github-tag` | newest `dsh-v*` tag on the official GitHub repo — **includes pre-releases/alphas** | clones + builds the upstream monorepo from source (slow, much larger image) | you want bleeding-edge tags like `dsh-v0.1.2-alpha.1` that npm doesn't have |
-
-Channel selection precedence: workflow input (manual run) > repository **variable** `DSH_CHANNEL` (Settings → Secrets and variables → Actions → Variables; also applies to the cron) > default `npm`.
-
-Example reality check (Aug 2026): npm `latest` = `0.1.1-rc.2`; GitHub has `dsh-v0.1.2-alpha.1` as a source-only pre-release (no npm package, no release assets). With the default channel a push builds `0.1.1-rc.2`; run the workflow once with `channel=github-tag` to build the alpha from source. The moment `0.1.2` (rc or final) is published to npm `latest`, the default channel picks it up automatically.
-
-## Security model
-
-- **Non-root** (uid/gid 1000), rootfs read-only, `cap_drop: ALL`, `no-new-privileges`, `/tmp` tmpfs — in the provided `compose.yaml`
-- DSH state (profiles/credentials/sessions/plugins) persists in the `dsh-home` volume at `/home/node/.dsh`; only `/workspace` (the agent's world) is a bind mount
-- The Web UI runs `dsh web`, which has **its own per-boot token auth** (printed to the container log as `dsh web: http://…/?token=…`); the proxy auto-mints sessions for browsers (zero-auth LAN). **Consequence: any device on the LAN can open the UI** — it executes code, so add Basic Auth (`PROXY_USERNAME` + `PROXY_PASSWORD`) if that is not acceptable, and never expose to the public internet
-- **The browser desktop is the same trust boundary as the UI.** It is served on the UI's port, behind the same auth, and it drives a real browser holding your logins — whoever reaches the URL reaches the browser. Keep it behind Pangolin/Badger or Basic Auth, and treat the `dsh-home` volume as credential material (the browser profile lives in it)
-- Docker socket access is opt-in and widens the trust boundary — prefer the filtered TCP proxy
-
-## Debugging with the read-only rootfs
-
-`read_only: true` locks the image layers (`/usr`, `/etc`, `/opt`, ...). The harness itself stays fully functional — all of its state is on mounts: the `dsh-home` volume (`/home/node/.dsh` — settings, sessions, credentials, plugins), the `/workspace` bind, and the `/tmp` tmpfs. If you need to poke at system paths (e.g. test an apt install or edit image files), create a local `compose.override.yaml` (compose merges it automatically; it is git-ignored):
-
-```yaml
-# compose.override.yaml — local debugging only, do not commit
-services:
-  seek-harness:
-    read_only: false
-```
-
-`docker compose up -d` then recreates the container with a writable rootfs; delete the file to return to the hardened posture. Need another persistent path (logs, exports)? Add a volume/bind for it in the same way rather than disabling `read_only` globally.
-
-## Smoke test
-
-```bash
-docker run --rm --entrypoint dsh ghcr.io/yakuza8702/docker-deepseek-harness-profile:latest --version   # prints pinned DSH version
-docker run --rm --entrypoint bash ghcr.io/yakuza8702/docker-deepseek-harness-profile:latest -c \
-  'docker --version && docker compose version && pnpm --version && uv --version && bwrap --version'
-docker compose up -d && curl -fsS http://127.0.0.1:3080/ && docker compose ps   # healthy
-```
-
 ## Image coordinates
 
 - Git: `git@github.com:yakuza8702/docker-deepseek-harness.git`
@@ -845,197 +483,3 @@ docker compose up -d && curl -fsS http://127.0.0.1:3080/ && docker compose ps   
 - [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) — the official project (MIT)
 - [runzhliu/deepseek-harness-docker](https://github.com/runzhliu/deepseek-harness-docker) — hardening patterns
 - [smanx/deepseek-harness](https://hub.docker.com/r/smanx/deepseek-harness) — devtools package set + reverse-proxy "0.0.0.0 fix"
-
-## Overrides directory (`overrides/`)
-
-The `overrides/` folder holds bind-mounted patches that fix or extend the
-upstream image without rebuilding it. These survive image updates.
-
-| File | Mount target | Fix |
-|---|---|---|
-| `overrides/settings-index.js` | `/opt/dsh-src/packages/settings/settings/lib/index.js:ro` | Re-exports `settingsNamespace` (made internal in 0.1.2-alpha.3) so third-party plugins that still import it keep loading |
-
-> **Removed 2026-10-01:** `overrides/proxy.mjs` (and its compose bind-mount). It
-> carried the 2026-09-01 dotted-chain regex fix as a runtime patch over the image
-> copy — but `docker/proxy.mjs` in the image has owned that fix since, plus the
-> recovery surface, the client-boot watchdog and the `/desktop` route, so the stale
-> 415-line copy was silently shadowing every later proxy change. The image copy is
-> authoritative again; drop any `./overrides/proxy.mjs` line from an existing
-> deployment or the browser desktop path will 404.
-
-> **Removed 2026-10-02:** `overrides/landlock-run/` (the hand-built static
-> `landlock-run` binary) and its compose bind-mount. The launcher now comes from
-> the published platform package
-> `@deepseek-ai/node-addon-system-<platform>-<arch>` — the exact package and path
-> the runtime resolves through `launcherPath()` — and
-> `tools/ensure-landlock-launcher.mjs` guarantees it during the build and **fails
-> the build** unless `landlock-run --probe` reports `full`/`partial`. The old
-> mount pointed at a source-channel path (`/opt/dsh-src/native/landlock-run/…`)
-> that does not exist in an npm-channel image, so it shadowed nothing while
-> making a fresh start look like it needed a manual download. Delete the
-> `./overrides/landlock-run/…` line from an existing compose file: confined
-> permission modes (`read-only`, `workspace-write`) work with no mount at all.
-
-To remove: delete the file, remove the `- ./overrides/...` line from compose.yaml,
-and (for settings-index.js) re-enable the `disabled: true` rows in
-`dsh-home/profiles/web/cordis.patch.yml` if the upstream plugins have been
-updated.
-
-## Factory reset — what it actually does
-
-The recovery page (`/__recovery/page`, reachable whenever the harness is down or
-its browser half fails to load) has a **Reset data and restart** action. Because
-the data directory is a **mount**, it cannot be moved aside — `rename()` of a
-mount point fails with `EBUSY`, and `/tmp` is a different filesystem (`EXDEV`).
-The reset therefore clears the data directory **in place**, one top-level entry
-at a time, and then restarts the stack (a wiped home is only adopted by a new
-process):
-
-| Removed | Kept |
-|---|---|
-| conversations (`sessions/`), other profiles, `settings.yaml`, plugin installs (`node_modules`, `dependencies`), the browser profile, logs, caches, plugin stores | `.credentials.yaml` (so the harness still reaches a model — Safe Mode carries the same file over), `.recovery-checkpoints/` including a checkpoint taken just before the reset, and the shipped `web` profile |
-
-Inside the shipped profile, the **authored** files survive
-(`cordis.patch.yml`, `cordis.yml`, `pnpm-workspace.yaml` — your patch layer and
-pnpm settings) while `package.json` is rebuilt to the shipped default and
-generated artefacts (`pnpm-lock.yaml`) are dropped: plugin installs live in
-`dependencies` + `dsh.profile.bundles`, and their `node_modules` is gone, so a
-manifest kept as-is would advertise bundles that no longer exist. Everything is
-recoverable *as configuration* through the Rollback tab; the data itself is not
-recoverable, which is what the confirmation dialog says. Project files outside
-the data directory (the workspace mount) are never touched.
-
-## Troubleshooting
-
-### A host-side edit "does not reflect" in the container, or a plugin installs but never appears
-
-Both symptoms are usually the **same** mistake: editing (or installing into) the
-wrong home. `~/.dsh` and `$DSH_HOME` are one directory in this image (see
-[Where your data lives](#where-your-data-lives--dsh-dsh_home-and-workspace)), so
-check *which* path you touched:
-
-```bash
-# what the launcher actually boots, and where its data lives
-docker exec <container> sh -c 'echo DSH_HOME=$DSH_HOME; readlink -f ~/.dsh; ls -la ~/.dsh/profiles/*/'
-# the same directory, seen from the host (the mounted data dir)
-cat <data-dir>/dsh-home/active-profile.json
-```
-
-* A file is only real if it exists under **`$DSH_HOME`** (`/home/node/.dsh`,
-  i.e. `<data-dir>/dsh-home/` on the host). A `pnpm-workspace.yaml` under
-  `/workspace/.dsh/...` is a phantom home from an image built before the alias —
-  it is parked as `/workspace/.dsh.orphan-<UTC>` on the first boot with the
-  alias, and the fix is to re-run the install so it lands in the real home.
-* Profile/plugin state changes only take effect on the **next boot** (`dsh
-  --profile` is a launcher input): `docker restart <container>`, then read the
-  boot log.
-
-### `dsh plugin --profile web add dshmarket` warns about a missing peer
-
-```
-WARN  Issues with peer dependencies found
-└─┬ dshmarket 1.66.8
-  └── ✕ missing peer @deepseek-ai/cordis@^4.0.1
-```
-
-That warning is **cosmetic** in this image and does not stop the plugin from
-loading: pnpm resolves the profile's own workspace (`nodeLinker: hoisted`,
-`autoInstallPeers: false` — DSH's shipped template) and therefore cannot see
-`@deepseek-ai/cordis`, `@deepseek-ai/dsh-settings` and `@deepseek-ai/schemastery`,
-which the *core installation* provides at runtime. To silence the warning without
-installing a second copy of the core:
-
-```yaml
-# $DSH_HOME/profiles/web/pnpm-workspace.yaml  (host: <data-dir>/dsh-home/profiles/web/)
-packages:
-  - .
-
-nodeLinker: hoisted
-autoInstallPeers: false
-
-peerDependencyRules:
-  ignoreMissing:
-    - "@deepseek-ai/*"
-```
-
-The install is not what makes the market appear — the **restart** is: `dsh
-plugin add` writes the dependency *and* appends the package to
-`dsh.profile.bundles`, and the loader composes that list at boot. So: install →
-`docker restart` → the Market section shows up. `autoInstallPeers: false` stays:
-it is upstream's own setting and prevents a duplicate copy of the core's
-framework packages from being installed into the profile (which is what makes
-`dshmarket`, or any other bundle, fail to load with two competing runtimes).
-
-### The Plugin Market's Install button fails for every plugin (pnpm refuses the lockfile)
-
-```
-Install  <any plugin>
-…node_modules/pnpm/dist/pnpm.cjs:168629:34)
- at Array.map (<anonymous>)
- at resolveDependenciesOfImporters (…/pnpm/dist/pnpm.cjs:168195:58)
- at async _installInContext (…/pnpm/dist/pnpm.cjs:175355:232)
-```
-
-The stack names no package, and the plugin you were installing is usually not the
-problem. pnpm verifies a profile's **whole** lockfile before any `add`/`remove`,
-and refuses a tarball resolution that carries no `integrity` unless it can
-recognise the URL as git-hosted itself (`codeload.github.com/…tar.gz`,
-`bitbucket.org`, `gitlab.com`):
-
-```
-ERR_PNPM_MISSING_TARBALL_INTEGRITY: Cannot install package
-"<name>@https://github.com/<owner>/<repo>/releases/…/<file>.tgz":
-its lockfile entry has no "integrity" field
-```
-
-A GitHub **release asset** is not one of those shapes — and pnpm *writes* that
-shape when such a URL is added, then refuses it on the next operation that has to
-materialise the package. The Market installs curated catalog entries that ship a
-prebuilt release archive from exactly that URL (about 70 of them), so one such
-install is enough to stop every later install and uninstall in that profile —
-including perfectly compatible plugins. The market's own log names the culprit:
-
-```bash
-docker exec <container> tail -5 /home/node/.dsh/profiles/web/.dsh-market/log.ndjson
-# {"event":"install","detail":"<plugin> exit=1 err=ERR_PNPM_MISSING_TARBALL_INTEGRITY: … <culprit> …"}
-```
-
-This image repairs it at boot (`docker/lockfile-integrity.mjs`, called by the
-entrypoint before `dsh` starts): it finds tarball resolutions pnpm would reject,
-downloads each tarball once, and pins `integrity: sha512-…` on that line — the
-hash pnpm itself computes for the URL, which is already in the profile's own
-manifest. The lockfile is backed up to `$DSH_HOME/.lockfile-repair-<UTC>/` first,
-the repair is idempotent, and a failed download changes nothing.
-
-```bash
-# what the guard did on this boot
-docker logs <container> 2>&1 | grep lockfile-integrity
-# run it by hand (dry-run = report only, no download, no write)
-docker exec <container> node /opt/seek-harness/lockfile-integrity.mjs --home "$DSH_HOME" --dry-run
-```
-
-* `DSH_LOCKFILE_REPAIR=0` switches the guard off; `=dry` reports without writing.
-* pnpm may re-resolve once and drop the pinned integrity on the **first** install
-  after a failed run — the next boot re-applies it. Two `pnpm install` passes are
-  enough by hand; `--lockfile-only` must **not** be used to check a repair, it
-  rewrites the entry without an integrity.
-* The guard only pins; it never deletes a dependency or installs anything.
-
-### Installing a GitHub plugin — use a git spec, not a release asset
-
-```bash
-# safe: pnpm resolves it through codeload with `gitHosted: true` + an integrity
-docker exec <container> dsh plugin --profile web add github:owner/repo
-docker exec <container> dsh plugin --profile web add github:owner/repo#v1.2.3
-```
-
-A **release asset** URL (`https://github.com/<owner>/<repo>/releases/download/<tag>/<file>.tgz`,
-`.tar.gz` is the same) is the shape pnpm refuses when it carries no integrity —
-and pnpm writes it that way itself. Measured on pnpm 10.34.6 against a fresh
-profile with this image's workspace file: the add fails with
-`ERR_PNPM_MISSING_TARBALL_INTEGRITY`, the manifest change is rolled back (nothing
-is half-installed), and an orphan entry is left in the lockfile — which the next
-pnpm command prunes, so an install that follows it still succeeds. The boot guard
-is what covers the other order, where such a plugin *does* land and every later
-install would otherwise be blocked.
-

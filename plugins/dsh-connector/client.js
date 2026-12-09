@@ -214,8 +214,13 @@ window.__ModuleLoader__.load({
       // LIVENESS: `resolved` is about the reference; a token that no longer
       // authenticates gets its own verdict so it can never read as healthy.
       'status.live': 'live',
-      'status.dead': 'EXPIRED — press Login',
-      'status.deadHint': 'this token no longer authenticates: reads may fall back anonymously. Press Login to refresh it.',
+      // THE REMEDY ORDER, stated truthfully: the host renews a stored refresh
+      // token by itself (status and the push preflight do it), so Login is the
+      // fallback for a renewal that keeps failing — not the first instruction.
+      'status.dead': 'EXPIRED — automatic renewal unavailable or failed',
+      'status.deadHint': 'automatic renewal could not restore this login: reads may fall back anonymously. Renewal is attempted automatically (and 5 minutes before expiry), so press Login only if it keeps failing.',
+      'status.renewed': 'renewed automatically',
+      'status.autoRenew': 'auto-renew on',
       'status.noRef': '(no reference set)',
       'status.noAlias': 'This provider has no alias yet.',
       'status.setRef': 'Set reference',
@@ -345,7 +350,7 @@ window.__ModuleLoader__.load({
         'Press Create, then copy the generated Client ID and Client Secret. The secret is shown ONLY once: if you lose it, regenerate the application; this plugin stores it under GITEA_CLIENT_SECRET.',
         'Back on this card press Login: the panel shows "Application Client ID" and "Application Client Secret" — save both (the secret goes into DSH under its own reference and is never shown again).',
         'Press Login again: your Gitea instance opens in a NEW TAB where you must already be signed in.',
-        'Press "Authorize" on that page. The plugin exchanges the code at {base}/login/oauth/access_token (POST: client_id, client_secret, code, grant_type=authorization_code, redirect_uri) and writes the token to GITEA_TOKEN.',
+        'Press "Authorize" on that page. The plugin exchanges the code at {base}/login/oauth/access_token (POST: client_id, client_secret, code, grant_type=authorization_code, redirect_uri) and writes the token to GITEA_TOKEN. It also stores the refresh half under GITEA_REFRESH_TOKEN, so the 1-hour access token renews itself and you stop re-logging in.',
         'The tab shows "Login complete", closes ITSELF (the Login click opened it, so the browser allows it), and this panel closes too while the badge turns resolved — no Cancel click, no coming back.',
       ],
       'login.guide.gitea.note': 'You must be logged into Gitea in the SAME browser: the browser is what authorizes the application. If the tab lands on a login page, sign in there and the redirect continues to the callback. Scopes: this client asks for what the connector uses (repository and issue access); Gitea versions before 1.23 have no scope picker and grant full access to the authorizing account.',
@@ -1414,6 +1419,10 @@ window.__ModuleLoader__.load({
                 note += ` ${t('login.scopesGranted').split('{scopes}').join(granted.join(' '))}`
               }
               if (typeof answer.warning === 'string' && answer.warning !== '') note += ` ${answer.warning}`
+              // THE RENEWAL FACT, when the token expires but came without a
+              // refresh token: a second sentence, because it is a different fix
+              // (the OAuth App's expiring tokens / the offline_access grant).
+              if (typeof answer.refreshWarning === 'string' && answer.refreshWarning !== '') note += ` ${answer.refreshWarning}`
               setLocal(note)
               await onChanged()
               return
@@ -1958,6 +1967,20 @@ window.__ModuleLoader__.load({
               style: S.badge(row.resolved === true && row.liveness?.state !== 'unreachable'),
               'data-connector-liveness': row.liveness?.state ?? 'unprobed',
             }, row.resolved ? t('status.resolved') : t('status.unresolved')),
+          /**
+           * THE RENEWAL FACTS beside the badge. `renewed` means this status read
+           * just rotated the pair (so the badge is live, not "press Login"), and
+           * `refresh.available` means the host CAN renew this login by itself.
+           * Both are public booleans the host computed — no token is involved.
+           */
+          row.renewed === true && h('span', {
+            'data-connector-renewed': 'true',
+            style: { ...S.muted, fontSize: 12 },
+          }, t('status.renewed')),
+          row.refresh?.available === true && h('span', {
+            'data-connector-auto-renew': 'ready',
+            style: { ...S.muted, fontSize: 12 },
+          }, t('status.autoRenew')),
           row.liveness?.state === 'expired' && h('span', {
             'data-connector-dead-hint': 'true',
             style: { ...S.muted, fontSize: 12, color: T.warning },

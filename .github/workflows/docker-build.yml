@@ -15,6 +15,10 @@
 #                  (workflow input `virgl`, or repo variable DSH_WITH_VIRGL_QEMU=1)
 #                  or repo variable vars.DSH_PLATFORMS (source builds for
 #                  arm64 run under slow QEMU emulation, avoid on free runners)
+# * CLIs         : the cua and OpenCode CLI versions are inputs on a manual run
+#                  (`cua_cli_version`, `opencode`) — input > vars > env. The
+#                  `opencode` toggle OFF passes OPENCODE_VERSION=0, the
+#                  Dockerfile's "do not install the CLI" sentinel.
 #
 # CHANNELS
 #   npm (default) : @deepseek-ai/dsh dist-tags.latest — the OFFICIAL
@@ -26,6 +30,10 @@
 #                   INCLUDES pre-releases/alphas. Builds the upstream
 #                   monorepo from source (slow, much larger image).
 #                   Use for bleeding-edge tags like dsh-v0.1.2-alpha.1.
+#                   Resolution order: `git ls-remote --tags` (git protocol,
+#                   no REST API, no rate limit) → the tags API WITH the
+#                   workflow token → unauthenticated tags API. Finding no
+#                   dsh-v* tag at all is a hard error, not a silent fallback.
 #
 # Channel selection: workflow input (manual runs) > repository variable
 # `vars.DSH_CHANNEL` (also applies to the cron) > default "npm".
@@ -67,6 +75,14 @@ on:
         description: "Build with the virgl-capable QEMU (GPU acceleration for the personal VM; +~200 MB, needs /dev/dri on the host)"
         type: boolean
         default: false
+      opencode:
+        description: "Install the OpenCode CLI in the image (sst/opencode, newest v1 release; uncheck to build without it)"
+        type: boolean
+        default: true
+      cua_cli_version:
+        description: "cua CLI version: latest resolves the newest cua-sdk-v* release; or pin an exact version"
+        required: false
+        default: "latest"
   schedule:
     - cron: "0 */6 * * *"
 
@@ -91,6 +107,25 @@ env:
   # the Dockerfile), so a core release with no matching browser-use release yet
   # falls back to that package's `next` tag and says so in the build log.
   DSH_VERSION_PIN: ""
+  # The cua CLI baked into the image — the Dockerfile's CUA_CLI_VERSION ARG.
+  # "latest" (default) resolves the newest cua-sdk-v* release from the GitHub
+  # releases API at BUILD time; the build FAILS if that lookup fails, so an
+  # image can never say "latest" and carry an old CLI. Set a version to pin.
+  # Same shape as DSH_VERSION_PIN: an env here (or a repo variable of the same
+  # name) is the only place the value lives — and, like DSH_VERSION_PIN, a
+  # manual run may override it with the `cua_cli_version` input.
+  CUA_CLI_VERSION: "latest"
+  # The OpenCode CLI baked into the image — the Dockerfile's OPENCODE_VERSION ARG.
+  # "latest" (default) resolves the newest `v1.*` release from the GitHub releases
+  # API at BUILD time, skipping every v2 tag (dsh-opencode-connect — which the USER
+  # installs from the Plugins page — speaks the v1 API paths, and a 2.x CLI answers
+  # none of them). The build FAILS if that lookup fails, if no v1 tag exists, or if
+  # the version is below the plugin's 1.18.0 floor, so an image can never say
+  # "latest" and carry a CLI the plugin cannot drive. Set a version to pin.
+  # The CLI install can be switched OFF entirely: uncheck the `opencode` input
+  # on a manual run (or pass OPENCODE_VERSION=0 as a build-arg) and the RUN
+  # short-circuits before any network call — 0 is the sentinel, not a version.
+  OPENCODE_VERSION: "latest"
 
 jobs:
   check:
@@ -107,34 +142,149 @@ jobs:
         id: upstream
         env:
           GH_TOKEN: ${{ github.token }}
+          # Event inputs arrive as ENV, never spliced into the shell text: an input
+          # that carries a quote or a $(...) must stay data, and the old inline
+          # `[ "${{ github.event.inputs.dsh_version }}" != "latest" ]` rendered as
+          # a literal `[ "latest" != "latest" ]` on a default run — correct, but it
+          # read like templating debris. The comparison itself is NOT dead: on a
+          # manual run with a non-"latest" dsh_version it selects that version, and
+          # VER feeds build_key / :dsh-<ver> / the DSH_VERSION build-arg below.
+          EVENT_NAME: ${{ github.event_name }}
+          CHANNEL_INPUT: ${{ github.event.inputs.channel }}
+          VERSION_INPUT: ${{ github.event.inputs.dsh_version }}
+          DSH_CHANNEL_VAR: ${{ vars.DSH_CHANNEL }}
+          UPSTREAM_REPO: deepseek-ai/deepseek-harness
         run: |
+          set -euo pipefail
+
+          UPSTREAM_REPO_URL="https://github.com/${UPSTREAM_REPO}.git"
+          TAG_PATTERN='refs/tags/dsh-v*'
+
+          # --- newest dsh-v* tag from a list of tag NAMES on stdin -------------
+          # Ordering = GNU version sort on the version part, with a FINAL release
+          # ranked above the pre-releases of its own base. Plain `sort -V` gets
+          # that wrong: a shorter string loses to its own extension, so
+          # 0.2.1-rc.5 would outrank 0.2.1. Annotated-tag dereference entries
+          # (`dsh-v0.2.1-alpha.2^{}`) are stripped and de-duplicated first.
+          # Returns 1 (printing nothing) when the list holds no dsh-v* tag.
+          newest_dsh_tag() {
+            local tags decorated
+            tags="$(sed -e 's/\^{}$//' | grep -E '^dsh-v[0-9]' | sort -u || true)"
+            if [ -z "$tags" ]; then
+              return 1
+            fi
+            decorated="$(printf '%s\n' "$tags" | awk '
+              {
+                ver  = substr($0, 6)                      # strip the "dsh-v" prefix
+                dash = index(ver, "-")
+                if (dash > 0) { base = substr(ver, 1, dash - 1); rank = 0 }  # pre-release
+                else          { base = ver;                        rank = 1 }  # final release
+                printf "%s\t%d\t%s\n", base, rank, $0
+              }')"
+            printf '%s\n' "$decorated" \
+              | sort -t "$(printf '\t')" -k1,1V -k2,2n -k3,3V \
+              | tail -n 1 | cut -f3
+          }
+
+          # --- PRIMARY: git ls-remote (no REST API, no rate limit) -------------
+          # `git ls-remote --tags <url> <pattern>` asks the git server directly for
+          # refs; returns annotated ^{} lines too, which newest_dsh_tag strips.
+          tags_from_git() {
+            local listing
+            listing="$(git ls-remote --tags "$UPSTREAM_REPO_URL" "$TAG_PATTERN")" || return 1
+            printf '%s\n' "$listing" | awk 'NF >= 2 { print $2 }' | sed -e 's#^refs/tags/##'
+          }
+
+          # --- FALLBACK: REST API, authenticated when a token is present -------
+          # GH_TOKEN is sent as a bearer token only when non-empty; unauthenticated
+          # curl is the last resort (60 req/h — that is what returned the 403).
+          tags_from_api() {
+            local page url names acc="" count curl_hdrs=()
+            if [ -n "${GH_TOKEN:-}" ]; then
+              curl_hdrs=(-H "Authorization: Bearer ${GH_TOKEN}")
+            fi
+            for page in 1 2 3 4 5; do
+              url="https://api.github.com/repos/${UPSTREAM_REPO}/tags?per_page=100&page=${page}"
+              names="$(curl -fsSL --max-time 30 --retry 2 --retry-delay 2 \
+                ${curl_hdrs[@]+"${curl_hdrs[@]}"} \
+                -H "Accept: application/vnd.github+json" \
+                -H "X-GitHub-Api-Version: 2022-11-28" \
+                "$url" \
+                | python3 -c 'import json,sys; [print(t["name"]) for t in json.load(sys.stdin)]')" || return 1
+              count="$(printf '%s' "$names" | grep -c . || true)"
+              acc="${acc}${names}"$'\n'
+              if [ "$count" -lt 100 ]; then
+                break
+              fi
+            done
+            printf '%s' "$acc"
+          }
+
+          # --- npm `latest` dist-tag, with retry/backoff -----------------------
+          npm_latest_version() {
+            local url='https://registry.npmjs.org/@deepseek-ai%2Fdsh' attempt=1 delay=2 body ver
+            while :; do
+              if body="$(curl -fsSL --max-time 30 "$url")"; then
+                if ver="$(printf '%s' "$body" \
+                  | python3 -c 'import json,sys;print(json.load(sys.stdin)["dist-tags"]["latest"])')" \
+                  && [ -n "$ver" ]; then
+                  printf '%s\n' "$ver"
+                  return 0
+                fi
+              fi
+              if [ "$attempt" -ge 4 ]; then
+                echo "::error::could not resolve dist-tags.latest of @deepseek-ai/dsh from ${url} after ${attempt} attempts" >&2
+                return 1
+              fi
+              echo "npm registry resolution attempt ${attempt} failed; retrying in ${delay}s" >&2
+              sleep "$delay"
+              attempt=$((attempt + 1))
+              delay=$((delay * 2))
+            done
+          }
+
           # channel precedence: workflow input > repo variable vars.DSH_CHANNEL > npm
-          CH="${{ github.event.inputs.channel || vars.DSH_CHANNEL || 'npm' }}"
-          case "$CH" in npm|github-tag) ;; *) echo "Unknown channel '$CH'"; exit 1;; esac
+          CH="${CHANNEL_INPUT:-${DSH_CHANNEL_VAR:-npm}}"
+          case "$CH" in npm|github-tag) ;; *) echo "::error::Unknown channel '$CH'"; exit 1;; esac
           echo "channel=${CH}" >> "$GITHUB_OUTPUT"
 
           if [ "$CH" = "github-tag" ]; then
             # newest dsh-v* tag from the official repo (includes pre-releases)
-            TAG="$(curl -fsSL 'https://api.github.com/repos/deepseek-ai/deepseek-harness/tags?per_page=100' \
-              | python3 -c "import json,sys;tags=json.load(sys.stdin);print(next(t['name'] for t in tags if t['name'].startswith('dsh-v')))")"
+            TAG=""
+            GIT_ERR=""
+            if GIT_LIST="$(tags_from_git 2>/dev/null)"; then
+              TAG="$(printf '%s\n' "$GIT_LIST" | newest_dsh_tag)" || TAG=""
+            else
+              GIT_ERR="git ls-remote failed"
+            fi
+            if [ -z "$TAG" ]; then
+              if [ -n "$GIT_ERR" ]; then
+                echo "${GIT_ERR}; falling back to the GitHub tags API" >&2
+              fi
+              if API_LIST="$(tags_from_api)"; then
+                TAG="$(printf '%s\n' "$API_LIST" | newest_dsh_tag)" || TAG=""
+              fi
+            fi
+            if [ -z "$TAG" ]; then
+              echo "::error::No 'dsh-v*' tag found in ${UPSTREAM_REPO}: git ls-remote '${TAG_PATTERN}' and GET https://api.github.com/repos/${UPSTREAM_REPO}/tags returned no matching tag. Check the repo name and that the tag pattern still exists upstream." >&2
+              exit 1
+            fi
             VER="${TAG#dsh-v}"
             echo "source_ref=${TAG}" >> "$GITHUB_OUTPUT"
             echo "Upstream source tag: ${TAG} (version ${VER})"
           else
-            if [ "${{ github.event_name }}" = "workflow_dispatch" ] && \
-               [ "${{ github.event.inputs.dsh_version }}" != "latest" ] && \
-               [ -n "${{ github.event.inputs.dsh_version }}" ]; then
-              VER="${{ github.event.inputs.dsh_version }}"
+            # A manual run may pin an explicit version; push/schedule runs carry no
+            # inputs and follow npm `latest` unless DSH_VERSION_PIN freezes one.
+            if [ "${EVENT_NAME:-}" = "workflow_dispatch" ] \
+               && [ -n "${VERSION_INPUT:-}" ] \
+               && [ "${VERSION_INPUT}" != "latest" ]; then
+              VER="${VERSION_INPUT}"
+              echo "version from the dsh_version input: ${VER}"
+            elif [ -n "${DSH_VERSION_PIN:-}" ]; then
+              VER="${DSH_VERSION_PIN}"
+              echo "version frozen by DSH_VERSION_PIN"
             else
-              # push/schedule runs carry no inputs: follow npm `latest` unless
-              # DSH_VERSION_PIN (workflow env) freezes a release.
-              if [ -n "${DSH_VERSION_PIN:-}" ]; then
-                VER="$DSH_VERSION_PIN"
-                echo "version frozen by DSH_VERSION_PIN"
-              else
-                VER="$(curl -fsSL 'https://registry.npmjs.org/@deepseek-ai%2Fdsh' \
-                  | python3 -c "import json,sys;print(json.load(sys.stdin)['dist-tags']['latest'])")"
-              fi
+              VER="$(npm_latest_version)"
             fi
             echo "source_ref=" >> "$GITHUB_OUTPUT"
             echo "Upstream @deepseek-ai/dsh version: ${VER} (npm)"
@@ -192,9 +342,28 @@ jobs:
           context: .
           platforms: ${{ github.event.inputs.platforms || vars.DSH_PLATFORMS || 'linux/amd64' }}
           push: true
+          # CUA_CLI_VERSION / OPENCODE_VERSION: precedence is manual input >
+          # repo variable > this file's top-level env (the same shape as the
+          # check job's channel resolution: `dsh_version`'s input wins on a
+          # dispatch run, and push/schedule runs — which carry NO inputs — keep
+          # the old vars → env chain byte for byte).
+          #   * cua: `inputs.cua_cli_version` is empty on push/schedule, so the
+          #     chain falls straight through to vars → env.
+          #   * opencode: the input is a BOOLEAN, so it is read as the string
+          #     `github.event.inputs.opencode` (this file's own convention for
+          #     `virgl` / `force_build`, and the reason it is not `inputs.opencode
+          #     == false`: on push/schedule that context is null and null == false
+          #     is TRUE in the expression language, which would silently disable
+          #     the CLI on every cron build). Unchecked → the `0` sentinel, which
+          #     the Dockerfile's RUN short-circuits on before any network call.
           build-args: |
             DSH_VERSION=${{ needs.check.outputs.dsh_version }}
             DSH_SOURCE_REF=${{ needs.check.outputs.source_ref }}
+            # Auth-fix switch: 1 (default) ships the patch, 0 ships stock upstream.
+            # A repository variable can pin it without editing this workflow.
+            DSH_AUTH_FIX=${{ vars.DSH_AUTH_FIX || '1' }}
+            CUA_CLI_VERSION=${{ inputs.cua_cli_version || vars.CUA_CLI_VERSION || env.CUA_CLI_VERSION }}
+            OPENCODE_VERSION=${{ github.event.inputs.opencode == 'false' && '0' || vars.OPENCODE_VERSION || env.OPENCODE_VERSION }}
             # Opt-in GPU support: the distro QEMU plus qemu-system-modules-opengl
             # (the package that carries virtio-gpu-gl-pci) and virgl/Mesa.
             # DSH_CUA_VM_GPU=virgl at runtime then switches cua onto it.

@@ -1,0 +1,50 @@
+# =====================================================================
+# WINDOWS computers — direct QEMU, no Docker Engine
+#
+#   docker compose -f compose.yaml -f compose.windows.yaml up -d
+#
+# Adds the host devices and groups a Windows guest needs (/dev/kvm always,
+# /dev/dri only for the virtio-gpu display), DSH_CUA_VM_WINDOWS=1, and the
+# QEMU/serial paths a boot writes.
+#
+# No second container engine, no privileged sidecar, no new capability.
+#
+# NETWORKING: QEMU user-mode (SLIRP). The guest gets outbound internet and
+# reaches HOST services through the gateway 10.0.2.2 — a site the model serves
+# at :3079 is http://10.0.2.2:3079/ inside Windows. SSH is forwarded from
+# 127.0.0.1:<allocated> to guest :22, which is what cua_vm_exec/put/get use.
+#
+# STORE: everything Windows lives under /cua-vm — install media in
+# /cua-vm/iso/, one directory per computer under /cua-vm/windows/<name>/
+# (disk.qcow2, efi-vars.qcow2, tpm/, oem/, credentials.json, serial.log).
+#
+# HARDENING, RESOURCE-CEILING AND BRIDGE-NETWORKING RATIONALE:
+# docs/compose-hardening.md.
+# =====================================================================
+
+services:
+  seek-harness:
+    devices:
+      - /dev/kvm
+      # Drop this line on a host without a GPU; create Windows computers with
+      # "Enable GPU" unticked in that case.
+      - /dev/dri
+    group_add:
+      # Numeric GIDs: names resolve inside the image, not on the host.
+      - "${KVM_GID:-kvm}"
+      - "${RENDER_GID:-993}"
+      - "${VIDEO_GID:-44}"
+    environment:
+      DSH_CUA_VM_WINDOWS: "${DSH_CUA_VM_WINDOWS:-1}"
+      # The Windows backend is qemu; these are the tool paths a slim image can
+      # place elsewhere (they all have image defaults).
+      DSH_CUA_WINDOWS_QEMU: "${DSH_CUA_WINDOWS_QEMU:-/usr/bin/qemu-system-x86_64}"
+      DSH_CUA_WINDOWS_OVMF_CODE: "${DSH_CUA_WINDOWS_OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.fd}"
+      DSH_CUA_WINDOWS_OVMF_VARS: "${DSH_CUA_WINDOWS_OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}"
+      DSH_CUA_WINDOWS_SWTPM: "${DSH_CUA_WINDOWS_SWTPM:-/usr/bin/swtpm}"
+      # Optional virtio-win ISO: when present, the disk and NIC become virtio.
+      DSH_CUA_WINDOWS_VIRTIO_ISO: "${DSH_CUA_WINDOWS_VIRTIO_ISO:-}"
+      # The guest's dsh-cua MCP tools are attached lazily; 0 disables the path.
+      DSH_CUA_VM_WIN_MCP: "${DSH_CUA_VM_WIN_MCP:-1}"
+
+volumes: {}

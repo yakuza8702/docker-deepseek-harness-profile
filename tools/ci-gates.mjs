@@ -216,8 +216,61 @@ if (!JSON_OUT) {
  *    repository files). These are the ones a push can always answer. */
 const REPO_GATES = [
   { file: "check-cua-rea.mjs", args: [], label: "REA kit chain" },
+  // The personal VM's own chain: registry v2, the accounting/quota rule, the
+  // delete manifest, the shutdown/checkpoint/start split, the measured
+  // coordinate space, the Windows backend, the proxy's console rewrite and the
+  // compose wiring. All repository files, so a push can always answer it.
+  { file: "check-cua-vm.mjs", args: [], label: "personal VM chain (spec → guest → proxy → compose)" },
+  // The cua CLI's BUILD-TIME version resolution. `check-cua-vm.mjs` above pins the
+  // NEEDLES (the ARG default, the API URL, the resolved-variable URL template,
+  // both failure messages); this gate runs the fragment itself — the Dockerfile's
+  // own shell text, extracted from the RUN block and executed under `sh` with a
+  // stub curl — against a fixture payload. A docker daemon is not available on a
+  // push runner, and downloading the release to prove a parse would be worse.
+  { file: "cua-cli-version.mjs", args: ["--check"], label: "cua CLI resolves latest at build time (RUN fragment, offline)" },
+  // The OpenCode CLI's resolution, same technique and the same reason: the image
+  // owes `dsh-opencode-connect` (installed by the user later) a WORKING CLI, and
+  // "latest" must resolve the newest v1 tag while SKIPPING every v2 tag — the
+  // plugin speaks the v1 root API paths and a 2.x CLI answers none of them. The
+  // gate also proves the two refusals (a 2.x pin, anything below the 1.18.0
+  // floor) and both offline failures (API down, no v1 tag) fail the BUILD.
+  { file: "check-opencode-cli.mjs", args: ["--check"], label: "opencode CLI resolves the newest v1 release (RUN fragment, offline)" },
+  // The tool layer's own contract: the 18 schemas the plugin registers are
+  // FROZEN (names, parameter keys in order, types, enums, required, output
+  // marker) and the prose is under a budget. 16 of the 18 are `cua_vm_*`;
+  // `windows_desktop` and `windows_mcp_doctor` are the Windows half of the same
+  // registry and are frozen in the same table, which is why they are counted
+  // here. Text-only, no network, no QEMU, no node_modules — it answers in a
+  // checkout the way `check-tool-trim.mjs` does.
+  { file: "check-cua-vm-tools.mjs", args: [], label: "cua_vm tool layer: schema frozen, prose under budget" },
+  // The Windows put/get chain, asserted as ARGV: a stub `scp`/`ssh` records its
+  // own argv, the real supervisor is driven over its real socket, and the
+  // recorded argv is parsed with OpenSSH's own grammar. `ssh -p` reused for scp
+  // put the port in a positional slot — `scp: stat local "47000"`. Repository
+  // files only (two shell stubs and a temp store), so a push can always answer.
+  { file: "scp-argv-check.mjs", args: [], label: "Windows put/get argv shape (scp -P, port never a path)" },
   { file: "check-recovery-page.mjs", args: [], label: "recovery page scripts parse" },
+  // The sign-in callback passthrough. 0.2.3-alpha.2 validates the callback against
+  // the browser-facing Host, and the proxy used to rewrite every Host to the
+  // loopback authority — a localhost sign-in through the proxy then never reached
+  // the account listener. This runs the real proxy against a local stub: Host
+  // preserved for the exact callback GET, its 302/204/200 streamed untouched (CSP
+  // included), no VM cookie and no zero-auth token on that route, Basic Auth still
+  // enforced, and every other request unchanged. Repository files only.
+  { file: "check-proxy-callback.mjs", args: [], label: "sign-in callback passthrough (Host, untouched response, auth)" },
+  // SELECTIVE EGRESS. A gate for a shape, not a line: exporting one proxy address
+  // to the whole container made every socket depend on it, so an address the
+  // container could not resolve took the entire internet away (2026-11-28). This
+  // runs the router's own suite against local stubs (routed/direct, the DIRECT
+  // fail-safe, STRICT, the WebSocket relay, the probe exit codes) and asserts the
+  // wiring that keeps the upstream out of the general egress path.
+  { file: "check-egress-router.mjs", args: [], label: "selective egress: router suite + entrypoint/browser wiring" },
   { file: "check-tool-trim.mjs", args: [], label: "MCP catalogue trim policy" },
+  // OFFLINE, and deliberately a HARD gate: the build-time bundle patches are
+  // content-anchored, and on 2026-11-15 an upstream bundler change turned that
+  // into a red image build at Dockerfile:394. This replays both directions
+  // (applies cleanly / still refuses) against committed minified fixtures.
+  { file: "check-anchors.mjs", args: [], label: "build-time bundle anchors (offline, both directions)" },
   { file: "check-profile-switcher.mjs", args: [staged.root, staged.modules], label: "profile chooser + reset" },
 ];
 

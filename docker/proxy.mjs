@@ -351,6 +351,50 @@ function vmPortRoute(rawUrl) {
   return { name, path: `${suffix}${query}` };
 }
 
+/**
+ * The WHOLE row, because the port table now carries a backend.
+ *
+ * A `backend: "relay"` row is a container console (the Windows backend's 8006):
+ * it is not served by a guest that knows it lives behind a prefix, so its
+ * root-absolute URLs have to be rewritten (see prefixRootPaths below). The proxy
+ * still dials only `localPort` — `target` is informational and never used to
+ * build an upstream address, so a forged row cannot point the proxy at another
+ * host.
+ */
+function vmPortEntry(name) {
+  try {
+    const table = JSON.parse(fs.readFileSync(VM_PORTS_FILE, "utf8"));
+    return table[name] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Prefix root-absolute URLs so a console served at / can live under
+ * /vm/port/<name>/.
+ *
+ * WHAT IT TOUCHES: attribute values (href/src/action/poster/data-src/content), CSS
+ * `url(...)`, and JavaScript string literals that start with `/` and look like a
+ * path. WHAT IT NEVER TOUCHES: protocol-relative `//host`, already-prefixed
+ * paths, fragments, and anything with whitespace in it (so a sentence that
+ * happens to contain " /usr/bin" in a comment stays a sentence).
+ *
+ * It is a heuristic, and it is deliberately only applied to `backend: "relay"`
+ * rows — a guest port a Linux VM serves is a real app that must not be rewritten
+ * under it.
+ */
+export function prefixRootPaths(text, prefix) {
+  const keep = `(?!\\/|${prefix.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}/)`;
+  return String(text)
+    .replace(new RegExp(`(\\b(?:href|src|action|poster|data-src|content)=)(["'])/${keep}`, "gu"), `$1$2${prefix}/`)
+    .replace(new RegExp(`(url\\(\\s*)(["']?)/${keep}`, "gu"), `$1$2${prefix}/`)
+    .replace(new RegExp(`(["'\`])/${keep}([A-Za-z0-9_@~][^"'\`\\s]*)`, "gu"), `$1${prefix}/$2`);
+}
+
+/** Content types whose bodies can carry a URL. JSON and binaries are copied. */
+const REWRITABLE_TYPES = /text\/html|text\/css|javascript|ecmascript|image\/svg/u;
+
 /** The loopback port the supervisor recorded for this VM, or null. */
 function vmPortTarget(name) {
   try {
@@ -521,13 +565,39 @@ function vmPortUnavailable(res, upgrade, name) {
 }
 
 function forwardToVmPort(req, res, port, upstreamPath, name) {
+  const entry = vmPortEntry(name);
+  const relay = entry?.backend === "relay";
   const headers = { ...req.headers };
   headers.host = `127.0.0.1:${port}`;
+  if (relay && req.method === "GET") {
+    // A compressed body cannot be rewritten, and a 304 cannot be either: ask
+    // for identity and for a full body, and answer no-store.
+    delete headers["accept-encoding"];
+    delete headers["if-none-match"];
+    delete headers["if-modified-since"];
+  }
   const upstream = http.request(
     { host: "127.0.0.1", port, method: req.method, path: upstreamPath, headers },
     (upRes) => {
-      res.writeHead(upRes.statusCode, upRes.headers);
-      upRes.pipe(res);
+      const type = String(upRes.headers["content-type"] || "");
+      if (!relay || req.method !== "GET" || !REWRITABLE_TYPES.test(type)) {
+        res.writeHead(upRes.statusCode, upRes.headers);
+        upRes.pipe(res);
+        return;
+      }
+      // Buffered on purpose: the length changes, so it cannot be streamed.
+      const chunks = [];
+      upRes.on("data", (chunk) => chunks.push(chunk));
+      upRes.on("end", () => {
+        const body = Buffer.concat(chunks);
+        const out = Buffer.from(prefixRootPaths(body.toString("utf8"), `/vm/port/${name}`), "utf8");
+        const outHeaders = { ...upRes.headers };
+        delete outHeaders["transfer-encoding"];
+        outHeaders["content-length"] = String(out.length);
+        outHeaders["cache-control"] = "no-store";
+        res.writeHead(upRes.statusCode, outHeaders);
+        res.end(out);
+      });
     }
   );
   upstream.on("error", () => vmPortUnavailable(res, false, name));
@@ -743,11 +813,48 @@ function looksLikeNavigation(req) {
   return String(req.headers.accept || "").includes("text/html");
 }
 
+// ---------------------------------------------------------------------
+// Sign-in callback passthrough.
+//
+// Since 0.2.3-alpha.2 the account admits the callback through a `webserver/request`
+// listener that only accepts a request whose received Host equals the origin the
+// attempt registered (the browser-facing one); the older release registered an
+// exact anonymous route and compared nothing. Rewriting Host to the loopback
+// authority therefore made a localhost sign-in through this proxy unrecognizable.
+// For the exact callback GET the browser's Host is forwarded unchanged and the
+// response is streamed untouched: the body is a redirect or a tiny failure page,
+// so nothing here may inject, rewrite, authenticate differently, or retry it.
+// Every other request — including a callback carrying a public Host — keeps the
+// normal handling, and Basic Auth is still checked before this function runs.
+// ---------------------------------------------------------------------
+const CALLBACK_PATH = "/oauth/callback";
+
+/**
+ * Whether a request is the exact sign-in callback GET addressed to a loopback
+ * authority, i.e. the one route whose Host DSH compares with the attempt origin.
+ * @param {import("node:http").IncomingMessage} req
+ * @returns {boolean}
+ */
+function isSignInCallback(req) {
+  if (req.method !== "GET") return false;
+  if (String(req.url || "/").split("?")[0] !== CALLBACK_PATH) return false;
+  let hostname;
+  try {
+    hostname = new URL(`http://${String(req.headers.host || "")}`).hostname;
+  } catch {
+    return false;
+  }
+  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
+}
+
 function forwardToUpstream(req, res, autoAuthTried) {
   const headers = { ...req.headers };
+  const callback = isSignInCallback(req);
   // Present the loopback authority to DSH so its browser-trust fence and
-  // host checks behave as if the request were local.
-  headers.host = `${DSH_HOST}:${DSH_PORT}`;
+  // host checks behave as if the request were local. The sign-in callback is the
+  // one exception: DSH compares its Host with the origin the browser will call
+  // back on, so the browser-facing authority must survive the proxy.
+  headers.host = callback ? req.headers.host || `${DSH_HOST}:${DSH_PORT}` : `${DSH_HOST}:${DSH_PORT}`;
   headers["x-forwarded-host"] = req.headers.host || "";
   headers["x-forwarded-proto"] = "http";
   // Polyfill injection needs plain-text HTML; if DSH compresses the document
@@ -786,6 +893,14 @@ function forwardToUpstream(req, res, autoAuthTried) {
   const upstream = http.request(
     { host: DSH_HOST, port: DSH_PORT, method: req.method, path: req.url, headers },
     (upRes) => {
+      // The callback response belongs to the account service: a 302, 204, or the
+      // failure page must reach the browser byte for byte, with its own CSP, and
+      // the zero-auth retry must never append a boot token to it.
+      if (callback) {
+        res.writeHead(upRes.statusCode, upRes.headers);
+        upRes.pipe(res);
+        return;
+      }
       // Zero-auth LAN mode: `dsh web` answers 401 to navigations without a
       // session. Re-request once with the boot token and relay the 303 +
       // Set-Cookie it returns — the browser gets a session without ever
@@ -944,8 +1059,9 @@ const server = http.createServer((req, res) => {
   }
   if (isVmSurface(req) && !vmGateAllows(req)) return denyVmGate(res, false);
   // Any page served here means the visitor already passed the app's own guard,
-  // so this is where the VM gate cookie is handed out.
-  issueVmGate(req, res);
+  // so this is where the VM gate cookie is handed out. The sign-in callback is
+  // not a page this proxy serves: its response stays exactly as DSH wrote it.
+  if (!isSignInCallback(req)) issueVmGate(req, res);
   // The browser desktop is a separate loopback service. It is routed before
   // everything else because it must NOT be touched by the DSH-specific HTML/JS
   // rewriting below (noVNC is a static client and the harness recovery surface

@@ -1,7 +1,7 @@
 # =====================================================================
 # prebuild-gates — answer "is the wiring sound?" and "does the image
-# still build?" on every push to `rea` and every `v*` tag, BEFORE the
-# image is published.
+# still build?" on every push to `main` and `cua-vm-improve-v2`, and every
+# `v*` tag, BEFORE the image is published.
 #
 # WHY THIS EXISTS, NEXT TO docker-build.yml
 # -----------------------------------------
@@ -66,7 +66,8 @@ name: prebuild-gates
 on:
   push:
     branches:
-      - rea
+      - main
+      - cua-vm-improve-v2
     tags:
       - "v*"
   workflow_dispatch:
@@ -81,6 +82,14 @@ on:
         default: false
       dsh_version:
         description: "Upstream @deepseek-ai/dsh version to build (default: latest)"
+        required: false
+        default: "latest"
+      opencode:
+        description: "Install the OpenCode CLI in the image (sst/opencode, newest v1 release; uncheck to build without it)"
+        type: boolean
+        default: true
+      cua_cli_version:
+        description: "cua CLI version: latest resolves the newest cua-sdk-v* release; or pin an exact version"
         required: false
         default: "latest"
 
@@ -142,6 +151,118 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
 
+      # WP-A/WP-B/WP-C — THE BEHAVIOURAL SUITES. `tools/ci-gates.mjs` above is the
+      # TEXT gate (needles + semantic assertions); these three drive the real
+      # code: the relay is started on an ephemeral port with a SYNTHETIC wedged
+      # child, the client modules are imported and stubbed, and the plugin is
+      # driven through the fake Windows bridge. They need nothing but node and
+      # python3, which this runner already has.
+      - name: Run the bridge behavioural suites (relay-wedge, modules-unit, windows-mcp-gate)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tests/relay-wedge.mjs
+          node tests/modules-unit.mjs
+          node tests/windows-mcp-gate.mjs
+          {
+            echo '## Bridge suites'
+            echo ''
+            # FLOORS, not exact counts: the three suites and the fix rounds that
+            # follow this landing keep ADDING checks to the same files, so an
+            # exact number here goes stale the moment one lands. Measured at the
+            # FLOORS, measured at the JURY docs round (2026-11-21 04:50 UTC):
+            # relay-wedge 26, modules-unit 472, windows-mcp-gate 137,
+            # guest-patch 29. They are floors, not snapshots — checks keep landing
+            # in these same files (windows-mcp-gate printed 142 four minutes
+            # later), and the suites print their own exact totals. The suites
+            # themselves print the exact number and fail on their own contract, so
+            # this line only has to be honest, not exhaustive.
+            echo '`tests/relay-wedge.mjs` ≥26 checks (WP-A) · `tests/modules-unit.mjs` ≥472 (WP-B/CB) · `tests/windows-mcp-gate.mjs` ≥137, 0 PENDING (WP-C) — measured floors; the suites print the exact totals.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # WP-A/WP-D/WP-E — THE SIX SUITES THAT WERE ORPHANS. relay-wedge /
+      # modules-unit / windows-mcp-gate above are the bridge's behavioural half;
+      # these six drive the SUPERVISOR's own budgets, locks, watcher and boot
+      # paths, and until now nothing ran them on a push — they only ran when
+      # somebody remembered the filename. Every one of them imports the real
+      # `docker/cua-vm-supervisor.mjs` or `cua-vm-windows-qemu.mjs` and needs
+      # node alone:
+      #   exec-budget / route-budget   the client and route timeout tables (D1, R4)
+      #   lock-deadline               the waiter's deadline and the holder's name (R1)
+      #   watcher-wedge               the QMP poll surviving a wedged lifecycle op (R2)
+      #   qmp-shutdown                a REAL QEMU if the runner has one, and a
+      #                               loud "NOT RUN" plus exit 0 when it does not
+      #   windows-boot                boot() against stub binaries, no guest, no KVM
+      # The 46 s of wall clock is watcher-wedge's real 20 s provision hold plus a
+      # 46 s install watch; it is a measurement, not a sleep to trim.
+      - name: Run the supervisor suites (exec/route budgets, locks, watcher, QMP, Windows boot)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tests/exec-budget.mjs
+          node tests/route-budget.mjs
+          node tests/lock-deadline.mjs
+          node tests/watcher-wedge.mjs
+          node tests/qmp-shutdown.mjs
+          node tests/windows-boot.mjs
+          {
+            echo '## Supervisor suites'
+            echo ''
+            echo '`exec-budget` · `route-budget` · `lock-deadline` · `watcher-wedge` · `qmp-shutdown` · `windows-boot` — all green. `qmp-shutdown` runs the real QEMU path when the runner has `/usr/bin/qemu-system-x86_64` and prints NOT RUN (exit 0) otherwise; it never fabricates a pass.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # WP-D — THE GUEST-PATCH SUITE. It applies firstboot's here-strings to the
+      # PINNED dsh-cua==0.4.1 evidence copies and RUNS the patched functions, so
+      # it needs those two files (`tooldefects-evidence/{bridge.py,server.py}`,
+      # byte-identical to the wheel the guest installs). They are deliberately
+      # NOT in this repository — they are third-party GPL-licensed sources — so a
+      # checkout without them SKIPS this suite with the missing path printed,
+      # exactly like the image-artifact gates above: skipped by path, never
+      # counted as a pass. Set `GUEST_EVIDENCE` to run it.
+      - name: Run the guest-patch suite (needs the pinned 0.4.1 evidence copies)
+        shell: bash
+        run: |
+          set -o pipefail
+          EVIDENCE="${GUEST_EVIDENCE:-$(dirname "$GITHUB_WORKSPACE")/tooldefects-evidence}"
+          if [ ! -f "$EVIDENCE/bridge.py" ] || [ ! -f "$EVIDENCE/server.py" ]; then
+            echo "SKIP tests/guest-patch.mjs: the pinned dsh-cua==0.4.1 evidence copies are not in this checkout ($EVIDENCE)."
+            echo "::warning title=guest-patch skipped::needs tooldefects-evidence/{bridge.py,server.py}; set GUEST_EVIDENCE to run the 29 checks"
+            {
+              echo '## Guest patch'
+              echo ''
+              echo "SKIPPED by path: \`$EVIDENCE/{bridge.py,server.py}\` is absent. The 29 checks run inside the image build, where the pinned wheel is."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          node tests/guest-patch.mjs
+          {
+            echo '## Guest patch'
+            echo ''
+            echo '`tests/guest-patch.mjs` ≥29 checks (WP-D/WP-1A) against the pinned 0.4.1 copies.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # WP-E / C15 / R10 — THE REVERT-PROOF HARNESS. Twenty pairs, each one a
+      # revert applied to a COPY of the tree and judged by the same gate. A row
+      # is green only when the judge exits non-zero AND names the expected
+      # assertion; a red for the wrong reason is a false green and fails the run.
+      # It copies the checkout and spawns the gate 29 times (~14 s here, more on a
+      # cold runner), which is why
+      # it is its own step and not part of `ci-gates.mjs`.
+      - name: Run the mutation harness (revert-proof pairs)
+        shell: bash
+        run: |
+          set -o pipefail
+          node tools/check-cua-vm.mjs --mutations 2>&1 | tee mutations.log
+          status=${PIPESTATUS[0]}
+          {
+            echo '## Mutation harness'
+            echo ''
+            echo '```'
+            cat mutations.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
       - name: Explain what was skipped
         if: always()
         run: |
@@ -199,8 +320,24 @@ jobs:
           # virgl/Mesa. ON here (env DSH_WITH_VIRGL_QEMU=1) on every push and
           # tag, so the GPU path is actually exercised instead of only when
           # somebody remembers the toggle; a dispatch run may turn it off.
+          # CUA_CLI_VERSION: the cua CLI's release, same shape as DSH_VERSION
+          # above — "latest" lets the Dockerfile resolve the newest cua-sdk-v*
+          # release at build time; a dispatch run may pass `cua_cli_version`,
+          # else a repo variable of the same name pins one.
+          # OPENCODE_VERSION: the OpenCode CLI's release, same shape — "latest"
+          # lets the Dockerfile resolve the newest v1 tag (v2 tags are skipped:
+          # dsh-opencode-connect speaks the v1 API) and fail the build if that
+          # lookup does not answer; a repo variable of the same name pins one.
+          # The `opencode` input OFF passes the `0` sentinel, which the
+          # Dockerfile's RUN short-circuits on before any network call. The
+          # boolean is read as `github.event.inputs.opencode` (a string) for the
+          # same reason this file's `virgl`/`push_image` checks are: on push/tag
+          # events `inputs.opencode` is null, and null == false is TRUE in the
+          # expression language — that would silently disable the CLI everywhere.
           build-args: |
             DSH_VERSION=${{ github.event.inputs.dsh_version || 'latest' }}
+            CUA_CLI_VERSION=${{ inputs.cua_cli_version || vars.CUA_CLI_VERSION || 'latest' }}
+            OPENCODE_VERSION=${{ github.event.inputs.opencode == 'false' && '0' || vars.OPENCODE_VERSION || 'latest' }}
             WITH_VIRGL_QEMU=${{ github.event.inputs.virgl == 'false' && '0' || env.DSH_WITH_VIRGL_QEMU }}
           tags: |
             ${{ env.IMAGE }}:${{ steps.tags.outputs.ref_tag }}

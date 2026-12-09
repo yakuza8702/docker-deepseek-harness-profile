@@ -41,15 +41,15 @@ import { tmpdir } from 'node:os'
 import { spawn } from 'node:child_process'
 import {
   DEFAULT_REFS, PROVIDERS, assertAlias, assertProvider, clientSecretRefName, cloudflareRefreshRefName,
-  describeCredential, githubRefreshRefName, isRefName, listReferences, redact, requireRefName,
-  resolveSecret, setSecret, storePath, unsetSecret,
+  describeCredential, giteaRefreshRefName, githubRefreshRefName, isRefName, listReferences, redact,
+  refreshRefNameOf, requireRefName, resolveSecret, setSecret, storePath, unsetSecret,
 } from './credentials.js'
 import {
   CLOUDFLARE_CALLBACK_PATH, CLOUDFLARE_DEFAULT_SCOPES, CLOUDFLARE_OAUTH_ORIGIN, GITEA_CALLBACK_PATH,
   buildCloudflareAuthorizeUrl, buildGiteaAuthorizeUrl, callbackUrlOf, classifyGiteaExchangeFailure,
   cloudflareCallbackUrlOf, createPkcePair, createStateStore, exchangeCloudflareCode, exchangeGiteaCode,
-  giteaWebOrigin, isCloudflareRedirectOrigin, isSecureCallbackOrigin, refreshCloudflareToken,
-  revokeCloudflareToken,
+  giteaWebOrigin, isCloudflareRedirectOrigin, isSecureCallbackOrigin, oauthErrorCode, refreshCloudflareToken,
+  refreshGiteaToken, revokeCloudflareToken,
 } from './oauth.js'
 import { createGitHub, decodeTextBase64, webOriginOf } from './providers/github.js'
 import {
@@ -88,8 +88,14 @@ const MAX_FILE_BYTES = 4 * 1024 * 1024
  * `repo` is the private-repository + push grant; `workflow` covers reading and
  * dispatching Actions runs. Non-secret: it travels in the request body, never a
  * credential, and the granted answer is reported back as a plain scope list.
+ *
+ * `offline_access` is what makes the login RENEWABLE. Asking for it forces GitHub
+ * to issue an EXPIRING access token together with a refresh token even when the
+ * OAuth App itself has not enabled expiring tokens — without it such an app hands
+ * out a long-lived token and no refresh token, so the first expiry is a manual
+ * re-login. The grant is inert for reads: it adds nothing beyond the refresh half.
  */
-export const GITHUB_DEFAULT_SCOPES = 'repo workflow'
+export const GITHUB_DEFAULT_SCOPES = 'repo workflow offline_access'
 
 /**
  * The public warning a successfully authorized device login carries when the
@@ -98,6 +104,18 @@ export const GITHUB_DEFAULT_SCOPES = 'repo workflow'
  */
 export const GITHUB_SCOPELESS_WARNING =
   'granted scopes lack repo — GitHub push will fail until you re-Login and accept the repo scope'
+
+/**
+ * The public warning a device login carries when the token EXPIRES but no refresh
+ * token came with it — the one shape in which automatic renewal cannot work.
+ *
+ * It names the two fixes that actually produce a refresh token (an OAuth App with
+ * expiring tokens enabled, or the `offline_access` grant) and says the plain fact:
+ * this login will need re-authorizing when it expires. It never claims a refresh
+ * token exists, because none does.
+ */
+export const GITHUB_NO_REFRESH_WARNING =
+  'this login returned an expiring access token but no refresh token, so automatic renewal is unavailable — enable "Expire user access tokens" on the OAuth App (or grant the offline_access scope) and Login again'
 
 /** Actions the shared `connector_repo_actions` tool understands as reads. */
 const READ_ACTIONS = new Set(['prs', 'issues', 'branches', 'actions_logs', 'commits', 'blame', 'pr_files', 'pr_diff'])
@@ -666,6 +684,343 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
   }
   /** Per-instance capability memo for Gitea's Actions / blame / route surface. */
   const giteaVersion = { at: 0, baseUrl: '', caps: { version: '', actions: true, actionLogs: false }, routes: undefined, routesBaseUrl: '' }
+  /**
+   * THE IN-FLIGHT REFRESH MEMO — one promise per `provider:alias`.
+   *
+   * Two calls can hit a 401 for the same alias at the same moment (a page that
+   * renders several cards, a status probe beside a write). Without this they
+   * would both refresh, and because every provider ROTATES the refresh token on
+   * use, the second request would present a token the first one just invalidated
+   * — a self-inflicted `refresh_refused` that then clears a working login. The
+   * loser of the race awaits the same promise instead, so a burst costs exactly
+   * ONE refresh request.
+   *
+   * Keyed by provider AND alias: two aliases are two logins, and a Cloudflare
+   * refresh must never be answered with a Gitea token. Nothing is persisted.
+   */
+  const refreshInFlight = new Map()
+  /**
+   * WHEN THIS PROCESS LAST RENEWED a token, per `provider:alias`.
+   *
+   * Deliberately IN MEMORY ONLY: no expiry is written to config, to the
+   * credential store, or to any file, because an expiry derived from a token is
+   * a fact about the token. This is used for bookkeeping/diagnostics inside this
+   * process and is dropped on restart; a cold start simply has no entry and the
+   * reactive 401 path does the same work it always did.
+   */
+  const refreshDeadlines = new Map()
+
+  /**
+   * How early a login this host can renew is renewed, in milliseconds.
+   *
+   * Five minutes is the margin between "the token still works" and "the next
+   * request pays a 401". Renewing inside it costs the same one refresh POST the
+   * reactive path would spend a moment later, and it keeps a long agent turn from
+   * dying halfway through on a token that expired mid-turn.
+   */
+  const REFRESH_LEEWAY_MS = 5 * 60 * 1000
+
+  /**
+   * How long a FAILED proactive attempt suppresses the next proactive attempt.
+   *
+   * `connector_status` is documented as the first call of a turn, and a page can
+   * poll it. Without a cooldown a token endpoint that is already answering 429
+   * would be asked again on every poll, because the expiry that triggered the
+   * attempt is still in the past. The reactive 401 path is NOT suppressed: a real
+   * refused request still gets its one attempt. Thirty seconds is shorter than any
+   * UI poll interval that matters and long enough to stop an amplification loop.
+   */
+  const REFRESH_RETRY_COOLDOWN_MS = 30 * 1000
+
+  /**
+   * The `provider:alias` key every in-memory fact about a renewal is filed under.
+   *
+   * Canonicalized exactly like {@link refreshAccess} memoizes, so the ledger, the
+   * in-flight memo and the adapter hook can never disagree about which login
+   * `undefined`/`''` names.
+   */
+  function canonicalAliasOf(providerName, alias) {
+    if (alias === undefined || alias === '') return settings.defaultAlias[providerName]
+    /**
+     * NON-THROWING ON PURPOSE. `status` walks alias keys exactly as the config
+     * declares them, and an operator-edited patch can contain a key the alias
+     * grammar would reject; a token-free LISTING must still render that row rather
+     * than fail the whole call. Every WRITE path validates through `targetOf`,
+     * so nothing unsafe reaches a credential write from here. Trimming is enough
+     * to make a ledger key agree with the canonical one used after validation.
+     */
+    return typeof alias === 'string' ? alias.trim() : String(alias)
+  }
+
+  /** A positive number of seconds, or `undefined` — never a guess. */
+  function positiveSeconds(value) {
+    const number = Number(value)
+    return Number.isFinite(number) && number > 0 ? number : undefined
+  }
+
+  /**
+   * RECORD A SUCCESSFUL RENEWAL — the ledger entry, never a token.
+   *
+   * Stored in {@link refreshDeadlines} only, and only timestamps: an expiry
+   * derived from a token is a fact about the token, and this plugin publishes no
+   * such fact. The two lifetimes arrive from the provider's own answer; a field
+   * the provider did not send simply has no deadline (a previous deadline is
+   * DROPPED, because a renewed token's old expiry describes a token that no
+   * longer exists).
+   *
+   * @param providerName - provider id.
+   * @param alias - alias being renewed (canonical or `''`).
+   * @param lifetimes - `{ accessExpiresIn?, refreshExpiresIn? }` in seconds.
+   */
+  function recordRenewal(providerName, alias, { accessExpiresIn, refreshExpiresIn } = {}) {
+    const target = canonicalAliasOf(providerName, alias)
+    const now = Date.now()
+    const accessTtl = positiveSeconds(accessExpiresIn)
+    const refreshTtl = positiveSeconds(refreshExpiresIn)
+    refreshDeadlines.set(`${providerName}:${target}`, {
+      ...(accessTtl === undefined ? {} : { accessExpiresAt: now + accessTtl * 1000 }),
+      ...(refreshTtl === undefined ? {} : { refreshExpiresAt: now + refreshTtl * 1000 }),
+      lastRefreshedAt: now,
+      lastOutcome: 'ok',
+    })
+  }
+
+  /**
+   * The PUBLIC half of one login's renewal ledger — timestamps and a verdict id.
+   *
+   * No token and nothing derived from one: `available` is deliberately NOT
+   * decided here, because it also depends on the provider's configured client id
+   * (see `status`), which is config rather than a ledger fact.
+   *
+   * @param providerName - provider id.
+   * @param alias - alias (canonical or `''`).
+   * @returns `{ accessExpiresAt?, refreshExpiresAt?, lastRefreshedAt?, lastOutcome?, lastFailure?, lastAttemptAt? }`
+   *   with every timestamp as an ISO string.
+   */
+  function refreshSummaryOf(providerName, alias) {
+    const target = canonicalAliasOf(providerName, alias)
+    const entry = refreshDeadlines.get(`${providerName}:${target}`)
+    if (entry === undefined) return {}
+    const iso = (value) => (value === undefined ? undefined : new Date(value).toISOString())
+    return {
+      ...(entry.accessExpiresAt === undefined ? {} : { accessExpiresAt: iso(entry.accessExpiresAt) }),
+      ...(entry.refreshExpiresAt === undefined ? {} : { refreshExpiresAt: iso(entry.refreshExpiresAt) }),
+      ...(entry.lastRefreshedAt === undefined ? {} : { lastRefreshedAt: iso(entry.lastRefreshedAt) }),
+      ...(entry.lastOutcome === undefined ? {} : { lastOutcome: entry.lastOutcome }),
+      ...(entry.lastFailure === undefined ? {} : { lastFailure: entry.lastFailure }),
+      ...(entry.lastAttemptAt === undefined ? {} : { lastAttemptAt: iso(entry.lastAttemptAt) }),
+    }
+  }
+
+  /**
+   * A short, bounded, value-free sentence describing one failed attempt.
+   *
+   * The text ends up in a status line the model reads, so it is collapsed to one
+   * line and clamped. Every message that reaches here was already composed
+   * without a value (see the per-provider refresh helpers); the redaction pass is
+   * defence in depth for a `request()` failure's own text.
+   */
+  function shortRefreshFailureReason(error) {
+    const text = String(error?.message ?? error ?? '').replace(/[\u0000-\u001f\u007f]+/gu, ' ').replace(/\s+/gu, ' ').trim()
+    if (text === '') return 'the provider did not answer'
+    return text.length > 160 ? `${text.slice(0, 157)}…` : text
+  }
+
+  /**
+   * RECORD A FAILED RENEWAL — and, for a terminal one, forget the ledger entry.
+   *
+   * A TERMINAL refusal (`refresh_refused`) has already cleared both references in
+   * the provider helper, so there is no login left for a deadline to describe: the
+   * entry goes, exactly as before. A TRANSIENT failure keeps the entry, stamps
+   * `lastOutcome: 'unavailable'` and a short reason, so the page can say "the last
+   * attempt failed" without ever implying the stored login was touched. A
+   * PROACTIVE refusal keeps the entry too, but with `lastOutcome: 'refused'`:
+   * the access token still works, only the refresh half is dead.
+   *
+   * @param providerName - provider id.
+   * @param alias - alias being renewed.
+   * @param error - the thrown refusal or transient failure.
+   */
+  function recordRefreshFailure(providerName, alias, error) {
+    const target = canonicalAliasOf(providerName, alias)
+    const key = `${providerName}:${target}`
+    const refused = error?.reason === 'refresh_refused'
+    if (refused) {
+      refreshDeadlines.delete(key)
+      return
+    }
+    const deferred = error?.reason === 'refresh_refused_proactive'
+    const entry = refreshDeadlines.get(key) ?? {}
+    const now = Date.now()
+    /**
+     * A proactive refusal will not heal by retrying: the refresh half is dead. Keep
+     * the next proactive attempt away until the access token this login still holds
+     * would expire — that is when the REACTIVE path is allowed to make the one
+     * attempt that clears the pair. A transient failure uses the short cooldown.
+     */
+    const retryAfter = deferred
+      // Never let a stored expiry that is already in the past defeat the floor:
+      // an access token can outlive its recorded deadline (clock skew, a server
+      // that keeps it valid), and then every status poll would re-spend a doomed
+      // refresh POST. Wait at least the normal cooldown, and longer if the access
+      // half has a future expiry to respect.
+      ? Math.max(now + REFRESH_RETRY_COOLDOWN_MS, entry.accessExpiresAt ?? now + 15 * 60 * 1000)
+      : now + REFRESH_RETRY_COOLDOWN_MS
+    refreshDeadlines.set(key, {
+      ...entry,
+      // A proactive refusal says the REFRESH half is dead while the ACCESS half
+      // still authenticates. It is not "unavailable" (the provider answered) and
+      // it is not the reactive terminal case (nothing was cleared), so it keeps
+      // its own verdict for the status row.
+      lastOutcome: deferred ? 'refused' : 'unavailable',
+      lastFailure: deferred ? 'the provider refused the refresh token' : shortRefreshFailureReason(error),
+      lastAttemptAt: now,
+      retryAfter,
+    })
+  }
+
+  /**
+   * What a status row says when this host could not renew a login just now.
+   *
+   * It deliberately names NO remedy: Login is the fallback for a repeated failure,
+   * not the first thing to do when a provider answered 503 once.
+   */
+  const REFRESH_UNAVAILABLE_REASON = 'automatic renewal is temporarily unavailable; the stored login is unchanged'
+
+  /**
+   * THE TRANSIENT RENEWAL FAILURE — typed, and it NEVER touches a reference.
+   *
+   * A 5xx, a 429, a proxy page or a dropped connection says nothing about the
+   * login: the stored pair is still the best one this host has, so it is kept and
+   * the caller is told to retry. Clearing on a provider hiccup is what forced a
+   * manual re-login for a login that was never broken.
+   */
+  function refreshUnavailableError(providerName, detail, consequence = '') {
+    const label = PROVIDER_LABEL[providerName] ?? providerName
+    const why = detail === '' ? '' : ` (${detail})`
+    const tail = consequence === '' ? '' : ` ${consequence}`
+    const error = new Error(`${label} could not renew the login just now${why}; the stored login is unchanged — retry this call, and press Login only if renewal keeps failing.${tail}`)
+    error.code = 'CONNECTOR_REFRESH_UNAVAILABLE'
+    error.reason = 'refresh_unavailable'
+    error.transient = true
+    return error
+  }
+
+  /**
+   * A PROACTIVE refusal that must not clear a live login.
+   *
+   * The access token still authenticates; only the refresh token is dead. Clearing
+   * both here would log the user out of a session that is working right now — the
+   * exact regression a 5-minute pre-emptive attempt must never introduce. The
+   * refresh half is simply left in place, the ledger records `refused`, and the
+   * next REACTIVE failure (a real 401) is the one allowed to clear.
+   */
+  function refreshProactiveRefusalError(providerName) {
+    const label = PROVIDER_LABEL[providerName] ?? providerName
+    const error = new Error(`${label} refused the stored refresh token during a proactive renewal; the current access token still authenticates, so the login was left untouched. Press Login only if the next request fails.`)
+    error.code = 'CONNECTOR_REFRESH_UNAVAILABLE'
+    error.reason = 'refresh_refused_proactive'
+    error.transient = false
+    error.refreshFailed = true
+    return error
+  }
+
+  /**
+   * The bounded detail a refused/unavailable refresh quotes.
+   *
+   * FIXED IDENTIFIERS ONLY — HTTP status and the OAuth error CODE. A provider's
+   * `error_description` is free prose and may quote what it was sent; exact-value
+   * redaction cannot catch a PREFIX of a token, and a prefix is still an oracle.
+   * The status row therefore never republishes provider prose at all.
+   */
+  function refreshRefusalDetail(answer) {
+    const status = Number(answer?.status ?? 0)
+    const code = String(answer?.errorCode ?? '').trim()
+    const parts = []
+    if (status > 0) parts.push(`HTTP ${status}`)
+    if (code !== '') parts.push(code)
+    const text = parts.join(' · ')
+    return text.length > 140 ? `${text.slice(0, 137)}…` : text
+  }
+
+  /**
+   * The OAuth error codes that mean "this grant is gone" — the ONLY terminal ones.
+   *
+   * Everything else a token endpoint can say (`invalid_client`,
+   * `unauthorized_client`, `unsupported_grant_type`, a 5xx, a 429) is about THIS
+   * request or THIS host's configuration: the login itself may be perfectly fine,
+   * so it must survive the refusal.
+   */
+  const TERMINAL_REFRESH_ERRORS = new Set(['invalid_grant', 'bad_refresh_token', 'expired_token'])
+
+  /**
+   * Whether one refresh refusal is TERMINAL for the login.
+   *
+   * @param answer - the refresh helper's answer (`errorCode`, `status`).
+   * @param options - `bare400` treats a 400 with no OAuth code as definitive.
+   */
+  function isTerminalRefreshRefusal(answer, { bare400 = false } = {}) {
+    const code = String(answer?.errorCode ?? '').trim().toLowerCase()
+    if (TERMINAL_REFRESH_ERRORS.has(code)) return true
+    return bare400 === true && code === '' && Number(answer?.status ?? 0) === 400
+  }
+
+  /**
+   * Whether THIS host could renew one provider's login at all — a config fact.
+   *
+   * A refresh reference that resolves is not enough: the refresh POST also needs
+   * the provider's PUBLIC client id, and Gitea needs its base URL. Reporting
+   * "auto-renew ready" without them would be the same lie the dead-token badge
+   * used to tell, one layer down.
+   */
+  function refreshPrerequisiteOf(providerName) {
+    if (providerName === 'github') {
+      return deviceClientId() === ''
+        ? { available: false, reason: 'no GitHub device-flow client id configured' }
+        : { available: true }
+    }
+    if (providerName === 'gitea') {
+      if (giteaOAuthClientId() === '') return { available: false, reason: 'no Gitea OAuth client id configured' }
+      if (settings.gitea.baseUrl === '') return { available: false, reason: 'the Gitea base URL is not configured' }
+      return { available: true }
+    }
+    if (providerName === 'cloudflare') {
+      return cloudflareOAuthClientId() === ''
+        ? { available: false, reason: 'no Cloudflare OAuth client id configured' }
+        : { available: true }
+    }
+    return { available: false, reason: `${providerName} does not offer automatic renewal` }
+  }
+
+  /**
+   * The public availability verdict for one alias: prerequisites AND a stored
+   * refresh token. A store read only — no request, no write.
+   *
+   * @param providerName - provider id.
+   * @param row - one alias row from `listReferences`.
+   * @returns `{ available, reason? }`.
+   */
+  async function refreshAvailabilityOf(providerName, row) {
+    const prerequisite = refreshPrerequisiteOf(providerName)
+    if (prerequisite.available !== true) return prerequisite
+    const ledger = refreshDeadlines.get(`${providerName}:${canonicalAliasOf(providerName, row.alias)}`)
+    if (ledger?.lastOutcome === 'refused') {
+      return {
+        available: false,
+        reason: 'the stored refresh token was refused; the access token still works until it expires',
+      }
+    }
+    /**
+     * `listReferences` already publishes `refreshResolved` for GitHub and Gitea.
+     * Cloudflare's refresh half is not in that row, so it is described here —
+     * the same non-secret question (does the reference resolve), asked once.
+     */
+    const resolved = providerName === 'cloudflare'
+      ? (await describeCredential(ctx, cloudflareRefreshRefName(config, row.alias)).catch(() => ({ resolved: false }))).resolved === true
+      : row.refreshResolved === true
+    if (!resolved) return { available: false, reason: 'no stored refresh token' }
+    return { available: true }
+  }
 
   /**
    * One HTTP call. `redirect: 'follow'` matters for GitHub's log archive; the
@@ -692,6 +1047,27 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
     }
   }
 
+  /**
+   * The value currently stored under one alias's access REFERENCE, or
+   * `undefined` when the reference is unset or the store refuses to answer.
+   *
+   * Used by the GitHub read hook to say WHICH token a 401 rejected, so the
+   * cross-process healing check ({@link adoptRenewedElsewhere}) can tell "another
+   * process already rotated the pair" from "this login really is dead". A lookup
+   * failure is not an error: the hook then behaves exactly as it did before, with
+   * no attempted token and no adoption.
+   *
+   * @param alias - the alias whose read is in flight (canonical or `''`).
+   * @returns the stored value, or `undefined`.
+   */
+  async function storedAccessToken(alias) {
+    try {
+      return await resolveSecret(ctx, requireRefName(config, 'github', alias))
+    } catch {
+      return undefined
+    }
+  }
+
   /** Adapters are stateless views over the current config, so they are cheap to rebuild. */
   function adapters(alias = undefined) {
     return {
@@ -699,9 +1075,19 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
         apiBase: config?.github?.apiBase ?? 'https://api.github.com',
         request,
         // THE REFRESH HOOK, bound to the alias whose read is in flight. The
-        // adapter calls it at most once, only for a 401 on a `/repos/...` READ —
-        // never for a write and never for `/user*`.
-        onUnauthorized: () => refreshGitHubAccess(alias),
+        // adapter calls it at most once, only for a 401 on a `/repos/...` READ.
+        // It goes through {@link refreshAccess} so two reads racing on the same
+        // alias share ONE refresh request.
+        //
+        // THE ATTEMPTED TOKEN IS RESOLVED HERE, exactly like the write path in
+        // {@link withSecret} passes the value it just had refused. Without it the
+        // memo was unusable on the READ path: `adoptRenewedElsewhere` needs to
+        // know what this request presented before it can recognize that a fresh
+        // resolve now holds a DIFFERENT value (another process won the rotation),
+        // so a read-path loser used to clear a perfectly healthy login. Resolving
+        // it does not add a request or a refresh, and the memo still collapses a
+        // concurrent burst into ONE refresh POST.
+        onUnauthorized: async () => refreshAccess('github', alias, await storedAccessToken(alias)),
       }),
       cloudflare: createCloudflare({
         apiBase: config?.cloudflare?.apiBase ?? 'https://api.cloudflare.com',
@@ -740,19 +1126,45 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
    * token that can never work. The error is typed and carries
    * `reason: 'refresh_refused'`; it never names a value.
    *
+   * ONLY A `invalid_grant`/`bad_refresh_token` (or a bare 400) IS TERMINAL. A 5xx,
+   * a 429, a proxy page or a dropped connection leaves both references exactly
+   * where they were and throws the typed transient error, because none of them is
+   * a statement about the login.
+   *
    * @param alias - the alias the call was made for.
+   * @param attemptedToken - the access token that was refused, when known.
    * @returns the renewed access token, or `undefined` when no refresh is possible.
    */
-  async function refreshCloudflareAccess(alias) {
+  async function refreshCloudflareAccess(alias, attemptedToken, { proactive = false } = {}) {
     const clientId = cloudflareOAuthClientId()
     if (clientId === '') return undefined
     const refreshRef = cloudflareRefreshRefName(config, alias)
     const refreshToken = await resolveSecret(ctx, refreshRef)
     if (refreshToken === undefined) return undefined
-    const answer = await refreshCloudflareToken({
-      clientId, refreshToken, request, origin: cloudflareOAuthOrigin(),
-    })
+    let answer
+    try {
+      answer = await refreshCloudflareToken({
+        clientId, refreshToken, request, origin: cloudflareOAuthOrigin(),
+      })
+    } catch {
+      // The request never produced a verdict: transient by definition.
+      throw refreshUnavailableError('cloudflare', 'the request did not complete')
+    }
     if (answer.ok !== true) {
+      if (!isTerminalRefreshRefusal(answer, { bare400: true })) {
+        throw refreshUnavailableError('cloudflare', refreshRefusalDetail(answer))
+      }
+      const adopted = await adoptRenewedElsewhere('cloudflare', alias, attemptedToken)
+      if (adopted !== undefined) return adopted
+      /**
+       * A PROACTIVE attempt never clears a login whose access token still works.
+       * The reactive 401 path (proactive:false) is the only one allowed to.
+       */
+      if (proactive) {
+        const deferred = refreshProactiveRefusalError('cloudflare')
+        recordRefreshFailure('cloudflare', alias, deferred)
+        throw deferred
+      }
       const { ref } = targetOf('cloudflare', alias)
       // Best effort: a store failure here must not mask the provider's refusal.
       await unsetSecret(ctx, ref).catch(() => undefined)
@@ -767,6 +1179,8 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
       refused.code = 'CONNECTOR_PROVIDER_ERROR'
       refused.reason = 'refresh_refused'
       refused.tokenExpired = true
+      // Deletes the ledger entry: there is no login left to describe.
+      recordRefreshFailure('cloudflare', alias, refused)
       throw refused
     }
     const { ref } = targetOf('cloudflare', alias)
@@ -776,6 +1190,11 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
       // old one only when it sent nothing (some servers do not rotate).
       await setSecret(ctx, refreshRef, answer.refreshToken)
     }
+    // In memory only; see the note on `refreshDeadlines`. Cloudflare's answer
+    // carries the ACCESS lifetime and nothing about the refresh half, so only the
+    // access deadline is recorded here — a made-up refresh lifetime would be a
+    // guess published as a fact.
+    recordRenewal('cloudflare', alias, { accessExpiresIn: positiveSeconds(answer.expiresIn) ?? 3600 })
     return answer.accessToken
   }
 
@@ -795,10 +1214,17 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
    * the card reads UNRESOLVED and offers Login again, and the error is typed with
    * `reason: 'refresh_refused'` (route 424) — never quiet, never echoing a value.
    *
+   * TERMINAL MEANS `bad_refresh_token`/`invalid_grant`/`expired_token` AND
+   * NOTHING ELSE. GitHub answers `invalid_client` for a rotated app secret and a
+   * 5xx/429 when it is having a bad day; neither is a verdict on the stored login,
+   * so both keep the pair and throw the typed transient error instead of logging
+   * the user out for the provider's problem.
+   *
    * @param alias - the alias the read was made for.
+   * @param attemptedToken - the access token that was refused, when known.
    * @returns the renewed access token, or `undefined` when no refresh is possible.
    */
-  async function refreshGitHubAccess(alias) {
+  async function refreshGitHubAccess(alias, attemptedToken, { proactive = false } = {}) {
     const clientId = deviceClientId()
     if (clientId === '') return undefined
     const refreshRef = githubRefreshRefName(config, alias)
@@ -809,33 +1235,272 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
     const secretRef = config?.github?.clientSecretRef
     const clientSecret = isRefName(secretRef) ? await resolveSecret(ctx, secretRef) : undefined
     const origin = webOriginOf(config?.github?.apiBase)
-    const answer = await request(`${origin}/login/oauth/access_token`, {
-      method: 'POST',
-      headers: { accept: 'application/json', 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'refresh_token',
-        client_id: clientId,
-        refresh_token: refreshToken,
-        ...(clientSecret === undefined ? {} : { client_secret: clientSecret }),
-      }).toString(),
-    })
+    let answer
+    try {
+      answer = await request(`${origin}/login/oauth/access_token`, {
+        method: 'POST',
+        headers: { accept: 'application/json', 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'refresh_token',
+          client_id: clientId,
+          refresh_token: refreshToken,
+          ...(clientSecret === undefined ? {} : { client_secret: clientSecret }),
+        }).toString(),
+      })
+    } catch {
+      // The request never produced a verdict: transient by definition.
+      throw refreshUnavailableError('github', 'the request did not complete')
+    }
     const body = answer.json ?? {}
+    // THE FIELD IS THE VERDICT, even on a 200: GitHub answers `{ error: … }` with
+    // HTTP 200 on some grant failures, and only the error code says whether the
+    // login is gone or just this attempt was refused.
+    /**
+     * GitHub's error text is SCRUBBED HERE, at the source: a token endpoint may
+     * quote what it was sent ("the refresh token … is invalid"), and that quote
+     * would otherwise ride into a status line the model reads. The needles only
+     * ever DELETE text — nothing about either value (length, prefix) survives.
+     */
+    const scrubbed = (value) => {
+      let text = typeof value === 'string' ? value : ''
+      text = redact(text, refreshToken)
+      if (typeof clientSecret === 'string' && clientSecret !== '') text = redact(text, clientSecret)
+      return text.trim()
+    }
+    // A fixed OAuth identifier, NOT prose: scrubbing it with a short client secret
+    // would mutate the code and defeat the terminal/transient classification.
+    const errorCode = oauthErrorCode(body.error)
     const token = typeof body.access_token === 'string' ? body.access_token : ''
-    if (!answer.ok || token === '') {
+    const terminalAnswer = { status: answer.status, errorCode }
+    // A bare 400 carries no code; GitHub still means "this grant is not usable",
+    // and without that branch such a login would retry a dead refresh forever.
+    if (isTerminalRefreshRefusal(terminalAnswer, { bare400: true })) {
+      const adopted = await adoptRenewedElsewhere('github', alias, attemptedToken)
+      if (adopted !== undefined) return adopted
+      // PROACTIVE attempts leave a working login alone; see the helper's note.
+      if (proactive) {
+        const deferred = refreshProactiveRefusalError('github')
+        recordRefreshFailure('github', alias, deferred)
+        throw deferred
+      }
       const { ref } = targetOf('github', alias)
       await unsetSecret(ctx, ref).catch(() => undefined)
       await unsetSecret(ctx, refreshRef).catch(() => undefined)
       const refused = new Error('GitHub refused to refresh this login; press Login on the GitHub card to authorize again')
       refused.code = 'CONNECTOR_PROVIDER_ERROR'
       refused.reason = 'refresh_refused'
+      // Deletes the ledger entry: there is no login left to describe.
+      recordRefreshFailure('github', alias, refused)
       throw refused
+    }
+    if (!answer.ok || token === '') {
+      // No definitive error, or one about this request (`invalid_client`, a 5xx, a
+      // 429): the stored login is untouched and worth another try.
+      throw refreshUnavailableError('github', refreshRefusalDetail({
+        status: answer.status,
+        errorCode,
+        errorDescription: scrubbed(body.error_description ?? body.message),
+      }))
     }
     const { ref } = targetOf('github', alias)
     await setSecret(ctx, ref, token)
-    if (typeof body.refresh_token === 'string' && body.refresh_token !== '') {
-      await setSecret(ctx, refreshRef, body.refresh_token)
-    }
+    const rotated = typeof body.refresh_token === 'string' && body.refresh_token !== ''
+    if (rotated) await setSecret(ctx, refreshRef, body.refresh_token)
+    // Both lifetimes are GitHub's own answer where it published them: access when
+    // it expires tokens, and the refresh half's lifetime when it reports one. The
+    // six-month default applies only when a NEW refresh token was actually stored
+    // — without one there is nothing to renew and no deadline to record.
+    recordRenewal('github', alias, {
+      accessExpiresIn: positiveSeconds(body.expires_in),
+      refreshExpiresIn: positiveSeconds(body.refresh_token_expires_in)
+        ?? (rotated ? GITHUB_DEFAULT_REFRESH_TTL_SECONDS : undefined),
+    })
     return token
+  }
+
+  /**
+   * THE REFRESH-COLLISION GUARD — a refresh token has already been rotated.
+   *
+   * Every provider rotates the refresh token when it is used, and two processes
+   * (this host plus a second one, an image rebuild overlapping a restart) can
+   * hold the same alias. When THIS process loses that race its refresh is
+   * refused with a terminal code even though the login is perfectly healthy: the
+   * winner already wrote a NEW access token under the same reference.
+   *
+   * The test is a fresh resolve of the access reference. A stored value that is
+   * not the one this request presented means somebody else renewed it, so the
+   * honest answer is to USE it — not to clear a working pair and send the user to
+   * Login for a login that was never broken.
+   *
+   * @param name - provider id.
+   * @param alias - the alias being refreshed.
+   * @param attemptedToken - the value this request saw fail (or `undefined`).
+   * @returns the stored replacement, or `undefined` when the login really is dead.
+   */
+  async function adoptRenewedElsewhere(name, alias, attemptedToken) {
+    if (attemptedToken === undefined) return undefined
+    const { ref } = targetOf(name, alias)
+    const stored = await resolveSecret(ctx, ref).catch(() => undefined)
+    if (stored === undefined || stored === attemptedToken) return undefined
+    return stored
+  }
+
+  /**
+   * ONE refresh attempt for a Gitea access token the API rejected.
+   *
+   * The Gitea analogue of {@link refreshCloudflareAccess} and
+   * {@link refreshGitHubAccess}, and the reason a Gitea login is now needed ONCE:
+   * the authorization-code callback stores the refresh half, so a 1-hour access
+   * token renews itself instead of dying mid-session.
+   *
+   * Gitea is a CONFIDENTIAL client, so the refresh repeats the application's
+   * client id AND secret WHEN ONE IS CONFIGURED. Both are resolved at call time
+   * (the secret from its own reference) and used for one request body; a PUBLIC
+   * OAuth2 application has no secret at all, and its absence is not a reason to
+   * skip the refresh — the request simply omits the field.
+   *
+   * FAILURE SEMANTICS (deliberately finer than "any refusal is terminal"):
+   *
+   *   * a TERMINAL refusal — `invalid_grant`/`bad_refresh_token`/`expired_token`,
+   *     or a bare 400 — clears BOTH references and throws the typed
+   *     `refresh_refused` error (route 424), because no retry can help;
+   *   * anything else (a 5xx, a 429, a proxy page, a network shape Gitea did not
+   *     author, or `invalid_client` saying a secret was missing) throws the typed
+   *     transient error and leaves the pair untouched, so a provider hiccup — or a
+   *     confidential app asked without its secret — cannot destroy a working
+   *     login.
+   *
+   * @param alias - the alias the failing call was made for.
+   * @param attemptedToken - the access token that was refused, when known.
+   * @returns the renewed access token, or `undefined` when no refresh is possible.
+   */
+  async function refreshGiteaAccess(alias, attemptedToken, { proactive = false } = {}) {
+    const clientId = giteaOAuthClientId()
+    if (clientId === '') return undefined
+    if (settings.gitea.baseUrl === '') return undefined
+    const secretRef = clientSecretRefName(config, alias)
+    /**
+     * THE SECRET IS OPTIONAL. A public Gitea OAuth2 client has none, and returning
+     * `undefined` here (no renewal attempted) made such a login expire for good.
+     * A resolve failure is treated the same way as "not stored": the refresh is
+     * still worth sending, and Gitea decides.
+     */
+    const clientSecret = await resolveSecret(ctx, secretRef).catch(() => undefined)
+    const refreshRef = giteaRefreshRefName(config, alias)
+    const refreshToken = await resolveSecret(ctx, refreshRef)
+    if (refreshToken === undefined) return undefined
+    let answer
+    try {
+      answer = await refreshGiteaToken({
+        apiBase: settings.gitea.baseUrl, clientId, clientSecret, refreshToken, request,
+      })
+    } catch (error) {
+      // A configuration refusal (no base URL) is not a network fact: report "no
+      // refresh possible" so the caller keeps its ORIGINAL 401.
+      if (error?.code === 'CONNECTOR_BAD_REQUEST') return undefined
+      throw refreshUnavailableError('gitea', 'the request did not complete')
+    }
+    const { ref } = targetOf('gitea', alias)
+    if (answer.ok !== true) {
+      const errorCode = String(answer.errorCode ?? '').trim().toLowerCase()
+      /**
+       * THE CODE DECIDES, NOT THE PROSE. `invalid_grant`/`bad_refresh_token`/
+       * `expired_token` are Gitea's own "this grant is gone" answers and are
+       * terminal even when it omits `error_description`. `invalid_client` and
+       * `unauthorized_client` stay TRANSIENT: they describe the client
+       * registration or a missing/wrong secret, not the stored grant, and clearing
+       * a perfectly good login because the app secret expired would be wrong (the
+       * user can fix the secret and keep the pair).
+       */
+      const terminal = TERMINAL_REFRESH_ERRORS.has(errorCode)
+        || (errorCode === '' && Number(answer.status) === 400)
+      if (!terminal) {
+        // `invalid_client` with a missing-secret explanation lands here on purpose:
+        // a confidential app asked without its secret must NOT be logged out.
+        throw refreshUnavailableError('gitea', refreshRefusalDetail(answer))
+      }
+      const adopted = await adoptRenewedElsewhere('gitea', alias, attemptedToken)
+      if (adopted !== undefined) return adopted
+      // PROACTIVE attempts leave a working login alone; see the helper's note.
+      if (proactive) {
+        const deferred = refreshProactiveRefusalError('gitea')
+        recordRefreshFailure('gitea', alias, deferred)
+        throw deferred
+      }
+      // Best effort: a store failure here must not mask the provider's refusal.
+      await unsetSecret(ctx, ref).catch(() => undefined)
+      await unsetSecret(ctx, refreshRef).catch(() => undefined)
+      // Fixed identifiers only: provider prose may quote a token prefix.
+      const detail = refreshRefusalDetail(answer)
+      const refused = new Error('Gitea refused to renew this login, so the stored token and its refresh reference were cleared. Press Login on the Connector page to authorize again.')
+      refused.code = 'CONNECTOR_PROVIDER_ERROR'
+      refused.reason = 'refresh_refused'
+      refused.tokenExpired = true
+      if (detail !== '') refused.detail = detail
+      // Deletes the ledger entry: there is no login left to describe.
+      recordRefreshFailure('gitea', alias, refused)
+      throw refused
+    }
+    await setSecret(ctx, ref, answer.accessToken)
+    if (typeof answer.refreshToken === 'string' && answer.refreshToken !== '') {
+      // Rotation is the provider's call: store what it sent, keep the old one
+      // only when it sent nothing.
+      await setSecret(ctx, refreshRef, answer.refreshToken)
+    }
+    // IN MEMORY ONLY, and only bookkeeping: nothing derived from a token is
+    // persisted anywhere. A restart starts with no entry, which is fine — the
+    // refresh path is reactive and needs no deadline to work.
+    recordRenewal('gitea', alias, {
+      accessExpiresIn: positiveSeconds(answer.expiresIn) ?? 3600,
+      refreshExpiresIn: GITEA_DEFAULT_REFRESH_TTL_SECONDS,
+    })
+    return answer.accessToken
+  }
+
+  /**
+   * THE ONE REFRESH DISPATCHER (SOL D1): provider in, renewed token out.
+   *
+   * Two properties matter and neither lives in the per-provider functions:
+   *
+   *   * **one attempt per alias at a time** — the promise is MEMOIZED under
+   *     `provider:alias`, so a burst of 401s from parallel calls shares a single
+   *     refresh request. Without it every provider's rotation would invalidate
+   *     the refresh token the sibling call is holding and the loser would report
+   *     a refusal for a login that just got healthier;
+   *   * **release on settle** — a terminal refusal is forgettable, so a user who
+   *     logs in again gets a real attempt instead of a cached rejection.
+   *
+   * Nothing here is persisted, and no value is retained after the promise
+   * settles: the memo holds the ANSWER briefly, and the deadlines map holds only
+   * timestamps in this process.
+   *
+   * @param provider - provider id.
+   * @param alias - the alias being refreshed.
+   * @param attemptedToken - the access token that was refused, when known.
+   * @returns the renewed access token, or `undefined` when no refresh is possible.
+   */
+  function refreshAccess(provider, alias, attemptedToken, { proactive = false } = {}) {
+    // ONE KEY PER LOGIN, whatever spelling reached us: `undefined`/`''` mean the
+    // provider's default alias, and the adapter hook and `withSecret` must agree
+    // on that or the memo would miss exactly when a burst needs it most.
+    const target = canonicalAliasOf(provider, alias)
+    const key = `${provider}:${target}`
+    const existing = refreshInFlight.get(key)
+    if (existing !== undefined) return existing
+    const attempt = (async () => {
+      if (provider === 'cloudflare') return refreshCloudflareAccess(target, attemptedToken, { proactive })
+      if (provider === 'github') return refreshGitHubAccess(target, attemptedToken, { proactive })
+      if (provider === 'gitea') return refreshGiteaAccess(target, attemptedToken, { proactive })
+      return undefined
+    })()
+    refreshInFlight.set(key, attempt)
+    const release = () => {
+      if (refreshInFlight.get(key) === attempt) refreshInFlight.delete(key)
+    }
+    // `then(release, release)` consumes the rejection on this side, so a refused
+    // refresh cannot surface as an unhandled rejection as well as a typed error.
+    attempt.then(release, release)
+    return attempt
   }
 
   /**
@@ -878,25 +1543,37 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
    * (or one askpass file); everything `fn` returns is scrubbed of it before it
    * leaves this module, and a thrown error is scrubbed the same way.
    *
-   * CLOUDFLARE OAUTH RETRY. An access token minted by the OAuth flow expires. When
-   * a Cloudflare call fails with a 401 for the token itself, this attempts ONE
-   * refresh and ONE retry; a second failure is surfaced as the typed provider
-   * error (route: 424), and a refused refresh additionally clears both references
-   * (see {@link refreshCloudflareAccess}). No other provider retries: a GitHub PAT
-   * or Gitea token that fails does not become valid by asking again.
+   * REFRESH + RETRY, ALL THREE PROVIDERS. An access token minted by any OAuth
+   * flow expires. When a call fails with a 401 for the token ITSELF
+   * (`error.tokenRejected === true`), this attempts ONE refresh and ONE retry; a
+   * second failure is surfaced as the typed provider error (route: 424), and a
+   * refused refresh additionally clears both references (see the per-provider
+   * refresh helpers). A token that fails for any other reason is not retried: an
+   * expired login does not become valid by asking again, and a 403 that means
+   * "scope not granted" would just spend a refresh to be refused twice.
+   *
+   * PRE-FLIGHT (`ensureLive`). A WRITE cannot be healed after the fact: by the
+   * time the provider answers 401 the commit/dispatch it was asked to perform has
+   * already been refused, and a retry of a write is only safe because the retry
+   * carries a NEW token — not because the first attempt was harmless. So a write
+   * that is about to run with a token the liveness probe already calls `expired`
+   * renews FIRST (the same ONE refresh, same memo), and only then calls `fn`.
+   * Reads keep the reactive path: one extra probe per read would be pure cost.
    */
-  async function withSecret(provider, alias, fn) {
+  async function withSecret(provider, alias, fn, { ensureLive = false, verb = 'write' } = {}) {
     const name = alias === undefined || alias === '' ? settings.defaultAlias[provider] : assertAlias(alias)
     const credentialRef = requireRefName(config, provider, alias)
-    const secret = await resolveSecret(ctx, credentialRef)
+    let secret = await resolveSecret(ctx, credentialRef)
     if (secret === undefined) {
       const missing = new Error(`credential reference ${credentialRef} does not resolve; store that credential in DSH (or point alias "${name}" at another reference)`)
       missing.code = 'CONNECTOR_NO_TOKEN'
       throw missing
     }
-    /** A typed failure whose message cannot contain either value. */
-    const fail = (error, secrets) => {
-      const text = secrets.reduce((value, secretValue) => redact(value, secretValue), String(error?.message ?? error))
+    /** Every value that entered this call; all of them are scrubbed on the way out. */
+    const secrets = [secret]
+    /** A typed failure whose message cannot contain any of them. */
+    const fail = (error, values) => {
+      const text = values.reduce((value, secretValue) => redact(value, secretValue), String(error?.message ?? error))
       const failure = new Error(text)
       failure.code = error?.code ?? 'CONNECTOR_PROVIDER_ERROR'
       if (Number.isFinite(error?.status)) failure.status = error.status
@@ -905,34 +1582,67 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
       // tell a dead token from a missing scope without reading prose.
       if (error?.tokenExpired === true) failure.tokenExpired = true
       if (typeof error?.reason === 'string') failure.reason = error.reason
+      // A TRANSIENT renewal failure keeps its classification through the wrapper:
+      // "the provider is having a bad day, the login is intact" must not read as
+      // the same thing as "this login is dead".
+      if (error?.transient === true) failure.transient = true
       // A classification (not a value): the consent vs missing-scope distinction
       // survives the redaction wrapper, so a caller can branch on the reason.
       if (typeof error?.reasonClass === 'string') failure.reasonClass = error.reasonClass
       if (typeof error?.scopeMissing === 'string') failure.scopeMissing = error.scopeMissing
       return failure
     }
+    /**
+     * EXACTLY ONE REFRESH PER REQUEST (SOL D3). A write may already have spent
+     * its refresh in the pre-flight; if the renewed token is then refused too,
+     * asking again would burn the rotation for nothing, so the second failure is
+     * surfaced as-is.
+     */
+    let refreshedInCall = false
+    if (ensureLive === true) {
+      const verdict = await tokenLiveness(name, adapters(name)[provider], secret)
+      if (verdict.state === 'expired') {
+        let renewed
+        try {
+          renewed = await refreshAccess(provider, name, secret)
+        } catch (refreshError) {
+          throw fail(refreshError, secrets)
+        }
+        // No refresh is possible (no refresh reference, no client id): refuse the
+        // write NOW, before it is attempted, with the message that says so.
+        if (renewed === undefined) throw deadTokenError(provider, verb)
+        refreshedInCall = true
+        const reprobe = await tokenLiveness(name, adapters(name)[provider], renewed)
+        if (reprobe.state === 'expired') {
+          secrets.push(renewed)
+          throw deadTokenError(provider, verb)
+        }
+        secret = renewed
+        secrets.push(renewed)
+      }
+    }
     let result
     try {
       result = await fn(secret, name, credentialRef)
     } catch (error) {
-      if (provider !== 'cloudflare' || error?.tokenRejected !== true) throw fail(error, [secret])
+      if (error?.tokenRejected !== true || refreshedInCall === true) throw fail(error, secrets)
       let renewed
       try {
-        renewed = await refreshCloudflareAccess(name)
+        renewed = await refreshAccess(provider, name, secret)
       } catch (refreshError) {
-        throw fail(refreshError, [secret])
+        throw fail(refreshError, secrets)
       }
-      if (renewed === undefined) throw fail(error, [secret])
+      if (renewed === undefined) throw fail(error, secrets)
       try {
         result = await fn(renewed, name, credentialRef)
       } catch (second) {
-        throw fail(second, [secret, renewed])
+        throw fail(second, [...secrets, renewed])
       }
-      // Defense in depth: neither value may appear in what this returns.
-      return scrubResult(result, [secret, renewed])
+      // Defense in depth: no value may appear in what this returns.
+      return scrubResult(result, [...secrets, renewed])
     }
     // Defense in depth: nothing returned may carry the value.
-    return scrubResult(result, [secret])
+    return scrubResult(result, secrets)
   }
 
   /**
@@ -982,6 +1692,37 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
 
   /** Provider labels for the one message that tells a user what to do next. */
   const PROVIDER_LABEL = { github: 'GitHub', gitea: 'Gitea', cloudflare: 'Cloudflare' }
+
+  /**
+   * How long a Gitea REFRESH token is assumed to live, in seconds.
+   *
+   * Gitea does not publish a refresh-token lifetime (`expires_in` describes the
+   * ACCESS token). 730 HOURS (~30 days) is Gitea's own refresh-token lifetime —
+   * not two years: 730 is the number of hours, and reading it as days was the
+   * arithmetic error this comment corrects. It is used for nothing but an
+   * in-memory deadline, never to decide whether a refresh is attempted — that
+   * decision is the provider's refusal (or the proactive margin below).
+   */
+  const GITEA_DEFAULT_REFRESH_TTL_SECONDS = 730 * 60 * 60
+
+  /**
+   * How long a GitHub REFRESH token is assumed to live, in seconds.
+   *
+   * GitHub's documented refresh-token lifetime is 15,897,600 s (six months). It is
+   * a DEFAULT for the in-memory ledger only, used when a token answer does not
+   * carry `refresh_token_expires_in`; nothing derived from a token is persisted,
+   * and this value never decides whether a refresh happens.
+   */
+  const GITHUB_DEFAULT_REFRESH_TTL_SECONDS = 15897600
+
+  /**
+   * The PUBLIC sentence the Gitea hint adds to the dead-token refusal.
+   *
+   * Gitea's login now stores a refresh token, so "press Login" is no longer the
+   * first thing to say when a token dies: the host renews it once by itself. The
+   * sentence says that, and says Login is for the case where renewal was refused.
+   */
+  const GITEA_LOGIN_ONCE_HINT = 'A Gitea OAuth login now also stores a refresh token, so signing in once enables automatic renewal.'
 
   /**
    * THE FACT `resolved` CANNOT REPORT: does the stored value still authenticate?
@@ -1055,6 +1796,86 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
   }
 
   /**
+   * PROBE, AND HEAL ONCE — the pre-flight a caller with no value in hand needs.
+   *
+   * {@link probeToken} reports; this one also does the ONE thing that makes a
+   * pre-flight useful for a login the host can renew by itself. Its contract:
+   *
+   *   1. probe;
+   *   2. when the verdict is `expired`, OR when the in-memory ledger says the
+   *      access token is inside {@link REFRESH_LEEWAY_MS} of its expiry, attempt
+   *      ONE refresh (through the same memo as every other caller) — the
+   *      PROACTIVE path, so the request that would have paid a 401 never happens;
+   *   3. report honestly: an unreachable provider or a missing refresh reference
+   *      still answers `expired` with the reason, because a pre-flight must never
+   *      turn a working login into a refusal over a network blip — the caller
+   *      decides, and the push path only refuses on `state === 'expired'` after
+   *      this second chance.
+   *
+   * A refusal and a hiccup are DIFFERENT answers:
+   *
+   *   * `refresh_refused` is terminal — the pair is already cleared — so the
+   *     answer is `expired` with `refreshFailed: true`;
+   *   * a transient failure (5xx/429/network) leaves the pair alone. If the first
+   *     verdict was `live`, that verdict stands unchanged: a proactive attempt
+   *     must never break a working login. If it was `expired`, the answer is
+   *     `expired` with `refreshFailed: true` and a reason that says renewal is
+   *     temporarily unavailable — never "press Login" as the first action.
+   *
+   * @param name - provider id.
+   * @param alias - alias being used.
+   * @returns `{ state, login?, reason?, renewed?, refreshFailed? }`.
+   */
+  async function ensureLiveToken(name, alias) {
+    const first = await probeToken(name, alias)
+    /**
+     * No verdict yet means no login to renew: an unresolved reference (or a Gitea
+     * host with no base URL) is already reported as `unknown` by `probeToken`, and
+     * a refresh would be asked for a login that does not exist.
+     */
+    if (first.state === 'unknown') return first
+    const target = targetOf(name, alias)
+    const deadline = refreshDeadlines.get(`${name}:${target.alias}`)
+    const nearExpiry = deadline?.accessExpiresAt !== undefined
+      && deadline.accessExpiresAt - Date.now() <= REFRESH_LEEWAY_MS
+    if (first.state !== 'expired' && !nearExpiry) return first
+    /**
+     * A PROACTIVE attempt is one this caller did not NEED: the access token still
+     * authenticates (or the provider could not be reached). It is never allowed to
+     * clear a working login, and it is not repeated inside the cooldown that a
+     * previous failure stamped — otherwise a page that polls status would hammer a
+     * 429-ing token endpoint. A real `expired` verdict always gets its attempt.
+     */
+    const proactive = first.state !== 'expired'
+    if (proactive && deadline?.retryAfter !== undefined && deadline.retryAfter > Date.now()) return first
+    const attempted = await resolveSecret(ctx, target.ref).catch(() => undefined)
+    let renewed
+    try {
+      renewed = await refreshAccess(name, target.alias, attempted, { proactive })
+    } catch (error) {
+      recordRefreshFailure(name, target.alias, error)
+      const transient = error?.reason === 'refresh_unavailable'
+      const proactiveRefusal = error?.reason === 'refresh_refused_proactive'
+      /**
+       * A NON-EXPIRED verdict survives a failed proactive attempt. `live` needs no
+       * explanation; `unreachable` must survive too, because turning a network
+       * blip into `expired` is what makes the push pre-flight refuse a login that
+       * was never dead.
+       */
+      if ((transient || proactiveRefusal) && first.state !== 'expired') return first
+      return {
+        state: 'expired',
+        reason: transient ? REFRESH_UNAVAILABLE_REASON : String(error?.message ?? error),
+        refreshFailed: true,
+        ...(transient ? { refreshTransient: true } : {}),
+      }
+    }
+    if (renewed === undefined) return first
+    const again = await probeToken(name, alias)
+    return again.state === 'live' ? { ...again, renewed: true } : again
+  }
+
+  /**
    * THE DEAD-TOKEN REFUSAL — typed, instant, and explicit about what did NOT
    * happen. `verb` decides the last sentence: a push and a repository write are
    * different promises, and the caller must be able to repeat either one verbatim.
@@ -1063,7 +1884,11 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
    */
   function deadTokenError(name, verb) {
     const what = verb === 'push' ? 'No push was attempted.' : 'No write was attempted.'
-    const error = new Error(`${PROVIDER_LABEL[name] ?? name} token expired/invalid — press Login on the Connector page, then retry. ${what}`)
+    // Gitea's login now stores a refresh half, so an expired access token is
+    // renewed by the host itself in the normal case: the hint names the flow that
+    // makes Login a once-per-authorization event, and says when Login IS needed.
+    const hint = name === 'gitea' ? ` ${GITEA_LOGIN_ONCE_HINT}` : ''
+    const error = new Error(`${PROVIDER_LABEL[name] ?? name} token expired/invalid — automatic renewal is unavailable or was refused; press Login on the Connector page, then retry.${hint} ${what}`)
     error.code = 'CONNECTOR_TOKEN_DEAD'
     error.reason = 'token_expired'
     // The same public classification every provider refusal carries, so a caller
@@ -1126,21 +1951,6 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
     error.code = 'CONNECTOR_PUSH_FORBIDDEN'
     error.reason = 'push_forbidden'
     return error
-  }
-
-  /**
-   * PRE-FLIGHT for every path that mutates a remote. A dead token is refused
-   * HERE, before the write (and, for a push, before any git process exists), so
-   * the outcome is instant and explicit instead of a provider 401 after the fact.
-   *
-   * It is deliberately permissive about everything except `expired`: an
-   * unreachable/unknown state is not evidence that the token is bad, and refusing
-   * on it would break a working login behind a flaky network.
-   */
-  async function assertLiveToken(name, api, token, verb) {
-    const state = await tokenLiveness(name, api, token)
-    if (state.state === 'expired') throw deadTokenError(name, verb)
-    return state
   }
 
   /**
@@ -1577,26 +2387,57 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
      * exactly what let an expired token read as healthy while every write failed.
      * Each resolved alias therefore carries a `liveness` verdict from ONE cheap
      * `GET /user` (`{ state: 'live' | 'expired' | 'unreachable' | 'unknown' }`).
-     * It never refreshes: status reports, it does not self-heal.
+     *
+     * STATUS SELF-HEALS. When the verdict is `expired` — or the in-memory ledger
+     * says the access token is inside its five-minute margin — the SAME single
+     * refresh a 401 would trigger is spent here, through the same memo, and the
+     * row reports the re-probed verdict with `renewed: true`. Reads already rotate
+     * a token reactively, so doing it a request earlier changes nothing about what
+     * status is allowed to touch; it only stops the page from telling a user to
+     * press Login for a login the host was about to renew by itself.
+     *
+     * `row.refresh` then publishes the PUBLIC renewal facts — whether this host
+     * could renew at all (client id configured AND a refresh reference stored,
+     * never a value) plus the ledger's in-memory timestamps and last outcome.
      *
      * Opt-out, for a caller that wants a token-free listing: `rateLimit:false`
      * or `liveness:false`. Both are explicit, and either one is enough — a
-     * caller asking for no budget probe is asking for no network at all.
+     * caller asking for no budget probe is asking for no network at all, and this
+     * operation then makes NO request and NO write.
      */
     async status({ provider, alias, rateLimit, liveness, redirectUri, cloudflareRedirectUri } = {}) {
       const table = await listReferences(ctx, config, { provider, alias })
       const providers = table.providers
       const probeLiveness = liveness !== false && rateLimit !== false
       for (const entry of providers) {
-        if (probeLiveness) {
-          for (const row of entry.aliases ?? []) {
-            // An unresolved reference has nothing to probe: the row already says
-            // so, and a second verdict here would be a guess.
-            if (row.resolved !== true) continue
-            row.liveness = await probeToken(entry.provider, row.alias)
+        for (const row of entry.aliases ?? []) {
+          if (probeLiveness === true && row.resolved === true) {
+            const verdict = await ensureLiveToken(entry.provider, row.alias)
+            // `renewed` describes the LEDGER, not the token: it is the one fact
+            // the badge needs to stop implying "you must press Login".
+            const { renewed = false, ...rest } = verdict
+            row.liveness = rest
+            row.renewed = renewed === true
+          }
+          // Availability is config + a stored reference, never a value, and it is
+          // computed even when probing is off (a store read, not a request).
+          if (row.resolved === true) {
+            const availability = await refreshAvailabilityOf(entry.provider, row)
+            row.refresh = {
+              available: availability.available === true,
+              ...refreshSummaryOf(entry.provider, row.alias),
+              ...(availability.reason === undefined ? {} : { reason: availability.reason }),
+            }
           }
         }
-        if (rateLimit === true) {
+        /**
+         * `liveness:false` means "no probe", and the budget probe IS a probe: it
+         * calls the provider with the token (and a 401 there could refresh it).
+         * The tool passes `rateLimit:true` by default, so honouring only the
+         * `rateLimit` flag here would make `connector_status({liveness:false})`
+         * emit a request the caller explicitly asked to avoid.
+         */
+        if (rateLimit === true && liveness !== false) {
           const usable = (entry.aliases ?? []).filter(row => row.resolved === true)
           if (usable.length === 0) continue
           try {
@@ -1759,6 +2600,8 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
       // the OAuth grant are revoked at the dashboard endpoint (best effort — the
       // local unset happens regardless, and a provider failure never stops it),
       // and the refresh reference is cleared with the access reference.
+      // GitHub and Gitea have no revoke endpoint this plugin is entitled to call,
+      // so their refresh reference is simply unset (see the finally below).
       let revoked = false
       if (name === 'cloudflare') {
         revoked = await revokeCloudflareGrant(target, ref)
@@ -1775,7 +2618,27 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
       } catch (error) {
         failure = error
       } finally {
-        if (name === 'cloudflare') await unsetSecret(ctx, cloudflareRefreshRefName(config, target)).catch(() => undefined)
+        /**
+         * BOTH HALVES GO, FOR EVERY PROVIDER. A login that stored a refresh token
+         * (Cloudflare, GitHub's device flow, Gitea's code flow) leaves a second
+         * reference behind; clearing only the access half would keep a credential
+         * that can MINT new tokens after the user asked to be logged out — and it
+         * would keep renewing a login the user just ended. One lookup
+         * (`refreshRefNameOf`) so a future provider cannot be forgotten here.
+         */
+        const refreshRef = refreshRefNameOf(config, name, target)
+        if (refreshRef !== '') await unsetSecret(ctx, refreshRef).catch(() => undefined)
+        // Forget this process's own bookkeeping for the alias: a stale deadline or
+        // a memoized in-flight attempt must not outlive the login it describes.
+        refreshDeadlines.delete(`${name}:${target}`)
+        // EXACT KEY ONLY. `refreshAccess` memoizes under the canonical
+        // `provider:alias` it computes from this same default-alias fallback, and
+        // an UNANCHORED PREFIX match would evict a SIBLING alias (`github:dev2`
+        // also starts with `github:dev`) — dropping a live attempt in another
+        // alias and letting that alias issue a second refresh POST for a login
+        // this logout never touched. `target` is already canonical (see
+        // `targetOf`), so the key below is byte-identical to the memo's.
+        refreshInFlight.delete(`${name}:${target}`)
         // Abandon anything still in flight for this provider. No value is
         // involved: these are opaque flow ids and one-time state strings.
         for (const [flowId, flow] of deviceFlows) {
@@ -2075,8 +2938,34 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
         )
       }
       await setSecret(ctx, ref, exchanged.accessToken)
+      /**
+       * THE REFRESH HALF — the reason one Gitea login is now enough.
+       *
+       * Gitea issues a refresh token when the OAuth2 application has the
+       * `refresh_token` grant. It is written under its OWN reference (a NAME; the
+       * value lives in DSH like every other credential), so the 1-hour access
+       * token can renew itself instead of dying mid-session. Nothing about expiry
+       * is persisted — only this process's in-memory deadline map, which a restart
+       * simply loses.
+       */
+      const refreshRef = giteaRefreshRefName(config, target)
+      const refreshStored = typeof exchanged.refreshToken === 'string' && exchanged.refreshToken !== ''
+      if (refreshStored) await setSecret(ctx, refreshRef, exchanged.refreshToken)
+      // The login's own lifetimes, in memory only: Gitea publishes the access
+      // lifetime and its refresh tokens live ~30 days (the constant above).
+      recordRenewal('gitea', target, {
+        accessExpiresIn: positiveSeconds(exchanged.expiresIn) ?? 3600,
+        refreshExpiresIn: GITEA_DEFAULT_REFRESH_TTL_SECONDS,
+      })
       const receipt = await referenceReceipt('gitea', ref)
-      return { ...receipt, provider: 'gitea', alias: target, redirectUri: callback }
+      return {
+        ...receipt,
+        provider: 'gitea',
+        alias: target,
+        redirectUri: callback,
+        refreshStored,
+        refreshCredentialRef: refreshRef,
+      }
     },
 
     /**
@@ -2345,6 +3234,12 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
       const refreshRef = cloudflareRefreshRefName(config, target)
       const refreshStored = typeof exchanged.refreshToken === 'string' && exchanged.refreshToken !== ''
       if (refreshStored) await setSecret(ctx, refreshRef, exchanged.refreshToken)
+      // In memory only, and only what Cloudflare published: the access lifetime.
+      // It publishes nothing about the refresh half, so no refresh deadline is
+      // invented here (see `recordRenewal`).
+      recordRenewal('cloudflare', target, {
+        accessExpiresIn: positiveSeconds(exchanged.expiresIn) ?? 3600,
+      })
       const receipt = await referenceReceipt('cloudflare', ref)
       return {
         ...receipt,
@@ -2562,18 +3457,39 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
       const refreshRef = githubRefreshRefName(config, flow.alias)
       const rotated = typeof body.refresh_token === 'string' ? body.refresh_token : ''
       if (rotated !== '') await setSecret(ctx, refreshRef, rotated)
+      /**
+       * THE LOGIN'S OWN LIFETIMES, in memory only. GitHub publishes the access
+       * lifetime when it expires tokens and the refresh half's lifetime beside it;
+       * the six-month default applies only when a refresh token was actually
+       * stored. A login that answered NEITHER (a non-expiring token, no refresh
+       * token) simply has no deadline — that is a healthy long-lived login, not a
+       * failure, and the reactive 401 path still covers it.
+       */
+      recordRenewal('github', flow.alias, {
+        accessExpiresIn: positiveSeconds(body.expires_in),
+        refreshExpiresIn: positiveSeconds(body.refresh_token_expires_in)
+          ?? (rotated !== '' ? GITHUB_DEFAULT_REFRESH_TTL_SECONDS : undefined),
+      })
       // THE GRANTED SCOPES — the provider's own answer, not a request echo.
       // A login made WITHOUT a `scope` request (or with one the user unticked)
       // authorizes fine and is useless for writes, so the receipt says what was
       // actually granted and names the fix when `repo` is missing. Public facts
       // only: a scope name is configuration, never a credential.
       const grantedScopes = parseGrantedScopes(body.scope)
+      /**
+       * AN EXPIRING TOKEN WITH NO REFRESH HALF cannot be renewed by anybody. The
+       * receipt says so in one sentence and names the two settings that fix it —
+       * it never invents a refresh token, and it never hides the fact behind a
+       * generic "authorized".
+       */
+      const expiringWithoutRefresh = positiveSeconds(body.expires_in) !== undefined && rotated === ''
       return {
         ...(await referenceReceipt(flow.provider, flow.ref)),
         status: 'authorized',
         alias: flow.alias,
         grantedScopes,
         ...(grantedScopes.includes('repo') ? {} : { warning: GITHUB_SCOPELESS_WARNING }),
+        ...(expiringWithoutRefresh ? { refreshWarning: GITHUB_NO_REFRESH_WARNING } : {}),
         refreshStored: rotated !== '',
       }
     },
@@ -3092,6 +4008,20 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
       if (name === 'cloudflare') {
         throw new TypeError(`Cloudflare stores Pages projects rather than repositories; "${action}" is a GitHub/Gitea verb with no Cloudflare equivalent`)
       }
+      /**
+       * THE WRITE PRE-FLIGHT NOW LIVES IN `withSecret`.
+       *
+       * It used to be an `assertLiveToken` call INSIDE the callback, which meant a
+       * dead token was refused after resolution and — for a renewing provider —
+       * without the one refresh that would have fixed it. `ensureLive` is set for
+       * the write verbs only: a read heals reactively, on the 401 the provider
+       * itself says is about the token; a write renews BEFORE the first request,
+       * so a commit is never attempted with a token the probe already knows is
+       * dead.
+       */
+      // A FILE WRITE renews an expired token before the commit is attempted; a read
+      // keeps the reactive path.
+      const guarantees = { ensureLive: FILE_WRITE_ACTIONS.has(action), verb: 'write' }
       return withSecret(name, input.alias, async (token, usedAlias) => {
         const built = adapters(usedAlias)
         assertGiteaReady(name)
@@ -3147,10 +4077,6 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
             if (message === '') throw new TypeError('message (the commit message) must not be empty')
             const target = String(input.branch ?? '').trim()
             if (target === '') throw new TypeError('branch is required: a commit needs a branch to land on')
-            // WRITE PRE-FLIGHT, after the local argument checks and before any
-            // request: a commit cannot succeed on a dead token, and saying so now
-            // keeps the failure instant and explicit.
-            await assertLiveToken(name, api, token, 'write')
             const written = await api.putFile(token, owner, repo, {
               path, content, message, branch: refName(target, 'branch'),
               sha: input.sha === undefined || input.sha === '' ? undefined : String(input.sha),
@@ -3164,7 +4090,7 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
           default:
             throw new TypeError(`unsupported action ${action}`)
         }
-      })
+      }, guarantees)
     },
 
     /**
@@ -3185,20 +4111,22 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
       // real message behind CONNECTOR_NO_TOKEN whenever no Cloudflare credential
       // happened to exist.
       assertProviderVerb(name, action)
+      /**
+       * EVERY WRITE VERB HERE LANDS ON THE REMOTE, so the dead-token pre-flight
+       * moved into `withSecret` (`ensureLive`): it now runs BEFORE resolution's
+       * callback and therefore BEFORE the verb's own argument validation — a
+       * credential that cannot authenticate makes every argument moot — and it
+       * renews the token instead of refusing outright when a refresh is possible.
+       * A read keeps the reactive 401 path.
+       */
+      // A WRITE renews first; a READ heals reactively.
+      const guarantees = { ensureLive: WRITE_ACTIONS.has(action), verb: 'write' }
       return withSecret(name, input.alias, async (token, usedAlias, credentialRef) => {
         const built = adapters(usedAlias)
         const owner = repoPart(input.owner, 'owner')
         const repo = repoPart(input.repo, 'repo')
         assertGiteaReady(name)
         const api = built[name]
-        /**
-         * WRITE PRE-FLIGHT. Every WRITE verb here lands on the remote, so a dead
-         * token must be refused before the verb's own request — and before its
-         * argument validation, because a credential that cannot authenticate
-         * makes every argument moot. One cheap `GET /user`; a live token costs
-         * one call, a dead one gets the explicit "no write was attempted".
-         */
-        if (WRITE_ACTIONS.has(action)) await assertLiveToken(name, api, token, 'write')
         const receipt = { ok: true, provider: name, alias: usedAlias, action, owner, repo }
 
         switch (action) {
@@ -3405,7 +4333,7 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
           default:
             throw new TypeError(`unsupported action ${action}`)
         }
-      })
+      }, guarantees)
     },
 
     /**
@@ -3426,12 +4354,15 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
       if (!info.isDirectory()) throw configError('the project path must be a directory')
 
       /**
-       * PRE-FLIGHT: A DEAD TOKEN STOPS THE PUSH BEFORE GIT EXISTS.
+       * PRE-FLIGHT: A DEAD TOKEN STOPS THE PUSH BEFORE GIT EXISTS — and a token
+       * the host can renew is renewed HERE instead of being reported dead.
        *
-       * One `GET /user` with the stored token, before ANY git process is spawned.
-       * A 401 aborts here with the typed dead-token error, so the caller learns
-       * immediately and explicitly that nothing was attempted — instead of a git
-       * failure minutes later that invites a workaround.
+       * `ensureLiveToken` probes once and, on `expired`, spends the same single
+       * refresh every other caller shares before re-probing. The 403 message below
+       * still uses `preflight.login`, so the probe (and its identity) is kept; only
+       * the refusal decision moved. A push that still reads `expired` afterwards
+       * is refused with the typed dead-token error, before ANY git process is
+       * spawned.
        *
        * WHAT THIS FUNCTION WILL NOT DO, EVER: switch, add or rewrite a remote; fall
        * back to a shell/SSH remote the user never approved; or attempt an
@@ -3439,8 +4370,19 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
        * answer and passed to `git push` as an argument, so nothing is configured
        * and nothing is left behind.
        */
-      const preflight = await probeToken(name, input.alias)
-      if (preflight.state === 'expired') throw deadTokenError(name, 'push')
+      const preflight = await ensureLiveToken(name, input.alias)
+      if (preflight.state === 'expired') {
+        /**
+         * A TRANSIENT renewal failure is not a dead login: the pair is intact and
+         * the provider/network hiccupped. Telling the user to Login here is the
+         * exact "re-authenticate for no reason" loop this fix removes, so the
+         * refusal says retry instead.
+         */
+        if (preflight.refreshTransient === true) {
+          throw refreshUnavailableError(name, 'automatic renewal did not complete', 'No push was attempted.')
+        }
+        throw deadTokenError(name, 'push')
+      }
 
       const inside = await run('git', ['-C', projectPath, 'rev-parse', '--is-inside-work-tree'], { cwd: projectPath })
       if (inside.code !== 0) throw configError('the project path is not a git working tree (run `git init` there first)')
@@ -3479,6 +4421,9 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
       const ref = input.ref === undefined ? branch : String(input.ref)
       if (!REF_PATTERN.test(ref)) throw new TypeError('ref is not a valid ref name')
 
+      // `ensureLive:false` on purpose: the probe above already decided, and the
+      // verb is a git process, not a request whose 401 could be retried here.
+      // `verb:'push'` only picks the wording of a refusal.
       return withSecret(name, input.alias, async (token, usedAlias) => {
         const built = adapters(usedAlias)
         let remoteUrl
@@ -3579,7 +4524,7 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
         } finally {
           await rm(dir, { recursive: true, force: true }).catch(() => {})
         }
-      })
+      }, { ensureLive: false, verb: 'push' })
     },
 
     /**

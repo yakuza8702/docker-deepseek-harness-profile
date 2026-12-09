@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Autounattend.xml — the unattended answer file the supervisor stages into
+  $STORE/windows/<name>/oem/ and copies into setup.img, a FAT32 HARD DISK
+  attached after the system disk (dockur/windows' mechanism). Windows Setup
+  (WinPE) reliably reads it from the image's ROOT.
+
+  Substitutions performed by writeOemPayload():
+    {{COMPUTERNAME}}  cua-<name>, upper-cased, <= 15 chars
+    {{PASSWORD}}      the generated administrator password
+    {{SSH_PUBKEY}}    authorized key for the cua user
+    {{PYTHON_URL}}    pinned python.org installer
+    {{DSH_CUA_PIP}}   pip spec for the dsh-cua package
+    {{PRODUCT_KEY}}   optional <ProductKey> block, or nothing for evaluation
+                      media (see windowsKey in writeOemPayload)
+    {{IMAGE_INSTALL}} the <InstallFrom> block naming the edition to install
+                      (F2: /IMAGE/NAME for the pinned 11ltsc media, /IMAGE/INDEX
+                      otherwise — see resolveWindowsImageSelection)
+
+  ELEMENT ORDER IS SCHEMA ORDER, not reading order: Setup validates the
+  component children against the answer-file schema, and a RunSynchronous that
+  appears before DiskConfiguration (or an OOBE before AutoLogon) is rejected on
+  some media with a generic "Windows could not parse the unattended answer
+  file". The deprecated SkipMachineOOBE/SkipUserOOBE switches are gone: the
+  Hide* switches and FirstLogonCommands cover the same ground without them.
+
+  WHY THE LABCONFIG KEYS: Windows 11's setup refuses a machine without a TPM 2.0
+  and Secure Boot *unless* those checks are bypassed. The TPM is real here
+  (swtpm), but OVMF is the non-secure-boot build, so the Secure Boot check is
+  bypassed deliberately and recorded in the README. Windows Server and 10
+  ignore the keys.
+-->
+<unattend xmlns="urn:schemas-microsoft-com:unattend">
+  <settings pass="windowsPE">
+    <component name="Microsoft-Windows-International-Core-WinPE" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+      <SetupUILanguage><UILanguage>en-US</UILanguage></SetupUILanguage>
+      <InputLocale>en-US</InputLocale>
+      <SystemLocale>en-US</SystemLocale>
+      <UILanguage>en-US</UILanguage>
+      <UserLocale>en-US</UserLocale>
+    </component>
+    <component name="Microsoft-Windows-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+      <DiskConfiguration>
+        <Disk wcm:action="add" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+          <DiskID>0</DiskID>
+          <WillWipeDisk>true</WillWipeDisk>
+          <CreatePartitions>
+            <CreatePartition wcm:action="add"><Order>1</Order><Type>EFI</Type><Size>300</Size></CreatePartition>
+            <CreatePartition wcm:action="add"><Order>2</Order><Type>MSR</Type><Size>16</Size></CreatePartition>
+            <CreatePartition wcm:action="add"><Order>3</Order><Type>Primary</Type><Extend>true</Extend></CreatePartition>
+          </CreatePartitions>
+          <ModifyPartitions>
+            <ModifyPartition wcm:action="add"><Order>1</Order><PartitionID>1</PartitionID><Format>FAT32</Format><Label>System</Label></ModifyPartition>
+            <ModifyPartition wcm:action="add"><Order>2</Order><PartitionID>2</PartitionID></ModifyPartition>
+            <ModifyPartition wcm:action="add"><Order>3</Order><PartitionID>3</PartitionID><Format>NTFS</Format><Label>Windows</Label><Letter>C</Letter></ModifyPartition>
+          </ModifyPartitions>
+        </Disk>
+      </DiskConfiguration>
+      <ImageInstall>
+        <OSImage>
+          <!-- F2: WITHOUT THIS, SETUP ASKS WHICH EDITION. <InstallFrom> must
+               come BEFORE <InstallTo> (schema order). Exactly one <MetaData>
+               is allowed: a second one is ignored by Setup, so it would be a
+               green check on a page the user still has to answer. -->
+          {{IMAGE_INSTALL}}
+          <InstallTo><DiskID>0</DiskID><PartitionID>3</PartitionID></InstallTo>
+        </OSImage>
+      </ImageInstall>
+      <RunSynchronous>
+        <RunSynchronousCommand wcm:action="add" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+          <Order>1</Order>
+          <Path>reg add HKLM\SYSTEM\Setup\LabConfig /v BypassTPMCheck /t REG_DWORD /d 1 /f</Path>
+        </RunSynchronousCommand>
+        <RunSynchronousCommand wcm:action="add" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+          <Order>2</Order>
+          <Path>reg add HKLM\SYSTEM\Setup\LabConfig /v BypassSecureBootCheck /t REG_DWORD /d 1 /f</Path>
+        </RunSynchronousCommand>
+        <RunSynchronousCommand wcm:action="add" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+          <Order>3</Order>
+          <Path>reg add HKLM\SYSTEM\Setup\LabConfig /v BypassRAMCheck /t REG_DWORD /d 1 /f</Path>
+        </RunSynchronousCommand>
+      </RunSynchronous>
+      <!-- D1 (H1): THE $OEM$ SWITCH. Without this element Windows Setup walks
+           straight past the `$OEM$` directory on the answer medium and never
+           copies `$OEM$\$$\Setup\Scripts\*` into `C:\Windows\Setup\Scripts`.
+           The reported symptom was exactly that: a fully automatic install that
+           landed on the desktop with
+
+             Windows Script Host — Can not find script file
+             "C:\Windows\Setup\Scripts\Unattend.vbs"
+
+           because the oobeSystem FirstLogonCommand below points at a directory
+           Setup had never populated — so OpenSSH, python and dsh-cua were never
+           installed. `UseConfigurationSet` makes Setup look for `$OEM$` in the
+           root of the drive that carries this answer file (see [MS Learn:
+           UseConfigurationSet], windowsPE / Microsoft-Windows-Setup); dockur's
+           answer.sh inserts it at this exact position, before <UserData>.
+           Setup validates ONE occurrence: a duplicate is rejected, a missing one
+           is silent. assertAnswerFileUsesConfigurationSet() enforces both. -->
+      <UseConfigurationSet>true</UseConfigurationSet>
+      <UserData>
+        <AcceptEula>true</AcceptEula>
+        <!-- S3: EVALUATION MEDIA (11ltsc, 2025) IGNORE THIS, and the pinned
+             ISOs need no key. A licensed operator ISO passes windowsKey, which
+             becomes the block below with WillShowUI Never so Setup never stops
+             at a product-key page. When no key is given the placeholder is
+             replaced with nothing, leaving AcceptEula directly before FullName
+             (the schema order). -->
+        {{PRODUCT_KEY}}
+        <FullName>cua</FullName>
+        <Organization>dsh</Organization>
+      </UserData>
+    </component>
+  </settings>
+
+  <settings pass="specialize">
+    <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+      <ComputerName>{{COMPUTERNAME}}</ComputerName>
+      <TimeZone>UTC</TimeZone>
+    </component>
+  </settings>
+
+  <settings pass="oobeSystem">
+    <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+      <!-- AutoLogon keeps an INTERACTIVE session alive: pywinauto (dsh-cua) can
+           only drive windows in the user's session, never in Session 0 where an
+           SSH shell lands. -->
+      <AutoLogon>
+        <Username>cua</Username>
+        <Password><Value>{{PASSWORD}}</Value><PlainText>true</PlainText></Password>
+        <Enabled>true</Enabled>
+        <LogonCount>999</LogonCount>
+      </AutoLogon>
+      <FirstLogonCommands>
+        <SynchronousCommand wcm:action="add" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+          <Order>1</Order>
+          <!-- S4: Unattend.vbs is the HIDDEN launcher (wscript, window style 0)
+               that dockur uses: it starts cua-firstboot.ps1, waits for it and
+               passes its exit code through. SetupComplete.cmd already ran the
+               same script as SYSTEM; cua-firstboot.ps1 is idempotent through
+               C:\cua-provision.json, so whichever pass runs first wins. -->
+          <CommandLine>wscript //nologo C:\Windows\Setup\Scripts\Unattend.vbs</CommandLine>
+          <Description>cua first-boot provisioning, hidden (OpenSSH, python, dsh-cua)</Description>
+        </SynchronousCommand>
+        <SynchronousCommand wcm:action="add" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+          <Order>2</Order>
+          <!-- D1 (H2): THE BELT TO THE $OEM$ BRACES. The command above is the
+               intended path, but it depends on Setup having copied $OEM$ into
+               C:\Windows\Setup\Scripts — the exact step that failed on the
+               reported install. This one does not: it scans the roots of C:-H:
+               for cua-firstboot.ps1 (the SETUP volume's letter is assigned by
+               Windows and cannot be known on the host — it was C: in WinPE and
+               is usually D:/E: after installation) and runs the script straight
+               off the medium. cua-firstboot.ps1 is idempotent through
+               C:\cua-provision.json, so when the primary launcher already ran
+               this is a no-op. Single `%d` is deliberate: FirstLogonCommands are
+               COMMAND LINES (cmd /c), not a batch file, where the form would be
+               `%%d`. assertAnswerFileFirstbootLayers() pins both layers. -->
+          <CommandLine>cmd /c for %d in (c d e f g h) do @if exist "%d:\cua-firstboot.ps1" powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%d:\cua-firstboot.ps1"</CommandLine>
+          <Description>cua first-boot fallback: run cua-firstboot.ps1 from the SETUP medium when $OEM$ was not copied</Description>
+        </SynchronousCommand>
+      </FirstLogonCommands>
+      <OOBE>
+        <HideEULAPage>true</HideEULAPage>
+        <HideOEMRegistrationScreen>true</HideOEMRegistrationScreen>
+        <HideOnlineAccountScreens>true</HideOnlineAccountScreens>
+        <HideWirelessSetupInOOBE>true</HideWirelessSetupInOOBE>
+        <ProtectYourPC>3</ProtectYourPC>
+      </OOBE>
+      <UserAccounts>
+        <AdministratorPassword><Value>{{PASSWORD}}</Value><PlainText>true</PlainText></AdministratorPassword>
+        <LocalAccounts>
+          <LocalAccount wcm:action="add" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+            <Name>cua</Name>
+            <DisplayName>cua</DisplayName>
+            <Group>Administrators</Group>
+            <Password><Value>{{PASSWORD}}</Value><PlainText>true</PlainText></Password>
+          </LocalAccount>
+        </LocalAccounts>
+      </UserAccounts>
+    </component>
+    <component name="Microsoft-Windows-International-Core" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+      <InputLocale>en-US</InputLocale>
+      <SystemLocale>en-US</SystemLocale>
+      <UILanguage>en-US</UILanguage>
+      <UserLocale>en-US</UserLocale>
+    </component>
+  </settings>
+</unattend>
