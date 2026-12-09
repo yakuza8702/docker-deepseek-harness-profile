@@ -83,8 +83,13 @@ on:
         description: "cua CLI version: latest resolves the newest cua-sdk-v* release; or pin an exact version"
         required: false
         default: "latest"
-  schedule:
-    - cron: "0 */6 * * *"
+  # 6-hourly cron DISABLED 2026-12-09. The scheduled runs only re-resolved npm
+  # `latest` and re-ran the same build, and each red one had to be cleaned up by
+  # hand. Build on demand from the Actions tab instead (workflow_dispatch, with
+  # force_build to skip the already-built check); anchor-probe still runs daily at
+  # 05:17 as the upstream canary.
+  # schedule:
+  #   - cron: "0 */6 * * *"
 
 permissions:
   contents: read
