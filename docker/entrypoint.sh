@@ -36,6 +36,19 @@ if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v gnome-keyring-daemon >/d
   export DBUS_SESSION_BUS_ADDRESS
 fi
 
+# Materialize an empty-password login keyring so the Secret Service "default"
+# collection exists and is unlocked without a prompt agent. dsh-ssh's
+# secret-service store resolves its target through ReadAlias("default"); with
+# no login keyring that alias is empty and every write fails with
+# "Secret Service: no result found". libsecret creates the keyring on first
+# store when no prompt agent is present.
+if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v secret-tool >/dev/null 2>&1; then
+  for _ in 1 2 3 4 5; do
+    secret-tool store --label=dsh-init dsh-init init >/dev/null 2>&1 && break
+    sleep 1
+  done || true
+fi
+
 log() { echo "[seek-harness] $*"; }
 # ---------------------------------------------------------------------
 # Boot diagnostics for the recovery surface (docker/recovery.mjs).
