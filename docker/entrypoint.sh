@@ -36,17 +36,28 @@ if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v gnome-keyring-daemon >/d
   export DBUS_SESSION_BUS_ADDRESS
 fi
 
-# Materialize an empty-password login keyring so the Secret Service "default"
-# collection exists and is unlocked without a prompt agent. dsh-ssh's
-# secret-service store resolves its target through ReadAlias("default"); with
-# no login keyring that alias is empty and every write fails with
-# "Secret Service: no result found". libsecret creates the keyring on first
-# store when no prompt agent is present.
-if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v secret-tool >/dev/null 2>&1; then
-  for _ in 1 2 3 4 5; do
-    secret-tool store --label=dsh-init dsh-init init >/dev/null 2>&1 && break
+# Bind the Secret Service "default" alias to the unlocked session collection.
+# dsh-ssh's secret-service store resolves its target through ReadAlias("default");
+# headless gnome-keyring ships only an in-memory session collection and never
+# materializes a file-backed login keyring without a prompt agent, so that alias
+# is empty and every write fails with "Secret Service: no result found". Pointing
+# "default" at the live session collection makes reads/writes land there.
+if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v gdbus >/dev/null 2>&1; then
+  SESS=""
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    SESS=$(gdbus call --session --dest org.freedesktop.secrets \
+      --object-path /org/freedesktop/secrets \
+      --method org.freedesktop.DBus.Properties.Get \
+      org.freedesktop.Secret.Service Collections 2>/dev/null \
+      | grep -o '/org/freedesktop/secrets/collection/session' | head -1)
+    [ -n "$SESS" ] && break
     sleep 1
-  done || true
+  done
+  if [ -n "$SESS" ]; then
+    gdbus call --session --dest org.freedesktop.secrets \
+      --object-path /org/freedesktop/secrets \
+      --method org.freedesktop.Secret.Service.SetAlias default "$SESS" >/dev/null 2>&1 || true
+  fi
 fi
 
 log() { echo "[seek-harness] $*"; }

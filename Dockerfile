@@ -223,7 +223,7 @@ RUN set -eux; \
     # headless Secret Service: a per-container D-Bus session bus plus the
     # gnome-keyring Secret Service provider, so keychain-stored credentials
     # (dsh-ssh's secret vault) work without a desktop login session.
-    pkgs="nano jq unzip vim zip htop tmux tree openssl python3 bash-completion less ripgrep rsync procps ca-certificates tini bubblewrap docker-ce-cli docker-compose-plugin docker-buildx-plugin xvfb x11vnc x11-utils openbox websockify novnc fonts-liberation fonts-noto-cjk imagemagick brave-browser libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw python3-docx python3-openpyxl dbus dbus-x11 gnome-keyring libsecret-tools"; \
+    pkgs="nano jq unzip vim zip htop tmux tree openssl python3 bash-completion less ripgrep rsync procps ca-certificates tini bubblewrap docker-ce-cli docker-compose-plugin docker-buildx-plugin xvfb x11vnc x11-utils openbox websockify novnc fonts-liberation fonts-noto-cjk imagemagick brave-browser libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw python3-docx python3-openpyxl dbus dbus-x11 gnome-keyring libsecret-tools libglib2.0-bin"; \
     if [ "$WITH_WINDOWS_QEMU" = "1" ]; then \
       pkgs="$pkgs qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools mtools"; \
     fi; \
