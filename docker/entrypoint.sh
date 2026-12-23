@@ -22,6 +22,20 @@ DSH_NODE_FLAGS="${DSH_NODE_FLAGS---expose-internals}"
 DSH_BIN="${DSH_BIN:-/usr/local/bin/dsh}"
 PROXY_SCRIPT="${PROXY_SCRIPT:-/opt/seek-harness/proxy.mjs}"
 
+# --- headless Secret Service (keychain for dsh-ssh and friends) ---
+# The image ships no D-Bus session and no Secret Service daemon, so
+# keychain-stored credentials (dsh-ssh's secret vault) die with a DBus
+# autolaunch error. Start a per-container session bus and the gnome-keyring
+# Secret Service provider as the runtime user, and export the bus address so
+# every child (dsh web, proxy, plugins) reaches the same Secret Service.
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v dbus-launch >/dev/null 2>&1; then
+  eval "$(dbus-launch --sh-syntax)" || true
+fi
+if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v gnome-keyring-daemon >/dev/null 2>&1; then
+  gnome-keyring-daemon --start --components=secrets >/dev/null 2>&1 || true
+  export DBUS_SESSION_BUS_ADDRESS
+fi
+
 log() { echo "[seek-harness] $*"; }
 # ---------------------------------------------------------------------
 # Boot diagnostics for the recovery surface (docker/recovery.mjs).
