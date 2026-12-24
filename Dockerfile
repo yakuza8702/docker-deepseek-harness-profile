@@ -452,7 +452,7 @@ RUN printf '%s\n' \
 # entrypoint starts it as the runtime user, and it is started ONLY when
 # DSH_EGRESS_PROXY (or HTTPS_PROXY/ALL_PROXY) is set — see apply_egress_proxy.
 COPY docker/proxy.mjs docker/entrypoint.sh docker/recovery.mjs docker/lockfile-integrity.mjs \
-     docker/egress-router.mjs /opt/seek-harness/
+     docker/egress-router.mjs docker/keyring-mirror.sh /opt/seek-harness/
 # The MCP tool-catalogue trimmer (see docker/mcp-slim.mjs): one proxy in front of
 # the two browser MCP servers, dropping the verbs the other one already offers and
 # compressing what is left. Its gate runs here so a policy that drops a tool the
@@ -469,7 +469,7 @@ COPY --chmod=0644 tools/check-cua-vm.mjs /opt/seek-harness/check-cua-vm.mjs
 # Hide the image-owned MCP rows from a user-installed MCP manager (see the file).
 COPY --chmod=0644 tools/patch-mcp-manager.mjs /opt/seek-harness/patch-mcp-manager.mjs
 RUN chmod 0755 /opt/seek-harness/proxy.mjs /opt/seek-harness/entrypoint.sh /opt/seek-harness/recovery.mjs \
-      /opt/seek-harness/egress-router.mjs \
+      /opt/seek-harness/egress-router.mjs /opt/seek-harness/keyring-mirror.sh \
  && ln -sfn /opt/seek-harness/entrypoint.sh /usr/local/bin/entrypoint.sh
 
 # The lockfile guard must recognise exactly the shapes pnpm accepts without an

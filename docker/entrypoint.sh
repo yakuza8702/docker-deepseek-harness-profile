@@ -60,6 +60,15 @@ if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v gdbus >/dev/null 2>&1; t
   fi
 fi
 
+# Persist session-collection credentials across restarts/recreates. The session
+# collection is in-memory only, so restore any mirrored backup into it at boot,
+# then keep mirroring in the background so mid-boot writes (dsh-ssh's vault) land
+# on the persistent /workspace mount and survive the next restart or recreate.
+if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -x /opt/seek-harness/keyring-mirror.sh ]; then
+  /opt/seek-harness/keyring-mirror.sh restore >/dev/null 2>&1 || true
+  nohup /opt/seek-harness/keyring-mirror.sh watch 5 >/dev/null 2>&1 &
+fi
+
 log() { echo "[seek-harness] $*"; }
 # ---------------------------------------------------------------------
 # Boot diagnostics for the recovery surface (docker/recovery.mjs).
