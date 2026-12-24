@@ -66,6 +66,10 @@ dump() {
     b64v="$(printf '%s' "$val" | base64 -w0)"
     printf '%s\t%s\n' "$b64p" "$b64v" >> "$tmp"
   done
+  # Never clobber a good backup with an empty one: if the session collection is
+  # momentarily empty (daemon restarting, boot race) but data already exists on
+  # disk, keep it instead of overwriting with nothing.
+  if [ ! -s "$tmp" ] && [ -s "$BACKUP" ]; then rm -f "$tmp"; return 0; fi
   mv "$tmp" "$BACKUP"
 }
 
