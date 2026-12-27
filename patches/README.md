@@ -14,7 +14,7 @@ them.
 
 | Patch | Base commit | Tag | Files |
 |---|---|---|---|
-| [`auth-fix.patch`](auth-fix.patch) | `841f76d3c51966375ebed9b25512ebce4ac02079` | `dsh-v0.2.3-alpha.3` | 50 files, +2666 / −210 |
+| [`auth-fix.patch`](auth-fix.patch) | `a27af8b2726eccfcbdbffc1c79b5100248bb81bc` | `dsh-v0.4.0-rc.1` | 34 files, +2566 / −158 |
 
 ## `auth-fix.patch` — what it fixes
 
@@ -66,9 +66,9 @@ relay — are Host-side and need this patch:
    zero-auth retry — while Basic Auth still gates the route and every other
    request keeps its old handling. `tests/proxy-callback.mjs` and
    `tools/check-proxy-callback.mjs` pin it.
-   **This one is proxy-side, not patch-side:** it ships in `docker/proxy.mjs` on
-   every channel — npm, source, and `DSH_AUTH_FIX=0` — and is deliberately absent
-   from the diff below.
+    **This one is proxy-side, not patch-side:** it ships in `docker/proxy.mjs` on
+    every channel — npm, source, and `DSH_AUTH_FIX=0` — and is deliberately absent
+    from the diff below.
 7. **A sign-in from a LAN address or an HTTPS reverse proxy failed before any
    browser tab opened.** Upstream only accepts a loopback callback origin
    (`loginOrigin`), and the Platform independently rejects a public
@@ -103,18 +103,24 @@ verify (a sign-out, a re-authorization, another process's edit still invalidates
 keeps the identity fingerprint across failed writes, and switches the expiry /
 boot clocks to `performance.now()`.
 
-Base upstream commit: **`841f76d3`** = tag **`dsh-v0.2.3-alpha.3`**. The patch
+Base upstream commit: **`a27af8b`** = tag **`dsh-v0.4.0-rc.1`**. The patch
 applies cleanly to that tree and fails the build loudly if it stops applying;
 when the source ref is a *newer* tag the applier warns (the patch is then applied
 against a tree it was not verified on) and still refuses to continue if any hunk
 does not apply.
+
+Rebase note (2026-12-27): the patch was re-anchored from `841f76d3`
+(dsh-v0.2.3-alpha.3) to `a27af8b` (dsh-v0.4.0-rc.1). The alpha.3-era doc and
+i18n-hash hunks were dropped in the rebase — upstream's docs already describe
+this surface and their hashes stay valid — so the patch now carries code and
+tests only; re-add doc updates when upstream's account docs next move.
 
 ## How it is wired
 
 ```dockerfile
 # dsh-fetch stage, source channel only; DSH_AUTH_FIX defaults to 1
 git clone --depth 1 --branch "${DSH_SOURCE_REF}" … /src
-node /tmp/apply-dsh-source-patches.mjs /src --patch /tmp/auth-fix.patch --expect-base 841f76d3 --auth-fix 1
+node /tmp/apply-dsh-source-patches.mjs /src --patch /tmp/auth-fix.patch --expect-base a27af8b --auth-fix 1
 pnpm install && pnpm run build
 node /tmp/apply-dsh-source-patches.mjs /src --verify-built --patch /tmp/auth-fix.patch --auth-fix "${DSH_AUTH_FIX}"
 ```
@@ -139,7 +145,7 @@ image cannot silently ship a half-applied tree.
   patch; `0` ships **stock upstream** — the applier refuses to patch, writes
   provenance `status: "off"`, and the post-build check proves the compiled artifact
   carries none of the patch's markers. `docker build --build-arg DSH_AUTH_FIX=0`
-  is therefore a supported way to publish an unpatched 0.2.3-alpha.3 image; the
+  is therefore a supported way to publish an unpatched 0.4.0-rc.1 image; the
   entrypoint then logs `auth fix: off` instead of the active-fix line.
 * The patch is shipped read-only at `/opt/seek-harness/patches/auth-fix.patch`,
   and the build records provenance in `/src/.dsh-profile-patches.json`; the
@@ -158,14 +164,14 @@ an image **with** the Host-side fix:
 
 ```bash
 # local
-docker build --build-arg DSH_SOURCE_REF=dsh-v0.2.3-alpha.3 -t seek-harness:auth-fix .
+docker build --build-arg DSH_SOURCE_REF=dsh-v0.4.0-rc.1 -t seek-harness:auth-fix .
 
 # GitHub Actions
 #   Actions → docker-build → Run workflow → channel = github-tag
 #   (or set the repository variable DSH_CHANNEL=github-tag)
 ```
 
-The tag must be `dsh-v0.2.3-alpha.3` or newer; a newer tag is applied with the
+The tag must be `dsh-v0.4.0-rc.1` or newer; a newer tag is applied with the
 warning described above.
 
 ## Verifying without a build
@@ -173,7 +179,7 @@ warning described above.
 ```bash
 # the same check the build runs, against any checkout of the monorepo
 node tools/apply-dsh-source-patches.mjs /path/to/deepseek-harness --dry-run \
-  --patch patches/auth-fix.patch --expect-base 841f76d3
+  --patch patches/auth-fix.patch --expect-base a27af8b
 
 # idempotency: a second run is a no-op
 node tools/apply-dsh-source-patches.mjs /path/to/deepseek-harness --patch patches/auth-fix.patch
