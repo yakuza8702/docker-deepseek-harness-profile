@@ -505,13 +505,6 @@ window.__ModuleLoader__.load({
     ]
 
     function apply(ctx) {
-      ctx.slots.inject('plugins.page.top', () => ctx.slots.register({
-        name: 'plugins.page.top',
-        id: 'plugins-page-extras',
-        order: 10,
-        label: 'Plugin market'
-      }, Extras))
-
       const snapshot = () => ({
         label: SECTION_LABEL,
         entries: SECTION_ENTRIES,
