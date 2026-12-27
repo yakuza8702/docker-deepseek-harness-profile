@@ -70,11 +70,20 @@ const ANCHOR_DECL = /([ \t]*)(["`])plugins\.item\2\s*:\s*\{[^{}]*?kind\s*:\s*(["
 //    `renderGroup("official", t("officialTitle"), officialCards)` became
 //    `renderGroup("basic", t("basicTitle"), basicCards)`, and the page now renders
 //    three groups (basic / extensions / bundles) instead of one official list.
-//    Both shapes are listed, newest first: the image may be built against either
+//    Three shapes are listed, newest first: the image may be built against any of
 //    channel, the first variant that appears EXACTLY ONCE wins, and a third shape
 //    fails the build with every variant's count printed — so the next re-anchor is
 //    a one-line change instead of a bisect through a 200 KB bundle.
 const ANCHOR_RENDER_VARIANTS = [
+  {
+    // 0.4.0-rc.1 restructured the page again: groups are a data array rendered by
+    // <MyPluginsWorkspace> inside the workspace div's children array and
+    // renderGroup(...) is gone. The slot goes in as the FIRST child of that array,
+    // i.e. above every group; insertAfterGroup splices after capture 1 (`children:[`).
+    since: "0.4.0-rc.1+ (workspace children array)",
+    re: /(children:\[)(!showEmptyNotice&&\(0,react_jsx_runtime\.jsx\)\(MyPluginsWorkspace,)/u,
+    insertAfterGroup: 1,
+  },
   {
     since: "0.2.1-alpha.2+ (either quote style / minifier output)",
     re: /renderGroup\(\s*(["`])basic\1\s*,\s*t\(\s*(["`])basicTitle\2\s*\)\s*,\s*basicCards\s*\)/u,
@@ -241,9 +250,10 @@ for (const root of roots) {
     // middle of the slot object (the file still parsed, which is why only the
     // NEXT anchor caught it).
     const anchorMatch = new RegExp(variant.re.source, "u").exec(after);
-    const withRender = after.slice(0, anchorMatch.index)
+    const at = variant.insertAfterGroup === undefined ? anchorMatch.index : anchorMatch.index + anchorMatch[variant.insertAfterGroup].length;
+    const withRender = after.slice(0, at)
       + `renderSlot("${MARKER}", {}), `
-      + after.slice(anchorMatch.index);
+      + after.slice(at);
     after = withRender.replace(declaration, `${keyed}\n${declaration}`);
     console.log(`[plugins-page] render site: ${variant.since} shape`);
   }
