@@ -491,13 +491,7 @@ window.__ModuleLoader__.load({
     const SECTION_ID = 'dsh-profile'
     const SECTION_LABEL = 'DSH-Profile'
     const SECTION_ENTRIES = [
-      { id: 'market', label: 'Plugin market' },
-      { id: 'browser-mcp', label: 'Browser tools' },
-      { id: 'brave-devtools', label: 'Browser tools brave' },
-      { id: 'browser-use', label: 'Browser Use' },
-      { id: 'cua-vm', label: 'Personal VM (CUA)' },
-      { id: 'connector', label: 'Connector' },
-      { id: 'office', label: 'Office documents' },
+      { id: 'dsh-profile', label: 'DSH-Profile' },
     ]
     /** Packages claimed by the section, omitted from the Installed group. */
     const SECTION_OWNED = [
@@ -528,6 +522,15 @@ window.__ModuleLoader__.load({
         order: -10,
         source: { getSnapshot: snapshot, subscribe: (listener) => { listener(snapshot()); return () => {} } },
       })
+
+      // Clicking the single DSH-Profile entry opens this detail pane with the
+      // integrated profile plugins (market + rows), keyed by the section id.
+      ctx.slots.inject('plugins.section.detail', () => ctx.slots.register({
+        name: 'plugins.section.detail',
+        id: SECTION_ID,
+        key: SECTION_ID,
+        label: SECTION_LABEL,
+      }, Extras))
     }
 
     module.exports.apply = apply
