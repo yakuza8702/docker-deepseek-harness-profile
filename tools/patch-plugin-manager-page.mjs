@@ -76,12 +76,13 @@ const ANCHOR_DECL = /([ \t]*)(["`])plugins\.item\2\s*:\s*\{[^{}]*?kind\s*:\s*(["
 //    a one-line change instead of a bisect through a 200 KB bundle.
 const ANCHOR_RENDER_VARIANTS = [
   {
-    // 0.4.0-rc.1 restructured the page again: groups are a data array rendered by
-    // <MyPluginsWorkspace> inside the workspace div's children array and
-    // renderGroup(...) is gone. The slot goes in as the FIRST child of that array,
-    // i.e. above every group; insertAfterGroup splices after capture 1 (`children:[`).
-    since: "0.4.0-rc.1+ (workspace children array)",
-    re: /(children:\[)(!showEmptyNotice&&\(0,react_jsx_runtime\.jsx\)\(MyPluginsWorkspace,)/u,
+    // 0.4.0-rc.1 restructured the page again: the workspace div is a TWO-COLUMN grid
+    // (nav shell + detail pane) and renderGroup(...) is gone, so splicing into its
+    // children shifts both panes into squeezed columns. The slot goes into the DETAIL
+    // PANE's content children instead — first child, i.e. above every entry in the
+    // main column; insertAfterGroup splices after capture 1 (`children:[`).
+    since: "0.4.0-rc.1+ (detail pane content children)",
+    re: /(children:\[)(workspaceDetail,activated!==void 0)/u,
     insertAfterGroup: 1,
   },
   {

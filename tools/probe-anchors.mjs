@@ -34,8 +34,8 @@ const SIDEBAR_PACKAGE = '@deepseek-ai/dsh-client-ui-sidebar'
 const ANCHOR_SLOT_DECL = /([ \t]*)(["`])plugins\.item\2\s*:\s*\{[^{}]*?kind\s*:\s*(["`])list\3[^{}]*?scope\s*:\s*(["`])root\4[^{}]*?\}\s*,/u
 const ANCHOR_RENDER_VARIANTS = [
   {
-    since: '0.4.0-rc.1+ (workspace children array)',
-    re: /(children:\[)(!showEmptyNotice&&\(0,react_jsx_runtime\.jsx\)\(MyPluginsWorkspace,)/u,
+    since: '0.4.0-rc.1+ (detail pane content children)',
+    re: /(children:\[)(workspaceDetail,activated!==void 0)/u,
     insertAfterGroup: 1,
   },
   {
