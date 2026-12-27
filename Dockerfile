@@ -51,7 +51,7 @@ RUN mkdir -p /opt/dsh /src
 # ---------------------------------------------------------------------
 # Auth durability fix — patches/auth-fix.patch, applied to the SOURCE build.
 #
-# Upstream 0.2.3-alpha.3 (commit 841f76d3) carries the sign-in defects the npm
+# Upstream dsh-v0.4.0-rc.1 (commit a27af8b) still carries the sign-in defects the npm
 # release has too: the account identity is re-read from the Platform at every
 # boot (an unreachable Platform at startup reads as signed out), ONE HTTP 401
 # removes the stored grant irreversibly (a proxy, a clock skew or a platform edge
@@ -78,7 +78,7 @@ RUN mkdir -p /opt/dsh /src
 #                             keeps the durable sign-in fix the user asked for
 #   DSH_AUTH_FIX=0            ship STOCK upstream: no patch, markers verified absent,
 #                             provenance/status "off" — the escape hatch that makes a
-#                             stock 0.2.3-alpha.3 image possible without editing files
+#                             stock 0.4.0-rc.1 image possible without editing files
 #
 # The switch is read by the applier too (`--auth-fix`), so a 0 build proves the compiled
 # artifact carries none of the patch's markers instead of trusting the build log.
@@ -97,7 +97,7 @@ RUN if [ -z "${DSH_SOURCE_REF}" ]; then \
    && /opt/dsh/node_modules/.bin/dsh --version \
    && if [ "${DSH_AUTH_FIX}" = "1" ]; then \
         echo "NOTE: npm channel — @deepseek-ai/dsh ships compiled JavaScript, so patches/auth-fix.patch cannot be applied."; \
-        echo "      Build with DSH_SOURCE_REF=dsh-v0.2.3-alpha.3 (workflow channel=github-tag) to ship the auth fix."; \
+        echo "      Build with DSH_SOURCE_REF=dsh-v0.4.0-rc.1 (workflow channel=github-tag) to ship the auth fix."; \
       else \
         echo "auth fix: off (DSH_AUTH_FIX=0) — npm channel is stock upstream anyway"; \
       fi; \
@@ -111,7 +111,7 @@ RUN if [ -n "${DSH_SOURCE_REF}" ]; then \
    && npm install -g --no-audit --no-fund pnpm@11.28.5 \
    && if [ "${DSH_AUTH_FIX}" = "1" ]; then \
         node /tmp/apply-dsh-source-patches.mjs /src \
-          --patch /tmp/auth-fix.patch --expect-base 841f76d3 --auth-fix 1; \
+          --patch /tmp/auth-fix.patch --expect-base a27af8b --auth-fix 1; \
       else \
         echo "auth fix: off (DSH_AUTH_FIX=0) — built WITHOUT patches/auth-fix.patch"; \
       fi \
@@ -131,7 +131,7 @@ RUN if [ -n "${DSH_SOURCE_REF}" ]; then \
 FROM ${NODE_IMAGE}
 ARG DSH_VERSION=latest
 ARG DSH_SOURCE_REF
-# Keep in step with the upstream packageManager; alpha.3 pins pnpm 11.28.5, and
+# Keep in step with the upstream packageManager; rc.1 pins pnpm 11.28.5, and
 # pnpm 10 cannot install its lockfile (ERR_PNPM_LOCKFILE_CONFIG_MISMATCH).
 ARG PNPM_VERSION=11.28.5
 ARG TARGETARCH=amd64
@@ -260,14 +260,14 @@ RUN if [ -f /opt/dsh/node_modules/.bin/dsh ]; then \
 # ---------------------------------------------------------------------
 # Auth fix provenance — the patch itself plus the status the entrypoint reads.
 #
-# `patches/auth-fix.patch` is a SOURCE patch (base commit 841f76d3 = tag
-# dsh-v0.2.3-alpha.3; see patches/README.md): the source channel applies it to the
+# `patches/auth-fix.patch` is a SOURCE patch (base commit a27af8b = tag
+# dsh-v0.4.0-rc.1; see patches/README.md): the source channel applies it to the
 # cloned monorepo before `pnpm run build`, so it exists in this image only there.
 # The status is derived from WHAT IS IN THE IMAGE — the compiled Host lib, not the
 # build arguments — because that is the only thing that answers "does the harness
 # I am about to run carry the fix?":
 #
-#   applied=841f76d3    source channel, fix compiled into the Host lib
+#   applied=a27af8b    source channel, fix compiled into the Host lib
 #   applied=off+source source channel built with DSH_AUTH_FIX=0 (stock; a notice at boot)
 #   applied=no + npm    the stock npm image (expected; the entrypoint stays quiet)
 #
@@ -288,7 +288,7 @@ COPY --chmod=0644 patches/auth-fix.patch /opt/seek-harness/patches/auth-fix.patc
 RUN set -eu; \
     libdir=/opt/dsh-src/packages/account/deepseek-account/lib; \
     if grep -rq expiryConfirmed "$libdir" 2>/dev/null; then \
-      printf 'applied=841f76d3\nchannel=source\n' > /opt/seek-harness/patches/auth-fix.status; \
+      printf 'applied=a27af8b\nchannel=source\n' > /opt/seek-harness/patches/auth-fix.status; \
     elif [ -d /opt/dsh-src/packages ]; then \
       printf 'applied=off\nchannel=source\n' > /opt/seek-harness/patches/auth-fix.status; \
     elif [ -f /opt/dsh/node_modules/.bin/dsh ]; then \
