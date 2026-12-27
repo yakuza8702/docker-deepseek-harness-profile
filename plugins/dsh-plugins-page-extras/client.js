@@ -485,7 +485,30 @@ window.__ModuleLoader__.load({
     }
 
     /** Only `slots`: all data comes from our own host routes, over plain fetch. */
-    const inject = ['slots']
+    const inject = ['slots', 'pluginSections']
+
+    /** Sidebar section carrying the integrated profile plugins above Built-in. */
+    const SECTION_ID = 'dsh-profile'
+    const SECTION_LABEL = 'DSH-Profile'
+    const SECTION_ENTRIES = [
+      { id: 'market', label: 'Plugin market' },
+      { id: 'browser-mcp', label: 'Browser tools' },
+      { id: 'brave-devtools', label: 'Browser tools brave' },
+      { id: 'browser-use', label: 'Browser Use' },
+      { id: 'cua-vm', label: 'Personal VM (CUA)' },
+      { id: 'connector', label: 'Connector' },
+      { id: 'office', label: 'Office documents' },
+    ]
+    /** Packages claimed by the section, omitted from the Installed group. */
+    const SECTION_OWNED = [
+      'dsh-plugins-page-extras',
+      'dsh-browser-mcp',
+      'dsh-brave-devtools-mcp',
+      'dsh-browser-desktop',
+      'dsh-cua-vm',
+      'dsh-connector',
+      'dsh-office',
+    ]
 
     function apply(ctx) {
       ctx.slots.inject('plugins.page.top', () => ctx.slots.register({
@@ -494,6 +517,17 @@ window.__ModuleLoader__.load({
         order: 10,
         label: 'Plugin market'
       }, Extras))
+
+      const snapshot = () => ({
+        label: SECTION_LABEL,
+        entries: SECTION_ENTRIES,
+        ownedPackages: SECTION_OWNED,
+      })
+      ctx.pluginSections.register({
+        id: SECTION_ID,
+        order: -10,
+        source: { getSnapshot: snapshot, subscribe: (listener) => { listener(snapshot()); return () => {} } },
+      })
     }
 
     module.exports.apply = apply

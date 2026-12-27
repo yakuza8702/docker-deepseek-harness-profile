@@ -87,6 +87,7 @@ RUN mkdir -p /opt/dsh /src
 ARG DSH_AUTH_FIX=1
 COPY --chmod=0644 patches/auth-fix.patch /tmp/auth-fix.patch
 COPY --chmod=0644 tools/apply-dsh-source-patches.mjs /tmp/apply-dsh-source-patches.mjs
+COPY --chmod=0644 tools/patch-plugin-manager-sections.mjs /tmp/patch-plugin-manager-sections.mjs
 
 # npm channel
 RUN if [ -z "${DSH_SOURCE_REF}" ]; then \
@@ -115,6 +116,7 @@ RUN if [ -n "${DSH_SOURCE_REF}" ]; then \
       else \
         echo "auth fix: off (DSH_AUTH_FIX=0) — built WITHOUT patches/auth-fix.patch"; \
       fi \
+   && node /tmp/patch-plugin-manager-sections.mjs /src/packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx \
    && cd /src \
    && (pnpm install --frozen-lockfile || pnpm install) \
    && pnpm run build \
