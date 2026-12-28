@@ -56,6 +56,8 @@ import {
   CLOUDFLARE_DDOS_SCOPES, CLOUDFLARE_SCOPE_IDS, CLOUDFLARE_TOKEN_EXPIRED_MESSAGE, createCloudflare,
 } from './providers/cloudflare.js'
 import { createGitea, normalizeBaseUrl } from './providers/gitea.js'
+import { watchRun } from './watch.js'
+import { anchorHints } from './anchors.js'
 
 /** Refuse a repository identifier that could escape its path segment. */
 const REPO_PART = /^[A-Za-z0-9._-]{1,100}$/u
@@ -118,7 +120,7 @@ export const GITHUB_NO_REFRESH_WARNING =
   'this login returned an expiring access token but no refresh token, so automatic renewal is unavailable — enable "Expire user access tokens" on the OAuth App (or grant the offline_access scope) and Login again'
 
 /** Actions the shared `connector_repo_actions` tool understands as reads. */
-const READ_ACTIONS = new Set(['prs', 'issues', 'branches', 'actions_logs', 'commits', 'blame', 'pr_files', 'pr_diff'])
+const READ_ACTIONS = new Set(['prs', 'issues', 'branches', 'actions_logs', 'run_get', 'run_watch', 'commits', 'blame', 'pr_files', 'pr_diff'])
 /** Actions that write to the remote — these need the caller's go-ahead. */
 const WRITE_ACTIONS = new Set([
   'comment', 'edit_issue', 'pull_comment', 'create_branch',
@@ -4152,7 +4154,7 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
                 return { ...receipt, items: deployments, count: deployments.length }
               }
               const meta = {}
-              const listed = await api.listRuns(token, owner, repo, meta)
+              const listed = await api.listRuns(token, owner, repo, meta, { workflow: input.workflow, status: input.status, since: input.since })
               return {
                 ...receipt,
                 supported: listed.supported, reason: listed.reason, count: listed.runs.length, items: listed.runs,
@@ -4164,14 +4166,44 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
               const deployments = await api.listDeployments(token, repoPart(input.owner, 'account'), repo)
               return { ...receipt, items: deployments, count: deployments.length }
             }
-            const log = await api.runLog(token, owner, repo, runId)
+            const log = await api.runLog(token, owner, repo, runId, { jobId: input.jobId, tail: input.tail })
             if (log.supported === false) {
               return { ...receipt, supported: false, reason: log.reason, text: '' }
             }
+            const hints = log.run?.conclusion === 'failure' ? anchorHints(log.text) : []
             return {
               ...receipt, supported: true,
               text: clamp(log.text, outputLimit), truncated: log.text.length > outputLimit,
+              ...(hints.length === 0 ? {} : { hints }),
             }
+          }
+          case 'run_get': {
+            const runId = numericId(input.runId, 'runId')
+            const detail = await api.runDetail(token, owner, repo, runId, input.jobId)
+            return { ...receipt, supported: true, run: detail.run, jobs: detail.jobs, ...(detail.steps === undefined ? {} : { jobId: detail.jobId, steps: detail.steps }) }
+          }
+          case 'run_watch': {
+            const runId = numericId(input.runId, 'runId')
+            const waitMs = Math.min(Math.max(Number.parseInt(String(input.waitMs ?? 600000), 10) || 600000, 1000), 3600000)
+            const intervalMs = Math.min(Math.max(Number.parseInt(String(input.intervalMs ?? 15000), 10) || 15000, 1000), 300000)
+            const watched = await watchRun({
+              detail: (id) => api.runDetail(token, owner, repo, id),
+              runId, intervalMs, maxWaitMs: waitMs,
+            })
+            const final = watched.final ?? {}
+            const conclusion = final.run?.conclusion ?? null
+            let failingJob = null
+            let logTail = ''
+            let hints = []
+            if (conclusion === 'failure') {
+              failingJob = (final.jobs ?? []).find(job => job.conclusion === 'failure') ?? null
+              if (failingJob !== null) {
+                const log = await api.runLog(token, owner, repo, runId, { jobId: failingJob.id, tail: 200 })
+                logTail = clamp(log.text, outputLimit)
+                hints = anchorHints(log.text)
+              }
+            }
+            return { ...receipt, supported: true, timedOut: watched.timedOut, transitions: watched.transitions, run: final.run ?? {}, jobs: final.jobs ?? [], failingJob, logTail, ...(hints.length === 0 ? {} : { hints }) }
           }
           case 'commits': {
             const path = input.path === undefined || input.path === '' ? '' : repoPathIn(input.path)
@@ -4219,7 +4251,15 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
               inputs = Object.fromEntries(Object.entries(input.inputs).map(([key, value]) => [String(key), String(value)]))
             }
             const dispatched = await api.runDispatch(token, owner, repo, workflow, ref, inputs)
-            return { ...receipt, ...dispatched, workflow, ref }
+            let cancelled = []
+            if (input.cancelSiblings === true && dispatched.supported === true) {
+              const listed = await api.listRuns(token, owner, repo, {}, { workflow })
+              for (const row of listed.runs.filter(run => run.status === 'in_progress' || run.status === 'queued')) {
+                const answer = await api.runCancel(token, owner, repo, row.id)
+                if (answer.cancelled === true) cancelled.push(String(row.id))
+              }
+            }
+            return { ...receipt, ...dispatched, workflow, ref, ...(cancelled.length === 0 ? {} : { cancelledSiblings: cancelled }) }
           }
           case 'run_cancel': {
             const runId = numericId(input.runId, 'runId')

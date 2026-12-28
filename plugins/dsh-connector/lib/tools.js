@@ -291,8 +291,8 @@ export function createTools({ operations }) {
       name: 'connector_repo_actions',
       description: [
         `${READ_MARK} / ${WRITE_MARK} — one repo; \`action\` discriminates.`,
-        `${READ_MARK}: ${actionList(READ_ACTIONS)} — lists; actions_logs → runs or one log tail; commits → history; blame → line ranges; pr_files → changed files; pr_diff → diff.`,
-        `${WRITE_MARK} approval: ${actionList(WRITE_ACTIONS)} — set_labels replaces, add_assignees appends, pr_merge takes method.`,
+        `${READ_MARK}: ${actionList(READ_ACTIONS)} — lists; actions_logs → runs (filter workflow/status/since) or one log tail (jobId, tail lines); run_get → run header + jobs (+ steps with jobId); run_watch → poll to terminal state and report transitions + failing-step tail; commits → history; blame → line ranges; pr_files → changed files; pr_diff → diff.`,
+        `${WRITE_MARK} approval: ${actionList(WRITE_ACTIONS)} — set_labels replaces, add_assignees appends, pr_merge takes method, run_dispatch cancelSiblings cancels in-flight runs of the same workflow first.`,
         'GH: CI + run verbs · Gitea: capability-detect (Swagger), Actions verbs degrade unsupported.',
       ].join(' '),
       parameters: {
@@ -313,7 +313,12 @@ export function createTools({ operations }) {
           ref: { type: 'string', description: 'commits/blame: branch/tag/sha.' },
           path: { type: 'string', description: 'commits/blame: scope to this path.' },
           limit: { type: 'number', description: 'commits: 1-100, default 20.' },
-          runId: { type: 'string', description: 'actions_logs target; or the run to act on.' },
+          runId: { type: 'string', description: 'actions_logs/run_get/run_watch target; or the run to act on.' },
+          jobId: { type: 'string', description: 'actions_logs/run_get: one job only (its steps with run_get).' },
+          tail: { type: 'number', description: 'actions_logs: last N log lines, 0 = all.' },
+          waitMs: { type: 'number', description: 'run_watch: max wait, default 600000, cap 3600000.' },
+          intervalMs: { type: 'number', description: 'run_watch: poll gap, default 15000.' },
+          cancelSiblings: { type: 'boolean', description: 'run_dispatch: cancel in-flight runs of the same workflow first.' },
           workflow: { type: 'string', description: 'run_dispatch: ci.yml or id.' },
           inputs: { type: 'object', additionalProperties: { type: 'string' }, description: 'run_dispatch inputs.' },
           number: { type: 'string', description: 'Issue/PR number.' },
@@ -351,7 +356,26 @@ export function createTools({ operations }) {
         }
         if (result.action === 'actions_logs' && Array.isArray(result.items)) {
           const rows = result.items.map(row => `${row.id} · ${row.name ?? row.url ?? ''} · ${row.status ?? ''}${row.conclusion === undefined || row.conclusion === null ? '' : `/${row.conclusion}`}`)
-          return say(rows.length === 0 ? 'No runs found.' : `${rows.length} run(s):\n${rows.join('\n')}`)
+          const hints = (result.hints ?? []).map(hint => `anchor: ${hint}`)
+          return say(rows.length === 0 ? 'No runs found.' : `${rows.length} run(s):\n${rows.join('\n')}${hints.length === 0 ? '' : `\n${hints.join('\n')}`}`)
+        }
+        if (result.action === 'run_get') {
+          const run = result.run ?? {}
+          const lines = [`run ${run.id} · ${run.name ?? ''} · ${run.status}${run.conclusion === undefined || run.conclusion === null ? '' : `/${run.conclusion}`} · ${run.head_branch ?? ''} · ${run.event ?? ''}`]
+          for (const job of result.jobs ?? []) lines.push(`  job ${job.id} · ${job.name} · ${job.status}${job.conclusion === null ? '' : `/${job.conclusion}`}`)
+          for (const step of result.steps ?? []) lines.push(`    step ${step.name} · ${step.status}${step.conclusion === null ? '' : `/${step.conclusion}`}`)
+          return say(lines.join('\n'))
+        }
+        if (result.action === 'run_watch') {
+          const run = result.run ?? {}
+          const lines = [`watch run ${run.id} · ${run.status}${run.conclusion === undefined || run.conclusion === null ? '' : `/${run.conclusion}`} · timedOut=${result.timedOut === true}`]
+          for (const transition of result.transitions ?? []) lines.push(`  ${transition.at} → ${transition.status}/${transition.conclusion ?? '-'}`)
+          if (result.failingJob !== null && result.failingJob !== undefined) {
+            lines.push(`failing job ${result.failingJob.id} · ${result.failingJob.name}:`)
+            lines.push(...String(result.logTail ?? '').split('\n').map(line => `    ${line}`))
+          }
+          for (const hint of result.hints ?? []) lines.push(`anchor: ${hint}`)
+          return say(lines.join('\n'))
         }
         if (Array.isArray(result.items) && result.items.length > 0 && result.action !== 'actions_logs') {
           const lines = itemLines(result)
@@ -503,7 +527,7 @@ export function createTools({ operations }) {
 
     {
       name: 'connector_push',
-      description: `${WRITE_MARK} approval. Dry-run default: plan, then dryRun:false once the user agrees.`,
+      description: `${WRITE_MARK} approval. Pushes the local workspace dir's branch (github/gitea/cloudflare-pages) in one commit; ref defaults to the local branch. Dry-run default: plan, then dryRun:false once the user agrees.`,
       parameters: {
         type: 'object',
         additionalProperties: false,

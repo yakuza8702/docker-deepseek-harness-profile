@@ -514,16 +514,39 @@ export function createGitHub({ apiBase, request, onUnauthorized }) {
       }
     },
 
-    /** Workflow runs, newest first. */
-    async listRuns(token, owner, repo, meta = {}) {
-      const response = await readRepo(token, `${repoPath(owner, repo)}/actions/runs?per_page=30`, {}, meta)
+    /** Workflow runs, newest first. `filters` = {status, since, workflow} (workflow matched client-side on name). */
+    async listRuns(token, owner, repo, meta = {}, filters = {}) {
+      const query = []
+      if (typeof filters.status === 'string' && filters.status !== '') query.push(`status=${encodeURIComponent(filters.status)}`)
+      if (typeof filters.since === 'string' && filters.since !== '') query.push(`created=>=${encodeURIComponent(filters.since)}`)
+      const response = await readRepo(token, `${repoPath(owner, repo)}/actions/runs?per_page=30${query.length === 0 ? '' : `&${query.join('&')}`}`, {}, meta)
       if (response.status === 404) return { supported: false, runs: [], reason: 'Actions is not enabled for this repository' }
       if (!response.ok) throw failure(response, `actions/runs`)
-      const runs = (response.json?.workflow_runs ?? []).map(row => ({
+      let runs = (response.json?.workflow_runs ?? []).map(row => ({
         id: row.id, name: row.name, branch: row.head_branch, event: row.event, status: row.status,
         conclusion: row.conclusion, createdAt: row.created_at, url: row.html_url,
       }))
+      if (typeof filters.workflow === 'string' && filters.workflow !== '') {
+        runs = runs.filter(row => row.name === filters.workflow || String(row.id) === filters.workflow)
+      }
       return { supported: true, runs, ...(meta.public === true ? { public: true } : {}) }
+    },
+
+    /** One run's header plus its jobs (id/name/status/conclusion); `jobId` adds that job's steps. */
+    async runDetail(token, owner, repo, runId, jobId) {
+      const detail = await call(token, `${repoPath(owner, repo)}/actions/runs/${encodeURIComponent(runId)}`)
+      if (!detail.ok) throw failure(detail, `actions/runs/${runId}`)
+      const jobsResponse = await call(token, `${repoPath(owner, repo)}/actions/runs/${encodeURIComponent(runId)}/jobs`)
+      if (!jobsResponse.ok) throw failure(jobsResponse, `actions/runs/${runId}/jobs`)
+      const rows = (Array.isArray(jobsResponse.json?.jobs) ? jobsResponse.json.jobs : []).map(job => ({
+        id: job.id, name: job.name, status: job.status, conclusion: job.conclusion ?? null, url: job.html_url,
+      }))
+      let steps
+      if (jobId !== undefined && jobId !== '') {
+        const one = await call(token, `${repoPath(owner, repo)}/actions/jobs/${encodeURIComponent(jobId)}`)
+        if (one.ok) steps = (Array.isArray(one.json?.steps) ? one.json.steps : []).map(step => ({ name: step.name, status: step.status, conclusion: step.conclusion ?? null }))
+      }
+      return { run: detail.json ?? {}, jobs: rows, ...(steps === undefined ? {} : { jobId: String(jobId), steps }) }
     },
 
     /**
@@ -539,12 +562,17 @@ export function createGitHub({ apiBase, request, onUnauthorized }) {
      * `refused`, and when no job produced text the reason comes back as the
      * text itself rather than an empty string.
      */
-    async runLog(token, owner, repo, runId) {
+    async runLog(token, owner, repo, runId, options = {}) {
       const detail = await call(token, `${repoPath(owner, repo)}/actions/runs/${encodeURIComponent(runId)}`)
       if (!detail.ok) throw failure(detail, `actions/runs/${runId}`)
       const jobs = await call(token, `${repoPath(owner, repo)}/actions/runs/${encodeURIComponent(runId)}/jobs`)
       if (!jobs.ok) throw failure(jobs, `actions/runs/${runId}/jobs`)
-      const rows = Array.isArray(jobs.json?.jobs) ? jobs.json.jobs : []
+      let rows = Array.isArray(jobs.json?.jobs) ? jobs.json.jobs : []
+      if (options.jobId !== undefined && options.jobId !== '') {
+        const picked = rows.filter(job => String(job?.id) === String(options.jobId))
+        if (picked.length === 0) return { run: detail.json ?? {}, text: `job ${options.jobId} is not part of run ${runId}`, refused: [`job ${options.jobId}: not found in this run`] }
+        rows = picked
+      }
       const texts = []
       const refused = []
       for (const job of rows.slice(0, MAX_LOG_JOBS)) {
@@ -555,7 +583,16 @@ export function createGitHub({ apiBase, request, onUnauthorized }) {
           continue
         }
         if (log.ok && typeof log.text === 'string' && log.text !== '') {
-          texts.push(`--- job ${name} (${job.conclusion ?? job.status}) ---\n${log.text}`)
+          let body = log.text
+          const tail = Number.parseInt(String(options.tail ?? 0), 10)
+          if (tail > 0) {
+            const lines = body.split('\n')
+            if (lines.length > tail) {
+              refused.push(`${name}: showing last ${tail} of ${lines.length} lines`)
+              body = lines.slice(-tail).join('\n')
+            }
+          }
+          texts.push(`--- job ${name} (${job.conclusion ?? job.status}) ---\n${body}`)
           continue
         }
         refused.push(`${name}: HTTP ${log.status}${log.json?.message === undefined ? '' : ` — ${log.json.message}`}`)

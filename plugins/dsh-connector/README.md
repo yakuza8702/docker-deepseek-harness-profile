@@ -100,3 +100,26 @@ read, moved, or deleted.
 | Plugins-page switch | `plugins/dsh-plugins-page-extras` (`{ id: 'connector', bundle: 'dsh-connector' }`) |
 | boot selection + migration | `docker/entrypoint.sh` (`seed_connector_bundle`, `drop_connector_profile_link`) |
 | build gate | `tools/check-connector.mjs` |
+
+## Following builds
+
+`connector_repo_actions` grew read verbs so a failing workflow can be diagnosed
+without shell access (private repos included — everything goes through the
+resolved token):
+
+* `actions_logs` without `runId` lists runs and accepts `workflow`, `status` and
+  `since` filters; with `runId` it returns one log tail, narrowed by `jobId` and
+  trimmed to the last `tail` lines.
+* `run_get` returns a run's header plus its jobs (id/name/status/conclusion), and
+  that job's steps when `jobId` is given — enough to name the failing step.
+* `run_watch` polls a run until it reaches a terminal state (bounded by `waitMs`,
+  default 10 min) and reports every status transition, then the failing job's log
+  tail when the conclusion is `failure`.
+* Failed logs carry `anchor:` hints from `lib/anchors.js`: the failing Dockerfile
+  line, a moved `--expect-base` sha, or the plugin-manager slot declaration — the
+  three anchors that have broken builds in this repo.
+* `run_dispatch` accepts `cancelSiblings: true` to cancel in-flight runs of the
+  same workflow first, so a push-triggered run cannot race a dispatch for `:latest`.
+
+`connector_push` pushes the local workspace dir's branch in one commit; its old
+description said "wrangler deploy", which read as Cloudflare-only.
