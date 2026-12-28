@@ -353,6 +353,24 @@ RUN set -eux; \
     node -e 'const p=process.argv[1];for(const n of ["@deepseek-ai/dsh-browser-use","@deepseek-ai/dsh-experimental-browser-use-playwright-mcp"]){console.log("installed",n,require(p+"/node_modules/"+n+"/package.json").version)}' "$T"
 
 # ---------------------------------------------------------------------
+# Browser MCP server pin — kept OUT of DSH's node_modules.
+#
+# The browser-use provider bundles its own @playwright/mcp (0.0.80 in current
+# DSH). Up to 0.0.87 its Tab request log grows without bound on long-lived tabs,
+# so the idle browser MCP child process leaks its V8 heap until the container
+# OOMs (microsoft/playwright#44777). 0.0.88 caps the log at 1000 entries.
+# Installing it in its own prefix leaves DSH's pinned tree (including
+# playwright-core) untouched; the dsh-playwright-mcp wrapper prefers it.
+# ---------------------------------------------------------------------
+ARG PLAYWRIGHT_MCP_VERSION=0.0.88
+RUN set -eux; \
+    npm install --prefix /opt/playwright-mcp --omit=dev --no-audit --no-fund "@playwright/mcp@${PLAYWRIGHT_MCP_VERSION}"; \
+    installed="$(node -p 'require("/opt/playwright-mcp/node_modules/@playwright/mcp/package.json").version')"; \
+    [ "$installed" = "${PLAYWRIGHT_MCP_VERSION}" ] || { echo "ERROR: installed @playwright/mcp ${installed}, expected ${PLAYWRIGHT_MCP_VERSION}"; exit 1; }; \
+    [ -f /opt/playwright-mcp/node_modules/@playwright/mcp/cli.js ] || { echo "ERROR: the @playwright/mcp package carries no cli.js"; exit 1; }; \
+    echo "browser MCP: @playwright/mcp ${installed} installed in /opt/playwright-mcp"
+
+# ---------------------------------------------------------------------
 # Make the attached browser usable from EVERY Session instead of exactly one.
 #
 # Upstream passes `exclusive: config.mode === "attach"`, which reserves the
@@ -624,9 +642,9 @@ RUN node /tmp/check-profile-switcher.mjs /opt/dsh /opt/dsh-src \
 # list's switch writes to — an overlay row could never be switched off, see
 # plugins/dsh-browser-mcp/README.md), and the wrapper is what that row spawns.
 #
-# @playwright/mcp is the server behind those tools. It arrives as a dependency of
-# the browser-use provider, which is still installed (the provider remains an
-# opt-in alternative), and this step FAILS THE BUILD if it is ever missing: the
+# @playwright/mcp is the server behind those tools. The wrapper prefers the
+# explicitly pinned copy in /opt/playwright-mcp (see above); DSH's own copy is
+# only a fallback. This step FAILS THE BUILD if the pinned copy is missing: the
 # row would otherwise be seeded into profiles and then fail to start, which looks
 # exactly like a broken plugin.
 COPY --chmod=0644 plugins/dsh-browser-mcp/cordis.patch.yml /opt/seek-harness/browser-mcp.patch.yml
@@ -635,11 +653,10 @@ RUN set -eux; \
       '#!/bin/sh' \
       '# The browser MCP server this image offers as the switchable row `browser-mcp`:' \
       '# the pinned @playwright/mcp that ships inside the image, started in attach' \
-      '# mode against the visible Brave desktop over CDP. A stable path, so the row' \
-      '# never has to know whether DSH came from the npm channel (/opt/dsh) or the' \
-      '# source channel (/opt/dsh-src).' \
-      'for root in /opt/dsh /opt/dsh-src; do' \
-      '  cli="$root/node_modules/@playwright/mcp/cli.js"' \
+      '# mode against the visible Brave desktop over CDP. Prefer the separately' \
+      '# pinned copy so DSH upgrades cannot silently reintroduce the 0.0.80 heap' \
+      '# leak; DSH-bundled copies remain only as a fallback.' \
+      'for cli in /opt/playwright-mcp/node_modules/@playwright/mcp/cli.js /opt/dsh/node_modules/@playwright/mcp/cli.js /opt/dsh-src/node_modules/@playwright/mcp/cli.js; do' \
       '  if [ -f "$cli" ]; then' \
       '    [ "${MCP_SLIM:-1}" = "0" ] && exec node "$cli" "$@"' \
       '    exec node /opt/seek-harness/mcp-slim.mjs --policy /opt/seek-harness/mcp-slim.browser.json -- node "$cli" "$@"' \
@@ -650,11 +667,11 @@ RUN set -eux; \
       > /usr/local/bin/dsh-playwright-mcp; \
     chmod 0755 /usr/local/bin/dsh-playwright-mcp; \
     found=""; \
-    for root in /opt/dsh /opt/dsh-src; do \
-      if [ -f "$root/node_modules/@playwright/mcp/cli.js" ]; then found="$root"; fi; \
+    for root in /opt/playwright-mcp /opt/dsh /opt/dsh-src; do \
+      if [ -f "$root/node_modules/@playwright/mcp/cli.js" ]; then found="$root"; break; fi; \
     done; \
     [ -n "$found" ] || { echo "ERROR: @playwright/mcp is missing — the switchable browser MCP row would fail to start"; exit 1; }; \
-    echo "browser MCP: @playwright/mcp present in $found"
+    echo "browser MCP: @playwright/mcp $(node -p 'require("/opt/playwright-mcp/node_modules/@playwright/mcp/package.json").version') present in $found"
 
 # The browser TROUBLESHOOTING row (`brave-devtools-mcp`, "Browser tools brave").
 #

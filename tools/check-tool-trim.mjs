@@ -44,7 +44,7 @@ const POLICIES = {
  * Copied verbatim from the packages the image pins, by running the real
  * initialize + tools/list handshake against them:
  *
- *   browser — @playwright/mcp 0.0.80, 24 tools
+ *   browser — @playwright/mcp 0.0.88, 25 tools
  *             (node <pkg>/cli.js)
  *   brave   — brave-mcp 1.9.0, 30 tools, in the configuration this image's row
  *             starts it with (`--browserUrl=… --no-performance-crux`).
@@ -59,6 +59,7 @@ const FROZEN = Object.freeze({
     'browser_console_messages',
     'browser_drag',
     'browser_drop',
+    'browser_emulate_media',
     'browser_evaluate',
     'browser_file_upload',
     'browser_fill_form',
@@ -115,7 +116,7 @@ const FROZEN = Object.freeze({
 
 /** How to name each frozen catalogue in an error, so a failure is actionable. */
 const FROZEN_SOURCE = {
-  browser: 'playwright-mcp 0.0.80',
+  browser: 'playwright-mcp 0.0.88',
   brave: 'brave-devtools 1.9.0'
 }
 
