@@ -291,8 +291,8 @@ export function createTools({ operations }) {
       name: 'connector_repo_actions',
       description: [
         `${READ_MARK} / ${WRITE_MARK} — one repo; \`action\` discriminates.`,
-        `${READ_MARK}: ${actionList(READ_ACTIONS)} — lists; actions_logs → runs (filter workflow/status/since) or one log tail (jobId, tail lines); run_get → run header + jobs (+ steps with jobId); run_watch → poll to terminal state and report transitions + failing-step tail; commits → history; blame → line ranges; pr_files → changed files; pr_diff → diff.`,
-        `${WRITE_MARK} approval: ${actionList(WRITE_ACTIONS)} — set_labels replaces, add_assignees appends, pr_merge takes method, run_dispatch cancelSiblings cancels in-flight runs of the same workflow first.`,
+        `${READ_MARK}: ${actionList(READ_ACTIONS)} — lists; actions_logs → runs (filter workflow name/id, status, since) or one log tail (jobId, tail lines); run_get → run header + jobs (+ steps with jobId); run_watch → poll to terminal state and report transitions + failing-step tail; commits → history; blame → line ranges; pr_files → changed files; pr_diff → diff.`,
+        `${WRITE_MARK} approval: ${actionList(WRITE_ACTIONS)} — set_labels replaces, add_assignees appends, pr_merge takes method, run_dispatch cancelSiblings cancels pre-existing in-flight runs of the same workflow, never the new run.`,
         'GH: CI + run verbs · Gitea: capability-detect (Swagger), Actions verbs degrade unsupported.',
       ].join(' '),
       parameters: {
@@ -318,9 +318,9 @@ export function createTools({ operations }) {
           tail: { type: 'number', description: 'actions_logs: last N log lines, 0 = all.' },
           waitMs: { type: 'number', description: 'run_watch: max wait, default 600000, cap 3600000.' },
           intervalMs: { type: 'number', description: 'run_watch: poll gap, default 15000.' },
-          cancelSiblings: { type: 'boolean', description: 'run_dispatch: cancel in-flight runs of the same workflow first.' },
-          workflow: { type: 'string', description: 'run_dispatch: ci.yml or id.' },
-          inputs: { type: 'object', additionalProperties: { type: 'string' }, description: 'run_dispatch inputs.' },
+          cancelSiblings: { type: 'boolean', description: 'run_dispatch: cancel pre-existing in-flight runs of the same workflow; never the new run.' },
+          workflow: { type: 'string', description: 'run_dispatch: workflow file name (ci.yml) or id; actions_logs: run name/id filter.' },
+          inputs: { type: 'object', additionalProperties: { type: 'string' }, description: 'run_dispatch inputs; values are strings (use "true" / "false" for booleans).' },
           number: { type: 'string', description: 'Issue/PR number.' },
           body: { type: 'string', description: 'Body text.' },
           title: { type: 'string', description: 'Title.' },
@@ -527,7 +527,7 @@ export function createTools({ operations }) {
 
     {
       name: 'connector_push',
-      description: `${WRITE_MARK} approval. Push existing local commits from a clean workspace git directory to GitHub/Gitea (HEAD -> ref, default local branch), or run wrangler deploy for a Cloudflare Pages project. Dry-run defaults true; working-tree changes must be committed first. Use connector_file put_file for single-file commits.`,
+      description: `${WRITE_MARK} approval. Push existing local commits from a clean workspace git directory to GitHub/Gitea (HEAD -> ref, default local branch), or run wrangler deploy for a Cloudflare Pages project (no git directory required). Dry-run defaults true; GitHub/Gitea working-tree changes must be committed first. Use connector_file put_file for single-file commits.`,
       parameters: {
         type: 'object',
         additionalProperties: false,
@@ -556,6 +556,9 @@ export function createTools({ operations }) {
           dryRun: args.dryRun !== false,
         })
         if (result.dryRun === true) {
+          if (result.provider === 'cloudflare') {
+            return { text: `DRY RUN — nothing was sent.\n${result.summary}\npath=${result.path}\n\nRepeat with dryRun=false to deploy.` }
+          }
           return { text: `DRY RUN — nothing was sent.\n${result.summary}\npath=${result.path}\nbranch=${result.branch}\nhead=${result.head === '' ? '(none)' : result.head}\nuncommitted=${result.dirtyFiles}${result.dirtySample.length === 0 ? '' : `\n${result.dirtySample.join('\n')}`}\n\nRepeat with dryRun=false to push.` }
         }
         return { text: `${result.ok ? 'OK' : 'FAILED'} — ${result.summary}\n${result.output ?? ''}` }

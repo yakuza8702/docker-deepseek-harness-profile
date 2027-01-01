@@ -107,9 +107,11 @@ read, moved, or deleted.
 without shell access (private repos included — everything goes through the
 resolved token):
 
-* `actions_logs` without `runId` lists runs and accepts `workflow`, `status` and
-  `since` filters; with `runId` it returns one log tail, narrowed by `jobId` and
-  trimmed to the last `tail` lines.
+* `actions_logs` without `runId` lists runs and accepts `workflow` (run name/id),
+  `status` and `since` filters; with `runId` it returns one log tail, narrowed by
+  `jobId` and trimmed to the last `tail` lines. `run_dispatch` accepts a workflow
+  file name (for example `ci.yml`) or id, and its `inputs` values are strings
+  (use `"true"` / `"false"` for boolean workflow inputs).
 * `run_get` returns a run's header plus its jobs (id/name/status/conclusion), and
   that job's steps when `jobId` is given — enough to name the failing step.
 * `run_watch` polls a run until it reaches a terminal state (bounded by `waitMs`,
@@ -118,9 +120,11 @@ resolved token):
 * Failed logs carry `anchor:` hints from `lib/anchors.js`: the failing Dockerfile
   line, a moved `--expect-base` sha, or the plugin-manager slot declaration — the
   three anchors that have broken builds in this repo.
-* `run_dispatch` accepts `cancelSiblings: true` to cancel in-flight runs of the
-  same workflow first, so a push-triggered run cannot race a dispatch for `:latest`.
+* `run_dispatch` accepts `cancelSiblings: true` to cancel only pre-existing
+  in-flight runs of the same workflow after dispatching the new run; the new run
+  is never cancelled, so a push-triggered run cannot race a dispatch for `:latest`.
 
 `connector_push` pushes existing local commits from a clean workspace git directory;
 uncommitted working-tree changes are not included. For a Cloudflare Pages project,
-it runs `wrangler deploy` instead. Use `connector_file put_file` for single-file commits.
+no git working tree is required: `dryRun:true` returns a `wrangler deploy` plan and
+`dryRun:false` runs `wrangler deploy`. Use `connector_file put_file` for single-file commits.

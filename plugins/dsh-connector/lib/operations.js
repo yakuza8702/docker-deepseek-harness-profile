@@ -4250,11 +4250,15 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
               if (typeof input.inputs !== 'object' || Array.isArray(input.inputs)) throw new TypeError('inputs must be an object of string values')
               inputs = Object.fromEntries(Object.entries(input.inputs).map(([key, value]) => [String(key), String(value)]))
             }
-            const dispatched = await api.runDispatch(token, owner, repo, workflow, ref, inputs)
-            let cancelled = []
-            if (input.cancelSiblings === true && dispatched.supported === true) {
+            let siblings = []
+            if (input.cancelSiblings === true) {
               const listed = await api.listRuns(token, owner, repo, {}, { workflow })
-              for (const row of listed.runs.filter(run => run.status === 'in_progress' || run.status === 'queued')) {
+              siblings = listed.runs.filter(run => run.status === 'in_progress' || run.status === 'queued')
+            }
+            const dispatched = await api.runDispatch(token, owner, repo, workflow, ref, inputs)
+            const cancelled = []
+            if (input.cancelSiblings === true && dispatched.supported === true) {
+              for (const row of siblings) {
                 const answer = await api.runCancel(token, owner, repo, row.id)
                 if (answer.cancelled === true) cancelled.push(String(row.id))
               }
@@ -4424,15 +4428,30 @@ export function createOperations({ ctx, config, workspaceRoot, logger }) {
         throw deadTokenError(name, 'push')
       }
 
-      const inside = await run('git', ['-C', projectPath, 'rev-parse', '--is-inside-work-tree'], { cwd: projectPath })
-      if (inside.code !== 0) throw configError('the project path is not a git working tree (run `git init` there first)')
+      if (name === 'cloudflare' && dryRun) {
+        return {
+          ok: true,
+          dryRun: true,
+          provider: name,
+          path: projectPath,
+          summary: `${projectPath} → wrangler deploy; nothing was sent anywhere.`,
+        }
+      }
 
-      const branchRun = await run('git', ['-C', projectPath, 'rev-parse', '--abbrev-ref', 'HEAD'], { cwd: projectPath })
-      const branch = branchRun.stdout.trim() === '' ? 'HEAD' : branchRun.stdout.trim()
-      const statusRun = await run('git', ['-C', projectPath, 'status', '--porcelain'], { cwd: projectPath })
-      const dirty = statusRun.stdout.split('\n').filter(line => line.trim() !== '')
-      const headRun = await run('git', ['-C', projectPath, 'rev-parse', '--short', 'HEAD'], { cwd: projectPath })
-      const head = headRun.stdout.trim()
+      let branch = 'HEAD'
+      let dirty = []
+      let head = ''
+      if (name !== 'cloudflare') {
+        const inside = await run('git', ['-C', projectPath, 'rev-parse', '--is-inside-work-tree'], { cwd: projectPath })
+        if (inside.code !== 0) throw configError('the project path is not a git working tree (run `git init` there first)')
+
+        const branchRun = await run('git', ['-C', projectPath, 'rev-parse', '--abbrev-ref', 'HEAD'], { cwd: projectPath })
+        branch = branchRun.stdout.trim() === '' ? 'HEAD' : branchRun.stdout.trim()
+        const statusRun = await run('git', ['-C', projectPath, 'status', '--porcelain'], { cwd: projectPath })
+        dirty = statusRun.stdout.split('\n').filter(line => line.trim() !== '')
+        const headRun = await run('git', ['-C', projectPath, 'rev-parse', '--short', 'HEAD'], { cwd: projectPath })
+        head = headRun.stdout.trim()
+      }
 
       const plan = {
         provider: name,
