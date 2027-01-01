@@ -1526,6 +1526,17 @@ for i in $(seq 1 120); do
   sleep 1
 done
 
+# Reuse the persistent Brave tab instead of adding another about:blank on every
+# boot. The desktop bridge also closes the other page tabs after CDP is ready.
+if [[ "$DESKTOP_ACTIVE" == "1" ]]; then
+  desktop_start_url="${DSH_DESKTOP_START_URL:-about:blank}"
+  desktop_payload="$(node -e 'process.stdout.write(JSON.stringify({ url: process.argv[1] }))' "$desktop_start_url")"
+  curl -sS -X POST -H 'content-type: application/json' \
+    --data "$desktop_payload" \
+    "http://127.0.0.1:${DSH_PORT}/browser-desktop/open" >/dev/null 2>&1 || \
+    log "WARNING: could not normalize browser tabs"
+fi
+
 # Zero-auth LAN mode: `dsh web` generates a session token at boot and prints
 # its URL. Capture it and hand it to the reverse proxy so it can transparently
 # mint browser sessions — the user just opens the bare LAN URL. The token is

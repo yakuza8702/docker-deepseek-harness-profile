@@ -33,6 +33,7 @@ function normalizeDesktopPath(input) {
 function normalizeUrl(input) {
   const value = input.trim()
   if (value.length === 0) throw new Error('url must be a non-empty string')
+  if (value === 'about:blank') return value
 
   const parsed = new URL(value.includes('://') ? value : `https://${value}`)
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
@@ -111,15 +112,55 @@ export function apply(ctx, config = {}) {
 
   async function openUrl(input, signal) {
     const url = normalizeUrl(input)
-    const response = await cdpFetch(`/json/new?${encodeURIComponent(url)}`, { method: 'PUT' }, signal)
-    const target = await response.json()
-    await cdpFetch(`/json/activate/${encodeURIComponent(target.id)}`, {}, signal)
+    const response = await cdpFetch('/json/list', {}, signal)
+    const targets = await response.json()
+    if (!Array.isArray(targets)) throw new Error('CDP /json/list returned invalid data')
+    const pages = targets.filter((target) => target.type === 'page' && target.webSocketDebuggerUrl)
+    const target = pages.find((page) => page.url === 'about:blank') ?? pages[0]
+    if (target) {
+      await navigateTab(target, url, signal)
+      await cdpFetch(`/json/activate/${encodeURIComponent(target.id)}`, {}, signal)
+      await Promise.all(pages
+        .filter((page) => page.id !== target.id)
+        .map((page) => cdpFetch(`/json/close/${encodeURIComponent(page.id)}`, {}, signal)))
+    } else {
+      const createdResponse = await cdpFetch(`/json/new?${encodeURIComponent(url)}`, { method: 'PUT' }, signal)
+      const created = await createdResponse.json()
+      await cdpFetch(`/json/activate/${encodeURIComponent(created.id)}`, {}, signal)
+    }
     state = {
       revision: state.revision + 1,
       url,
       openedAt: Date.now()
     }
     return { url, status: 'opened' }
+  }
+
+  async function navigateTab(target, url, signal) {
+    await new Promise((resolve, reject) => {
+      const socket = new WebSocket(target.webSocketDebuggerUrl)
+      let settled = false
+      const done = (error) => {
+        if (settled) return
+        settled = true
+        socket.close()
+        if (error) reject(error)
+        else resolve()
+      }
+      socket.addEventListener('open', () => {
+        socket.send(JSON.stringify({ id: 1, method: 'Page.navigate', params: { url } }))
+      })
+      socket.addEventListener('message', (event) => {
+        const message = JSON.parse(event.data)
+        if (message.id !== 1) return
+        if (message.error) done(new Error(message.error.message))
+        else if (message.result?.errorText) done(new Error(message.result.errorText))
+        else done()
+      })
+      socket.addEventListener('error', () => done(new Error('could not navigate the CDP tab')))
+      socket.addEventListener('close', () => done(new Error('CDP tab socket closed')))
+      signal?.addEventListener('abort', () => done(new Error('tab navigation aborted')), { once: true })
+    })
   }
 
   ctx.systemPrompt.section({
