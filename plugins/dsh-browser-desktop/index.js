@@ -110,7 +110,7 @@ export function apply(ctx, config = {}) {
     throw lastError
   }
 
-  async function openUrl(input, signal) {
+  async function openUrl(input, signal, reveal = true) {
     const url = normalizeUrl(input)
     const response = await cdpFetch('/json/list', {}, signal)
     const targets = await response.json()
@@ -119,21 +119,23 @@ export function apply(ctx, config = {}) {
     const target = pages.find((page) => page.url === 'about:blank') ?? pages[0]
     if (target) {
       await navigateTab(target, url, signal)
-      await cdpFetch(`/json/activate/${encodeURIComponent(target.id)}`, {}, signal)
+      if (reveal) await cdpFetch(`/json/activate/${encodeURIComponent(target.id)}`, {}, signal)
       await Promise.all(pages
         .filter((page) => page.id !== target.id)
         .map((page) => cdpFetch(`/json/close/${encodeURIComponent(page.id)}`, {}, signal)))
     } else {
       const createdResponse = await cdpFetch(`/json/new?${encodeURIComponent(url)}`, { method: 'PUT' }, signal)
       const created = await createdResponse.json()
-      await cdpFetch(`/json/activate/${encodeURIComponent(created.id)}`, {}, signal)
+      if (reveal) await cdpFetch(`/json/activate/${encodeURIComponent(created.id)}`, {}, signal)
     }
-    state = {
-      revision: state.revision + 1,
-      url,
-      openedAt: Date.now()
+    if (reveal) {
+      state = {
+        revision: state.revision + 1,
+        url,
+        openedAt: Date.now()
+      }
     }
-    return { url, status: 'opened' }
+    return { url, status: reveal ? 'opened' : 'normalized' }
   }
 
   async function navigateTab(target, url, signal) {
@@ -239,7 +241,7 @@ export function apply(ctx, config = {}) {
         try {
           const input = await readJson(req)
           if (typeof input?.url !== 'string') throw new Error('url must be a string')
-          sendJson(res, 200, await openUrl(input.url))
+          sendJson(res, 200, await openUrl(input.url, undefined, input.reveal !== false))
         } catch (error) {
           sendJson(res, 400, {
             error: error instanceof Error ? error.message : 'unable to open URL'

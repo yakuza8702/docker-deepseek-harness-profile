@@ -1532,7 +1532,7 @@ done
 # authenticates the initial navigation, so establish the cookie first.
 if [[ "$DESKTOP_ACTIVE" == "1" ]]; then
   desktop_start_url="${DSH_DESKTOP_START_URL:-about:blank}"
-  desktop_payload="$(node -e 'process.stdout.write(JSON.stringify({ url: process.argv[1] }))' "$desktop_start_url")"
+  desktop_payload="$(node -e 'process.stdout.write(JSON.stringify({ url: process.argv[1], reveal: false }))' "$desktop_start_url")"
   desktop_token=""
   for _ in $(seq 1 30); do
     desktop_token="$(grep -m1 -oE '\?token=[A-Za-z0-9_-]+' "$DSH_LOG" 2>/dev/null | cut -d= -f2 || true)"
