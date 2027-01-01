@@ -399,7 +399,7 @@ export function createTools({ operations }) {
       description: [
         `${READ_MARK} / ${WRITE_MARK} — repo content; \`action\` discriminates.`,
         `${READ_MARK}: read_tree (recursive; path = optional prefix; truncation flagged), read_file → {contentBase64, utf8, size, sha}.`,
-        `${WRITE_MARK} approval (commit): put_file — whole text to one path; sha replaces, omit creates; paths repo-relative.`,
+        `${WRITE_MARK} approval (single-file commit): put_file — whole text to one repo-relative path; sha replaces, omit creates.`,
       ].join(' '),
       parameters: {
         type: 'object',
@@ -527,7 +527,7 @@ export function createTools({ operations }) {
 
     {
       name: 'connector_push',
-      description: `${WRITE_MARK} approval. Pushes the local workspace dir's branch (github/gitea/cloudflare-pages) in one commit; ref defaults to the local branch. Dry-run default: plan, then dryRun:false once the user agrees.`,
+      description: `${WRITE_MARK} approval. Push existing local commits from a clean workspace git directory to GitHub/Gitea (HEAD -> ref, default local branch), or run wrangler deploy for a Cloudflare Pages project. Dry-run defaults true; working-tree changes must be committed first. Use connector_file put_file for single-file commits.`,
       parameters: {
         type: 'object',
         additionalProperties: false,

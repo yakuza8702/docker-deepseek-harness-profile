@@ -17,9 +17,9 @@ resolve.
 | `connector_status` | which providers/aliases resolve, whether the token is LIVE or EXPIRED, and the reference NAMES only (`liveness:false` / `rateLimit:false` skip the probes) |
 | `connector_repos_list` | repositories the alias can see |
 | `connector_repo_actions` | issues, PRs, labels, assignees, branches, tags, workflow runs, `pr_merge` |
-| `connector_file` | read a tree, read a file, commit a file (`sha` replaces, absent creates) |
-| `connector_cloudflare` | zones, DNS, WAF, Access, analytics, DDoS, botnet feed, Pages deploy |
-| `connector_push` | `wrangler deploy` for a Pages project (`dryRun:false` only) |
+| `connector_file` | read a tree, read a file, commit one whole-text file (`sha` replaces, absent creates) |
+| `connector_cloudflare` | zones, DNS, WAF, Access, analytics, DDoS, botnet feed |
+| `connector_push` | push existing local commits from a clean workspace git directory to GitHub/Gitea; Cloudflare Pages deploys run `wrangler deploy` (`dryRun:false`). Use `put_file` for single-file commits. |
 
 `READ ✓` calls are unrestricted; every `WRITE ⚠` is approval-gated. A write is
 pre-flighted with one cheap identity call, so a dead token is refused *before*
@@ -121,5 +121,6 @@ resolved token):
 * `run_dispatch` accepts `cancelSiblings: true` to cancel in-flight runs of the
   same workflow first, so a push-triggered run cannot race a dispatch for `:latest`.
 
-`connector_push` pushes the local workspace dir's branch in one commit; its old
-description said "wrangler deploy", which read as Cloudflare-only.
+`connector_push` pushes existing local commits from a clean workspace git directory;
+uncommitted working-tree changes are not included. For a Cloudflare Pages project,
+it runs `wrangler deploy` instead. Use `connector_file put_file` for single-file commits.

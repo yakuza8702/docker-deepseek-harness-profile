@@ -236,7 +236,7 @@ export const Config = z === undefined ? undefined : buildConfig()
  *     Gitea capability probes) and the login/scope-403 answer;
  *   * the one ordering rule that prevents wasted calls (`connector_status` first).
  *
- * Measured budget: this section is 1718 characters (1496 before the remedy ORDER
+ * Measured budget: this section is 1978 characters (1496 before the remedy ORDER
  * moved to "the host renews first, Login only on refusal"; 1303 before the refresh
  * clause said ALL THREE providers renew once, then retry; 1129 before the
  * LIVE-token clause and the liveness hint). The measurement is re-taken on every
@@ -249,8 +249,8 @@ const CONNECTOR_PROMPT = [
   'Connector (`connector_*`) on GitHub/Gitea/Cloudflare, through DSH credential REFERENCES: an alias names one (`GITHUB_TOKEN`) that DSH resolves per call. Never ask the user for a credential, never repeat one — no value is returned, never derived; `connector_status` prints the reference name only.',
   '`READ ✓` unrestricted; `WRITE ⚠` approval-gated (approval policy: state what changes and why). Slots: provider, alias (default: provider default), owner, repo, action; ids 32-hex, Cloudflare `owner` = account id and `repo` = Pages project. `no value in or out`.',
   'Writes require a LIVE token — the host renews a stored refresh token by itself (status and the push preflight renew at expiry, and 5 min before); press Login only when automatic renewal is refused or unavailable (status `refresh.available:false`), never routing github pushes through arbitrary git remotes.',
-  '`connector_status` first (liveness flags a dead token; rateLimit:false skips the probes). `connector_file`: read_tree/read_file read, put_file commits (sha replaces, else creates). `connector_repo_actions`: 8 reads, the rest write — issue/label/assignee/branch/tag/PR edits, run_dispatch/run_cancel/run_rerun/delete_run, pr_merge.',
-  'Cloudflare verbs outside `connector_cloudflare` are unsupported; Gitea capability-detects (Swagger), the rest is explicit unsupported; `connector_push` = wrangler deploy there, dryRun:false. 401 or an "invalid token" 403 = token expired: GitHub, Gitea and Cloudflare each refresh once automatically, then retry; a transient refresh failure keeps the login (retry), and only a REFUSED refresh clears the pair — Login is the answer then. A plain 403 = scope not granted; unresolved reference or OAuth: Connector page Login.',
+  '`connector_status` first (liveness flags a dead token; rateLimit:false skips the probes). `connector_file`: read_tree/read_file read, put_file commits one whole-text file (sha replaces, else creates); use connector_push for whole-directory pushes. `connector_repo_actions`: 8 reads, the rest write — issue/label/assignee/branch/tag/PR edits, run_dispatch/run_cancel/run_rerun/delete_run, pr_merge.',
+  'Cloudflare verbs outside `connector_cloudflare` and connector_push\'s Pages deploy are unsupported; Gitea capability-detects (Swagger), the rest is explicit unsupported; `connector_push` pushes existing local commits from a clean workspace git directory to GitHub/Gitea (HEAD -> ref, default local branch), or runs wrangler deploy for a Cloudflare Pages project; dryRun defaults true. 401 or an "invalid token" 403 = token expired: GitHub, Gitea and Cloudflare each refresh once automatically, then retry; a transient refresh failure keeps the login (retry), and only a REFUSED refresh clears the pair — Login is the answer then. A plain 403 = scope not granted; unresolved reference or OAuth: Connector page Login.',
 ].join(' ')
 
 /**
