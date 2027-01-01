@@ -1528,13 +1528,27 @@ done
 
 # Reuse the persistent Brave tab instead of adding another about:blank on every
 # boot. The desktop bridge also closes the other page tabs after CDP is ready.
+# DSH requires the boot session cookie for API calls; a bare token query only
+# authenticates the initial navigation, so establish the cookie first.
 if [[ "$DESKTOP_ACTIVE" == "1" ]]; then
   desktop_start_url="${DSH_DESKTOP_START_URL:-about:blank}"
   desktop_payload="$(node -e 'process.stdout.write(JSON.stringify({ url: process.argv[1] }))' "$desktop_start_url")"
-  curl -sS -X POST -H 'content-type: application/json' \
-    --data "$desktop_payload" \
-    "http://127.0.0.1:${DSH_PORT}/browser-desktop/open" >/dev/null 2>&1 || \
-    log "WARNING: could not normalize browser tabs"
+  desktop_token=""
+  for _ in $(seq 1 30); do
+    desktop_token="$(grep -m1 -oE '\?token=[A-Za-z0-9_-]+' "$DSH_LOG" 2>/dev/null | cut -d= -f2 || true)"
+    [[ -n "$desktop_token" ]] && break
+    sleep 1
+  done
+  if [[ -n "$desktop_token" ]]; then
+    curl -sS -f -c /tmp/dsh-desktop-cookie \
+      "http://127.0.0.1:${DSH_PORT}/?token=${desktop_token}" >/dev/null 2>&1 && \
+    curl -sS -f -b /tmp/dsh-desktop-cookie -X POST -H 'content-type: application/json' \
+      --data "$desktop_payload" \
+      "http://127.0.0.1:${DSH_PORT}/browser-desktop/open" >/dev/null 2>&1 || \
+      log "WARNING: could not normalize browser tabs"
+  else
+    log "WARNING: could not normalize browser tabs (boot token unavailable)"
+  fi
 fi
 
 # Zero-auth LAN mode: `dsh web` generates a session token at boot and prints
